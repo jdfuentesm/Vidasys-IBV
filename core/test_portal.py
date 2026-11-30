@@ -60,7 +60,8 @@ class PortalEstudianteTests(TestCase):
         self.assertContains(respuesta, 'Clase 1')
         self.assertNotContains(respuesta, 'AJENA-PRIVADA')
         self.assertEqual(list(respuesta.context['matriculas']),[self.matricula])
-        self.assertNotContains(respuesta,'<form')
+        # El encabezado permite salir con POST/CSRF; el contenido sigue siendo solo lectura.
+        self.assertNotIn('<form', respuesta.content.decode().split('<main', 1)[1])
 
     def test_parametros_no_cambian_identidad_y_recibo_ajeno_404(self):
         self.login()

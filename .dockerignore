@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 venv
+.venv
 env
 __pycache__
 *.pyc
@@ -22,3 +23,8 @@ deploy/.env.demo
 **/*demo-credenciales*.json
 **/*.dump
 **/*.sql.gz
+**/*.zip
+**/*.backup
+**/.pgpass
+**/.pg_service.conf
+**/pgpass.conf

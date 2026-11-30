@@ -1,0 +1,43 @@
+# Plantilla F9.5: no crea cuentas ni una base; despliegue manual tras autorización.
+services:
+  - type: web
+    name: vidasys-ibv
+    runtime: python
+    plan: free
+    branch: semana-9-rutas-calificaciones
+    autoDeploy: false
+    buildCommand: pip install -r requirements-deploy.txt && sh deploy/build.sh
+    startCommand: sh deploy/start.sh
+    healthCheckPath: /healthz/
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.14"
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings_production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_SSLMODE
+        value: verify-full
+      - key: FINANCIERO_CALENDARIO_BACKEND
+        value: postgresql
+      # Solo con el proxy de Render confirmado y Gunicorn inaccesible directamente.
+      - key: TRUST_PROXY_HTTPS
+        value: "True"
+      - key: PROXY_ALLOWED_IPS
+        value: "*"
+      - key: WEB_CONCURRENCY
+        value: "1"

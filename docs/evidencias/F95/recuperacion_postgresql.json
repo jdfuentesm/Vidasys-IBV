@@ -1,0 +1,119 @@
+{
+  "version": "PostgreSQL 17.12 (Debian 17.12-0+deb13u1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+  "migraciones": 27,
+  "pg_dump_pg_restore": "APROBADO; custom, transacción única, destino nuevo independiente",
+  "tablas_con_datos_iguales": 57,
+  "secuencias_iguales": 55,
+  "constraints_indices_vistas_funciones_triggers": "conservados; CHECK comparados con el parser PostgreSQL (casts de ARRAY normalizados)",
+  "rollback_DDL": "APROBADO",
+  "origen_conservado": true,
+  "auditoria_solo_lectura": {
+    "solo_lectura": true,
+    "version_num": 170012,
+    "tls": false,
+    "cuentas_simuladas": 50,
+    "migraciones_pendientes": [],
+    "huellas_funciones_vistas": {
+      "estudiante_esta_solvente(bigint,date)": "8c85969da09c16a262c4ba73bb2025651cea3dd59017578e134fbb7352424004",
+      "recalcular_estado_obligacion(bigint)": "573f0b81bd8ee3eb0425452fe2e662df2b5f275d1f5ce2dbcf565eccc7c73e8c",
+      "vw_estado_cuenta_estudiante": "f32e4c021fb8a019ec39d44df448460392f54beebce10d99e709a7fda9933d51",
+      "vw_resumen_cuenta_estudiante": "db71f85c604092352255836f2ec58c626a60ed856fc712374575be2b3660cbfa",
+      "vw_acceso_portal_estudiante": "6822be516d1dd11291bc2a6e220004e006acdb022f53e6db5fdc705c53799921"
+    },
+    "bloqueantes": [
+      "Existen cuentas identificadas como simulación/demo; no publicar como producción."
+    ],
+    "limite": "No certifica definiciones completas de CHECK/índices/triggers ni identidades sintéticas no reconocibles. Revisar pg_dump --schema-only antes de autorizar DDL."
+  },
+  "F71": {
+    "resumen": {
+      "usuario": 50,
+      "estudiante": 40,
+      "maestro": 6,
+      "materia": 12,
+      "ciclo_academico": 2,
+      "curso": 12,
+      "matricula": 40,
+      "inscripcion_curso": 240,
+      "sesion_clase": 74,
+      "asistencia": 1236,
+      "calificacion": 148,
+      "solicitud_academica": 4,
+      "obligacion": 240,
+      "pago": 132,
+      "ingreso": 32,
+      "egreso": 10,
+      "donacion": 29,
+      "donante": 5,
+      "beca": 8,
+      "solicitud_beca": 9,
+      "solicitud_padrinazgo": 11,
+      "convenio_pago": 4,
+      "cuota_convenio": 12,
+      "solicitud_egreso": 15,
+      "recepcion_donacion": 14,
+      "movimiento_caja": 174,
+      "estudiantes_por_anio": {
+        "primero": 20,
+        "segundo": 20
+      },
+      "cajas_cerradas": 10,
+      "cajas_abiertas": 2,
+      "cursos_por_estado": {
+        "ACTIVO": 6,
+        "FINALIZADO": 6
+      },
+      "convenios_por_estado": {
+        "ACTIVO": 3,
+        "CUMPLIDO": 1
+      },
+      "solicitudes_egreso_por_estado": {
+        "PENDIENTE": 3,
+        "RECHAZADA": 1,
+        "APROBADA": 11
+      },
+      "sesiones_por_estado": {
+        "PROGRAMADA": 10,
+        "IMPARTIDA": 62,
+        "CANCELADA": 1,
+        "SUSPENDIDA": 1
+      },
+      "asistencias_por_estado": {
+        "PRESENTE": 1176,
+        "AUSENTE_JUSTIFICADA": 36,
+        "AUSENTE_INJUSTIFICADA": 24
+      },
+      "resultados_academicos": {
+        "CURSANDO": 120,
+        "REPROBADA_POR_INASISTENCIA": 12,
+        "REPROBADA_ACADEMICAMENTE": 38,
+        "APROBADA": 70
+      },
+      "generacion_segundos": 12.194,
+      "semilla": 711,
+      "referencia": "2026-11-22",
+      "huella_datos_sha256": "37e3d0aa11a3a050250883f513f5750e9e74277d51697b7ed350f4eed03d9f22"
+    },
+    "conciliacion": "CONCILIADO",
+    "comprobaciones": 619,
+    "totales": {
+      "resultados": {
+        "Ingresos vigentes verificados": "2764.00",
+        "Egresos desembolsados vigentes": "86.00",
+        "Resultado de la selección": "2678.00",
+        "Operaciones anuladas (informativo, no sumar)": "42.00",
+        "Importes sin conciliación excluidos": "0.00"
+      },
+      "cuentas": {
+        "Saldo financiero pendiente": "1952.00",
+        "Protección pendiente efectiva": "640.00",
+        "Compromisos activos de padrinos pendientes (informativo)": "760.00",
+        "Saldo en convenio": "320.00",
+        "Saldo directo del estudiante": "992.00",
+        "A cargo del estudiante, incluido convenio y no vencido": "1312.00",
+        "Control: padrinazgo + convenio + directo": "1952.00"
+      }
+    }
+  },
+  "respaldo": "privado 0600; eliminado junto con el clúster sintético al terminar"
+}

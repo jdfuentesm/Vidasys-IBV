@@ -270,3 +270,18 @@ El libro conserva 172 consultas sin afectar la operación del escenario medido; 
 inicia una optimización general. Pendientes: DDL real de destino, seguridad y configuración
 web, recuperación productiva, carga real y aceptación con usuarios. No habilita despliegue.
 [Resultados y alcance exacto](../despliegue/F93_F94_integracion_postgresql.md).
+
+## F9.5 — Preparación web, sin desplegar
+
+Perfil HTTPS productivo separado de demo/ensayo, Gunicorn/WhiteNoise y plantilla Render,
+limitación de acceso entre workers, logout POST/CSRF, logs sin payload ni URL, rol web
+sin DDL y comprobación READ ONLY preparados. Backup/restore PostgreSQL17.12 ensayado
+sobre F7.1 sintético conservando tablas, secuencias e historial. Procedimiento vigente:
+[preparación productiva F9.5](../despliegue/F95_preparacion_productiva.md).
+
+Pendiente para autorizar despliegue: identidad/DDL/ACL del destino, certificado/proxy
+público y conexión TLS del proveedor, condiciones gratuitas vigentes, custodia/retención
+de backups externos y aceptación con usuarios reales. La integración nativa y las
+carreras F9.4 ya se probaron; no se vuelven a marcar como inexistentes. No iniciar
+rediseños ni optimizaciones generales. El limitador actual es para una instancia;
+escalado horizontal requiere protección compartida antes de habilitar réplicas.

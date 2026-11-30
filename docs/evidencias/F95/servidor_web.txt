@@ -1,0 +1,1 @@
+{"check_deploy": "sin incidencias no exceptuadas (3 excepciones documentadas)", "gunicorn": "23.0.0", "https_proxy_cookies_headers": "APROBADO", "http_redirect": 301, "whitenoise_manifest_css": 200, "logout_sin_csrf": 403, "health_sin_bd": 503, "logs_sin_secretos_o_query": "APROBADO", "red": "solo 127.0.0.1; no conexi\u00f3n a base existente"}

@@ -189,7 +189,9 @@ class PastorPrincipalTests(TestCase):
         self.assertTrue(all(len(fila)<=2 for fila in csv.reader(io.StringIO(r.content.decode('utf-8-sig')))))
         self.assertNotIn('Código',r.content.decode());self.assertNotIn('Comprobante',r.content.decode())
         r=self.client.get(self.url,self.parametros|{'formato':'imprimir'})
-        self.assertNotContains(r,'<form');self.assertNotContains(r,'Descargar CSV')
+        # Salir usa su propio POST/CSRF en el encabezado; el reporte no admite acciones.
+        self.assertNotIn('<form', r.content.decode().split('<main', 1)[1])
+        self.assertNotContains(r,'Descargar CSV')
 
     def test_egreso_solo_tras_desembolso_y_sin_fuga_de_beneficiario(self):
         self.recibir(monto='30')

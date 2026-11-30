@@ -1,0 +1,10 @@
+Creating test database for alias 'default'...
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 2.301s
+
+OK
+Destroying test database for alias 'default'...
+Found 21 test(s).
+System check identified no issues (0 silenced).
+Cuenta inicial creada. Cambie la contraseña al ingresar y cree los demás roles desde /usuarios/.

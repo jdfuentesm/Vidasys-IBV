@@ -26,7 +26,7 @@ def validar_cluster():
     return raiz
 
 
-def worker(integracion=False):
+def worker(integracion=False, recuperacion=False):
     raiz=validar_cluster()
     sys.path.insert(0,str(RAIZ))
     os.environ['DJANGO_SETTINGS_MODULE']='simulacion.settings'
@@ -40,6 +40,10 @@ def worker(integracion=False):
     from django.apps import apps
     from django.db import connection
     from django.test.runner import DiscoverRunner
+
+    if recuperacion:
+        from herramientas.recuperacion_pg import ejecutar
+        return ejecutar()
 
     if integracion:
         from herramientas.integracion_pg import ejecutar
@@ -71,9 +75,11 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--postgres-bin',type=Path)
     p.add_argument('--integracion',action='store_true',help='F9.3/F9.4: migraciones, integración y concurrencia nativas.')
+    p.add_argument('--recuperacion',action='store_true',help='F9.5: respaldo y restauración en bases nuevas sintéticas.')
     p.add_argument('--worker',action='store_true',help=argparse.SUPPRESS)
     args=p.parse_args()
-    if args.worker:return worker(args.integracion)
+    if args.integracion and args.recuperacion:p.error('Seleccione integración o recuperación, no ambas.')
+    if args.worker:return worker(args.integracion,args.recuperacion)
     if os.name!='posix':
         print('PENDIENTE: ejecutar el ensayo nativo en Linux/WSL con sockets privados.');return 2
     nombres=('initdb','pg_ctl','createdb')
@@ -86,6 +92,7 @@ def main():
         raiz=Path(carpeta);(raiz/'socket').mkdir(mode=0o700)
         token=secrets.token_hex(32);(raiz/'autorizacion').write_text(token)
         env={k:v for k,v in os.environ.items() if not k.startswith(('PG','DB_')) and k!='DJANGO_SETTINGS_MODULE'};env.update(VIDASYS_F91_CLUSTER=str(raiz),VIDASYS_F91_TOKEN=token,PYTHONDONTWRITEBYTECODE='1')
+        env['VIDASYS_PG_BIN']=str(Path(binarios['initdb']).resolve().parent)
         def ejecutar(nombre,*args):subprocess.run([binarios[nombre],*map(str,args)],env=env,check=True)
         ejecutar('initdb','-D',raiz/'data','-A','trust','--no-locale','-E','UTF8')
         iniciado=False
@@ -93,7 +100,7 @@ def main():
             ejecutar('pg_ctl','-D',raiz/'data','-l',raiz/'servidor.log','-w','start','-o',shlex.join(['-F','-k',str(raiz/'socket'),'-h','','-p','55493']))
             iniciado=True
             ejecutar('createdb','-h',raiz/'socket','-p','55493','-U',getpass.getuser(),'vidasys_f91_test')
-            return subprocess.run([sys.executable,'-B',__file__,'--worker']+(['--integracion'] if args.integracion else []),env=env,cwd=RAIZ).returncode
+            return subprocess.run([sys.executable,'-B',__file__,'--worker']+(['--integracion'] if args.integracion else [])+(['--recuperacion'] if args.recuperacion else []),env=env,cwd=RAIZ).returncode
         finally:
             if iniciado:ejecutar('pg_ctl','-D',raiz/'data','-m','immediate','-w','stop')
 

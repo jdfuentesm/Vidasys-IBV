@@ -50,7 +50,7 @@ class PortalPresentacionF85Tests(TestCase):
         self.assertContains(r,'Cursando')
         self.assertContains(r,'todavía no establece aprobación')
         self.assertNotContains(r,'>Aprobada<')
-        self.assertNotContains(r,'<form')
+        self.assertNotIn('<form', r.content.decode().split('<main', 1)[1])
 
     def test_nota_definitiva_y_estado_son_datos_almacenados(self):
         Curso.objects.filter(pk=self.inscripcion.curso_id).update(estado='FINALIZADO')
@@ -119,7 +119,7 @@ class PortalPresentacionF85Tests(TestCase):
         for nombre in ('portal_inicio','portal_academico','portal_cuenta'):
             with CaptureQueriesContext(connection) as qs:r=self.client.get(reverse(nombre))
             self.assertFalse([q for q in qs if q['sql'].lstrip().upper().startswith(('INSERT','UPDATE','DELETE','CREATE','ALTER'))])
-            self.assertNotContains(r,'<form')
+            self.assertNotIn('<form', r.content.decode().split('<main', 1)[1])
             self.assertIn('no-store',r.headers['Cache-Control'])
             self.assertEqual(self.client.post(reverse(nombre),{}).status_code,405)
 

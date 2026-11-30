@@ -277,7 +277,8 @@ class CobrosOperativosF83Tests(TestCase):
             grupos=secciones_operativas(form,tipo)
             self.assertEqual({f.name for g in grupos for f in g['campos']},{f.name for f in form.visible_fields()})
             self.assertContains(r,'name="clave"',count=1)
-            self.assertContains(r,'name="csrfmiddlewaretoken"',count=1)
+            # Un CSRF en el formulario operativo; otro independiente protege Salir.
+            self.assertEqual(r.content.decode().split('<main', 1)[1].count('name="csrfmiddlewaretoken"'), 1)
             self.assertNotContains(r,'name="decision"')
 
     def test_identificacion_accesible_del_importe(self):

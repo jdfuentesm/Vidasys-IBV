@@ -4,6 +4,7 @@
 
 # ---- Entorno virtual ----
 venv/
+.venv/
 env/
 ENV/
 
@@ -67,3 +68,6 @@ deploy/.env.demo
 *.demo-credenciales.json
 *.dump
 *.sql.gz
+.pgpass
+.pg_service.conf
+pgpass.conf

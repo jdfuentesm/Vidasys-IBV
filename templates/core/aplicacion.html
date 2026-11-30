@@ -19,7 +19,7 @@
         <span class="app-institucion"><img class="app-escudo" src="{% static 'img/logo.png' %}" alt="Instituto Bíblico Vida" width="52" height="52"><span>Instituto<br>Bíblico Vida</span></span>
     </a>
     <div class="app-identidad"><span title="{{ request.user.get_full_name|default:request.user.numero_usuario }}">{{ request.user.get_full_name|default:request.user.numero_usuario }}<small>{{ request.user.get_rol_display }}</small></span>
-        <a class="app-salir" href="{% url 'logout' %}">Salir</a></div>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="app-salir" type="submit">Salir</button></form></div>
     <button type="button" class="nav-toggle" aria-controls="menu-app" aria-expanded="false">Menú</button>
 </header>
 <div class="app-frame">
