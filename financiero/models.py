@@ -1355,7 +1355,7 @@ class RevisionConvenio(models.Model):
     nuevo=models.OneToOneField(ConvenioPago,null=True,blank=True,on_delete=models.PROTECT,related_name='revision_origen')
     directora=models.ForeignKey('core.Usuario',on_delete=models.PROTECT)
     fecha=models.DateTimeField(default=timezone.now,editable=False)
-    accion=models.CharField(max_length=15,choices=[('MODIFICACION','Modificación'),('CANCELACION','Cancelación')])
+    accion=models.CharField(max_length=15,choices=[('MODIFICACION','Modificación'),('CANCELACION','Cancelación'),('INCUMPLIMIENTO','Declaración de incumplimiento')])
     motivo=models.TextField()
     anteriores=models.JSONField()
     aplicados=models.JSONField()
@@ -1370,7 +1370,7 @@ class RevisionConvenio(models.Model):
         db_table='revision_convenio'
         ordering=['-fecha','-pk']
         constraints=[models.CheckConstraint(condition=(
-            models.Q(accion='CANCELACION',nuevo__isnull=True)|models.Q(accion='MODIFICACION',nuevo__isnull=False)
+            models.Q(accion__in=['CANCELACION','INCUMPLIMIENTO'],nuevo__isnull=True)|models.Q(accion='MODIFICACION',nuevo__isnull=False)
         ),name='rev_conv_destino_coherente')]
 
 # Modelos administrados nuevos; separados para mantener legible el esquema histórico.

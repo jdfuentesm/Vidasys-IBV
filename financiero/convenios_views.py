@@ -159,3 +159,31 @@ def cobro(request,convenio_id):
         except PermissionDenied:return HttpResponseForbidden('Su cuenta ya no puede cobrar.')
         except (ValidationError,DatabaseError) as ex:error(form,ex)
     return render(request,'financiero/convenios/cobro.html',{'form':form,'convenio':convenio})
+
+
+class IncumplimientoForm(forms.Form):
+    clave=forms.UUIDField(widget=forms.HiddenInput)
+    revision=forms.CharField(required=False,widget=forms.HiddenInput)
+    motivo=forms.CharField(label='Motivo del incumplimiento',max_length=4000,widget=forms.Textarea)
+
+
+@acceso(('DIRECTORA',))
+@require_http_methods(['GET','POST'])
+def incumplimiento(request,convenio_id):
+    import uuid
+    convenio=get_object_or_404(ConvenioPago.objects.select_related('estudiante'),pk=convenio_id)
+    form=IncumplimientoForm(request.POST if request.method=='POST' else None,initial={'clave':uuid.uuid4()})
+    plan=None
+    if request.method=='POST' and form.is_valid():
+        try:
+            resultado=convenios.declarar_incumplimiento(usuario=request.user,convenio_id=convenio.pk,
+                motivo=form.cleaned_data['motivo'],clave=form.cleaned_data['clave'],
+                revision=form.cleaned_data['revision'],confirmar=request.POST.get('accion')=='confirmar')
+            if hasattr(resultado,'pk'):
+                messages.success(request,'Declaración registrada. Consulte el estado actual y el historial; no se modificaron pagos ni obligaciones.')
+                return redirect('convenios_detalle',convenio_id=convenio.pk)
+            plan=resultado
+            form.data=form.data.copy();form.data['revision']=resultado['revision']
+        except PermissionDenied:return HttpResponseForbidden('Solo Dirección activa puede declarar el incumplimiento.')
+        except (ValidationError,DatabaseError) as ex:error(form,ex)
+    return render(request,'financiero/convenios/incumplimiento.html',{'convenio':convenio,'form':form,'plan':plan})

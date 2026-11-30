@@ -1,0 +1,84 @@
+{
+  "semilla": 711,
+  "referencia": "2026-11-22",
+  "huella": "37e3d0aa11a3a050250883f513f5750e9e74277d51697b7ed350f4eed03d9f22",
+  "resumen": {
+    "usuario": 50,
+    "estudiante": 40,
+    "maestro": 6,
+    "materia": 12,
+    "ciclo_academico": 2,
+    "curso": 12,
+    "matricula": 40,
+    "inscripcion_curso": 240,
+    "sesion_clase": 74,
+    "asistencia": 1236,
+    "calificacion": 148,
+    "solicitud_academica": 4,
+    "obligacion": 240,
+    "pago": 132,
+    "ingreso": 32,
+    "egreso": 10,
+    "donacion": 29,
+    "donante": 5,
+    "beca": 8,
+    "solicitud_beca": 9,
+    "solicitud_padrinazgo": 11,
+    "convenio_pago": 4,
+    "cuota_convenio": 12,
+    "solicitud_egreso": 15,
+    "recepcion_donacion": 14,
+    "movimiento_caja": 174,
+    "estudiantes_por_anio": {
+      "primero": 20,
+      "segundo": 20
+    },
+    "cajas_cerradas": 10,
+    "cajas_abiertas": 2,
+    "cursos_por_estado": {
+      "FINALIZADO": 6,
+      "ACTIVO": 6
+    },
+    "convenios_por_estado": {
+      "ACTIVO": 3,
+      "CUMPLIDO": 1
+    },
+    "solicitudes_egreso_por_estado": {
+      "PENDIENTE": 3,
+      "RECHAZADA": 1,
+      "APROBADA": 11
+    },
+    "sesiones_por_estado": {
+      "IMPARTIDA": 62,
+      "PROGRAMADA": 10,
+      "SUSPENDIDA": 1,
+      "CANCELADA": 1
+    },
+    "asistencias_por_estado": {
+      "PRESENTE": 1176,
+      "AUSENTE_JUSTIFICADA": 36,
+      "AUSENTE_INJUSTIFICADA": 24
+    },
+    "resultados_academicos": {
+      "REPROBADA_POR_INASISTENCIA": 12,
+      "CURSANDO": 120,
+      "REPROBADA_ACADEMICAMENTE": 38,
+      "APROBADA": 70
+    },
+    "generacion_segundos": 17.966,
+    "semilla": 711,
+    "referencia": "2026-11-22",
+    "huella_datos_sha256": "37e3d0aa11a3a050250883f513f5750e9e74277d51697b7ed350f4eed03d9f22"
+  },
+  "validacion": {
+    "estado": "CONCILIADO",
+    "comprobaciones": 619
+  },
+  "totales": {
+    "ingresos": "2764.00",
+    "egresos": "86.00",
+    "resultado": "2678.00",
+    "saldo": "1952.00"
+  },
+  "postgresql": "PENDIENTE: faltan binarios; no ejecutado"
+}

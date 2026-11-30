@@ -152,11 +152,12 @@ acumular descuentos. Hay becas 50/100 %, coberturas parciales/totales, sin recep
 con recepción parcial/completa, compromiso vencido protegido y compromiso de inicio futuro.
 Cierres cuadrados y con diferencia USD 1 documentada; fondos iniciales separados de ingresos.
 
-**Límite real:** no existe servicio vigente para transicionar formalmente un convenio a
-`INCUMPLIDO`. No se escribió ese estado directamente ni se inventó un procedimiento.
+**Escenario histórico F7.1:** al construirse no existía servicio para declarar un convenio
+`INCUMPLIDO`. La semilla no escribe ese estado directamente ni inventa un procedimiento.
 Se generaron dos convenios ACTIVO con cuotas vencidas e insolvencia consecuente, uno ACTIVO
 con cuotas futuras y uno CUMPLIDO. El filtro literal INCUMPLIDO queda vacío. Su operación
-institucional necesita una decisión/implementación posterior, no un cambio en esta simulación.
+institucional ya está disponible desde F9.2 para Dirección, con motivo y cuota vencida
+pendiente; se prueba aparte sin cambiar esta simulación determinista.
 
 ## Libro de control y totales esperados
 

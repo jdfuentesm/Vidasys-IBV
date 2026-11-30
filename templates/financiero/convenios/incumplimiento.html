@@ -1,0 +1,15 @@
+{% extends 'financiero/base.html' %}
+{% block title %}Declarar incumplimiento{% endblock %}
+{% block content %}
+<p><a href="{% url 'convenios_detalle' convenio.pk %}">← Volver al convenio</a></p>
+<h1>Declarar incumplimiento del convenio #{{ convenio.pk }}</h1>
+<p>{{ convenio.estudiante }} · Estado actual: {{ convenio.estado }}</p>
+<p>Solo Dirección puede registrar esta decisión. Se exige una cuota vencida con saldo pendiente. No agrega deudas, intereses ni penalizaciones y conserva los pagos y beneficios anteriores.</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}
+{% if plan %}<section class="panel-curso" aria-label="Cuotas vencidas verificadas"><h2>Revise antes de confirmar</h2>
+{% for cuota in plan.cuotas %}<p>Cuota #{{ cuota.id }} · Vencimiento {{ cuota.vencimiento }} · Abonado USD {{ cuota.abonado }} · Pendiente USD {{ cuota.saldo }}</p>{% endfor %}
+<p>La transición será ACTIVO → INCUMPLIDO. La solvencia se evaluará con las reglas institucionales.</p>
+<button type="submit" name="accion" value="confirmar">Confirmar declaración de incumplimiento</button></section>{% endif %}
+<button type="submit" name="accion" value="comparar">Revisar cuotas y motivo</button>
+</form>
+{% endblock %}

@@ -108,7 +108,7 @@ def solvencia(f,ctx=None):
         filas.append(fila(str(e),etiquetas[s['clase']],s['saldo_financiero'],s['cobertura_autorizada'],s['saldo_estudiante'],url=reverse('finanzas_cuenta',args=[e.pk])))
     return resultado(['Estudiante','Clasificación única','Saldo financiero actual','Protección pendiente','Saldo a su cargo'],filas,
         [('Estudiantes distintos de la selección',len(filas))]+[(etiquetas[k],contadores[k]) for k in etiquetas],
-        'Mismo servicio de lectura de solvencia que el portal, incluida F6. Cada estudiante pertenece a una sola categoría. El ciclo selecciona estudiantes, pero la solvencia considera todo su expediente, incluidas otras deudas. No sustituye permisos de cuenta ni reglas académicas. Unificación definitiva Django/SQL obligatoria antes del despliegue.')
+        'Mismo servicio de lectura de solvencia que el portal, incluida F6. Cada estudiante pertenece a una sola categoría. El ciclo selecciona estudiantes, pero la solvencia considera todo su expediente, incluidas otras deudas. No sustituye permisos de cuenta ni reglas académicas. Criterio canónico F9.1; validación nativa PostgreSQL pendiente antes del despliegue.')
 
 
 def beneficios(f,ctx=None):

@@ -307,3 +307,66 @@ def registrar_abono(*,usuario,convenio_id,token,metodo,referencia,cuotas,obligac
         convenio.save(update_fields=['estado','fecha_actualizacion'])
         MovimientoCaja.objects.create(caja=caja,pago=pago,operador=actor,metodo=metodo,importe=total,referencia=referencia)
         return pago,True
+
+
+def declarar_incumplimiento(*,usuario,convenio_id,motivo,clave,revision='',confirmar=False):
+    """F9.2. Dirección declara; no altera cuotas, pagos, obligaciones o beneficios.
+
+    Mismo orden de cobro/revisión: actor -> estudiante -> obligaciones -> convenio
+    -> cuotas. Los cobros concurrentes comparten esas filas. La fotografía firmada
+    incluye saldos reales; no se decide mediante etiquetas de cuota o datos del POST.
+    """
+    import uuid
+    if not isinstance(motivo,str) or not motivo.strip() or len(motivo.strip())>4000:
+        raise ValidationError('Indique el motivo del incumplimiento (máximo 4000 caracteres).')
+    motivo=motivo.strip()
+    try:clave=uuid.UUID(str(clave))
+    except (ValueError,TypeError,AttributeError):raise ValidationError('Clave de operación inválida.')
+    with transaction.atomic():
+        actor=actor_bloqueado(usuario,('DIRECTORA',))
+        ref=ConvenioPago.objects.get(pk=convenio_id)
+        estudiante=Estudiante.objects.select_for_update().get(pk=ref.estudiante_id)
+        obligaciones=filas_bloqueadas(estudiante)
+        convenio=ConvenioPago.objects.select_for_update().get(pk=convenio_id)
+        if convenio.estudiante_id!=estudiante.pk:
+            raise ValidationError('El estudiante del convenio cambió. Recargue antes de continuar.')
+        list(convenio.cuotas.select_for_update().order_by('pk'))
+        previo=RevisionConvenio.objects.filter(clave=clave).first()
+        if previo:
+            if (previo.convenio_id!=convenio.pk or previo.directora_id!=actor.pk or
+                previo.accion!='INCUMPLIMIENTO' or previo.motivo!=motivo):
+                raise ValidationError('La clave ya se utilizó con otros datos.')
+            return previo  # Incluso tras cobros posteriores: no vuelve a cambiar estado.
+        if convenio.estado!='ACTIVO':
+            raise ValidationError('Solo un convenio ACTIVO puede declararse incumplido; consulte su estado e historial.')
+        resumen_actual=resumen(convenio)
+        cuotas=[{'id':f['cuota'].pk,'vencimiento':str(f['cuota'].fecha_vencimiento),
+                 'abonado':str(f['abonado']),'saldo':str(f['saldo']),'vencida':f['vencida']}
+                for f in resumen_actual['filas']]
+        vencidas=[f for f in cuotas if f['vencida']]
+        if not vencidas:
+            raise ValidationError('No hay cuotas vencidas con saldo pendiente. El mismo día del vencimiento no cuenta como vencido.')
+        version=json.loads(json.dumps(_version(convenio),default=str,sort_keys=True))
+        # También detecta cambios de importes y descuentos durante la confirmación.
+        originales=[]
+        for o in obligaciones:
+            pagado,donado,saldo=importes(o)
+            originales.append({'id':o.pk,'estado':o.estado,'descuento':str(o.monto_descuento),
+                'original':str(o.monto_original),'pagado':str(pagado),'donado':str(donado),'saldo':str(saldo)})
+        contenido={'convenio':convenio.pk,'directora':actor.pk,'motivo':motivo,
+                   'version':version,'cuotas':cuotas,'obligaciones':originales,'fecha':str(timezone.localdate())}
+        if not confirmar:
+            return {'cuotas':vencidas,'revision':signing.dumps(contenido,salt='convenio-incumplimiento')}
+        try:firmado=signing.loads(revision,salt='convenio-incumplimiento',max_age=7200)
+        except signing.BadSignature:raise ValidationError('Revise nuevamente las cuotas antes de confirmar.')
+        if firmado!=contenido:
+            raise ValidationError('El convenio o sus saldos cambiaron. Revise nuevamente; no se aplicó el incumplimiento.')
+        convenio.estado='INCUMPLIDO';convenio.fecha_actualizacion=timezone.now()
+        convenio.save(update_fields=['estado','fecha_actualizacion'])
+        historial=RevisionConvenio(clave=clave,convenio=convenio,directora=actor,accion='INCUMPLIMIENTO',
+            motivo=motivo,anteriores=version|{'saldos_cuotas':cuotas,'saldos_obligaciones':originales},
+            aplicados={'transicion':{'anterior':'ACTIVO','actual':'INCUMPLIDO'},'cuotas_vencidas':vencidas,
+                       'convenio':json.loads(json.dumps(_version(convenio)['convenio'],default=str)),
+                       'solvente':solvente(estudiante)})
+        historial.full_clean();historial.save()
+        return historial

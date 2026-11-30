@@ -8,13 +8,15 @@ from django.conf import settings
 def registrar_solvencia(connection):
     if connection.vendor != 'sqlite':
         raise RuntimeError('Adaptador de pruebas exclusivamente SQLite.')
-    fuente = (Path(settings.BASE_DIR) / 'database/scripts/15_funcion_solvencia_estudiante.sql').read_text()
+    fuente = (Path(settings.BASE_DIR) / 'database/scripts/25_solvencia_canonica_f91.sql').read_text()
     # Extrae literalmente las tres condiciones que devuelven FALSE en la función original.
     condiciones = re.findall(r'IF EXISTS \(\n(.*?)\n    \) THEN\s*RETURN FALSE;', fuente, re.S)
     if len(condiciones) != 3:
         raise RuntimeError('Cambió el SQL de solvencia: revise el adaptador de pruebas.')
     def solvente(estudiante, fecha):
         cursor = connection.connection.cursor()
+        if not cursor.execute("SELECT 1 FROM estudiante WHERE id_estudiante=?", (estudiante,)).fetchone():
+            raise ValueError("No existe el estudiante.")
         for condicion in condiciones:
             sql = condicion.replace('p_id_estudiante', ':estudiante').replace('p_fecha', ':fecha')
             if cursor.execute('SELECT EXISTS (' + sql + ')', {'estudiante': estudiante, 'fecha': fecha}).fetchone()[0]:

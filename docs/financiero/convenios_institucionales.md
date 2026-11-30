@@ -162,3 +162,16 @@ requiere autorización, respaldo, SQL revisado y reconciliación de historial Dj
 6. Estudiante: portal → cuenta → su convenio y recibos. No debe abrir convenios ajenos.
 7. En otro convenio sin pagos, Dirección puede comparar y cancelar o crear una versión
    modificada. Con movimientos previos, esas revisiones deben quedar bloqueadas.
+
+
+## F9.2 — Declaración formal de incumplimiento
+
+Solo Dirección activa puede declarar manualmente un convenio ACTIVO como INCUMPLIDO,
+con motivo obligatorio y al menos una cuota vencida con saldo. Desde el detalle: revisar,
+comparar cuotas y confirmar. No hay período de gracia ni declaración automática. Secretaría
+y Administración consultan; Django Admin sigue sin permitir modificaciones alternativas.
+Estado, responsable, fecha, motivo y transición se conservan en RevisionConvenio. UUID,
+firma, bloqueos y transacción protegen reenvíos y cambios posteriores. No se modifican
+pagos, cuotas, obligaciones o beneficios, ni se agregan intereses o deudas.
+
+[F9.1/F9.2: migración, validación y pendientes](cierre_financiero_F9.md).

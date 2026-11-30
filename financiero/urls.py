@@ -39,6 +39,7 @@ urlpatterns = [
     path('convenios/nuevo/',convenios_views.nueva,name='convenios_nuevo'),
     path('convenios/solicitudes/<int:solicitud_id>/',convenios_views.solicitud,name='convenios_solicitud'),
     path('convenios/<int:convenio_id>/',convenios_views.detalle,name='convenios_detalle'),
+    path('convenios/<int:convenio_id>/incumplimiento/',convenios_views.incumplimiento,name='convenios_incumplimiento'),
     path('convenios/<int:convenio_id>/revision/',convenios_views.revision,name='convenios_revision'),
     path('mis-convenios/<int:convenio_id>/',convenios_views.portal,name='convenios_portal'),
     path('becas/', becas_views.listado, name='becas_listado'),

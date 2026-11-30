@@ -52,7 +52,7 @@ class Command(BaseCommand):
             with connection.cursor() as cursor:
                 cursor.execute('ALTER TABLE obligacion ADD COLUMN monto_final NUMERIC(10,2) GENERATED ALWAYS AS (monto_original - monto_descuento) STORED')
                 raiz = Path(settings.BASE_DIR) / 'database/scripts'
-                for archivo in ('demo_restricciones.sql', '15_funcion_solvencia_estudiante.sql', '16_vw_acceso_portal_estudiante.sql',
+                for archivo in ('demo_restricciones.sql', '15_funcion_solvencia_estudiante.sql', '25_solvencia_canonica_f91.sql', '16_vw_acceso_portal_estudiante.sql',
                         '17_vista_estado_cuenta_estudiante.sql', '14_vw_resumen_cuenta_estudiante.sql', 'demo_recalcular_estado.sql'):
                     cursor.execute((raiz / archivo).read_text())
         self.stdout.write(self.style.SUCCESS('Esquema sintético demo creado. No se cargaron datos reales ni se utilizó gestion_ibv.'))

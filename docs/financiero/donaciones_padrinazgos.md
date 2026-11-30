@@ -74,14 +74,14 @@ Se distinguen en cuenta y portal:
 - Saldo a cargo del estudiante: saldo financiero menos cobertura efectiva.
 - Dinero recibido/aplicado: únicamente Donacion RECIBIDA, nunca el compromiso original.
 
-La función SQL original sigue intacta. `consultas.solvente` la consulta primero y agrega
-la excepción F6 en Python cuando corresponde. La excepción conserva las reglas anteriores:
-no ignora otras obligaciones vencidas sin cobertura, convenios formalmente incumplidos ni
-cuotas vencidas pendientes. El inicio de cobertura se respeta; su fecha límite no cancela.
-El portal y los reportes institucionales que usan este servicio consideran la nueva regla.
-**Los consumidores directos de la función/vistas SQL todavía ven la política anterior**:
-no deben presentarse como una evaluación completa de F6 sin armonización autorizada.
-Esta diferencia debe comprobarse/documentarse en PostgreSQL aislado antes de desplegar.
+F9.1 integra esta regla en `estudiante_esta_solvente(bigint,date)` mediante el SQL
+versionado `25_solvencia_canonica_f91.sql`. Django, lectura por lotes, portal y reportes
+consumen ese mismo resultado; se retiró la excepción paralela en Python. Reservas y
+compromisos futuros no habilitan acceso. La fecha límite no retira cobertura iniciada.
+La versión histórica 15 se conserva como antecedente, no como implementación vigente.
+**La actualización de una instalación existente exige incorporar el SQL 25 antes del
+código F9.1.** No se ejecutó en Neon ni bases persistentes; la prueba nativa PostgreSQL
+sigue pendiente. Ver [F9.1/F9.2](cierre_financiero_F9.md).
 
 Caso obligatorio probado: último ciclo enero–junio 2027, compromiso 100 % por 120 hasta
 julio. En junio hay deuda financiera 120, recibido 0, cobertura 120 y cargo estudiantil 0;

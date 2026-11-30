@@ -1,0 +1,1 @@
+PENDIENTE: faltan binarios PostgreSQL; no se inició ningún clúster.

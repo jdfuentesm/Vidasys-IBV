@@ -121,7 +121,7 @@ class AportesTests(TestCase):
         self.solicitar();self.assertFalse(solvente(self.estudiante));self.assertFalse(Ingreso.objects.exists());self.assertFalse(Padrinazgo.objects.exists())
 
     def test_autorizacion_cubre_ciento_veinte_sin_dinero(self):
-        s=self.aprobar();self.assertFalse(solvente_sql(self.estudiante));self.assertTrue(solvente(self.estudiante))
+        s=self.aprobar();self.assertTrue(solvente_sql(self.estudiante));self.assertTrue(solvente(self.estudiante))
         resumen=aportes.detalle_solvencia(self.estudiante)
         self.assertEqual((resumen['saldo_financiero'],resumen['cobertura_autorizada'],resumen['saldo_estudiante']),(120,120,0))
         self.assertFalse(Donacion.objects.exists());self.assertFalse(Ingreso.objects.exists())

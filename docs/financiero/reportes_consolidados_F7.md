@@ -117,10 +117,11 @@ vencidas se consultan en Convenios, sin sumar cuotas y originales como deudas di
 
 `financiero.lectura.EstadoFinanciero` centraliza lectura por lotes, sin guardar estados.
 `consultas.solvente`, `aportes.detalle_solvencia`, portal y F7 usan el mismo servicio.
-Preserva la autoridad SQL base original y aplica en el servicio la excepción F6 con las
-mismas condiciones: protección, exigible no cubierto cero, sin convenio INCUMPLIDO ni
-cuotas vencidas de ACTIVO. No sustituye políticas de acceso o reglas académicas.
-F7 no usa por separado la función SQL antigua para decidir solvencia sin esa excepción.
+Desde F9.1, `estudiante_esta_solvente` incorpora F6 y decide la solvencia tanto para
+Django como para consumidores SQL. La lectura por lotes conserva únicamente los importes
+y clasificación informativa: no agrega una excepción booleana en Python. El script 25
+es la actualización requerida; no sustituye políticas de cuenta ni reglas académicas.
+Su paridad nativa debe validarse en PostgreSQL aislado antes de desplegar.
 
 Clasificación excluyente por estudiante: insolvente primero; si solvente, combinado cuando
 coexisten al menos dos de beca aplicada, protección de padrino o convenio que ampara saldo;

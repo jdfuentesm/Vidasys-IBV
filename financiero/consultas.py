@@ -18,15 +18,14 @@ def importes(obligacion):
 
 
 def solvente_sql(estudiante):
-    # Reutiliza directamente las tres reglas y excepciones del SQL existente.
+    # Única decisión institucional: SQL F9.1, incluida cobertura efectiva F6.
     with connection.cursor() as cursor:
         cursor.execute('SELECT estudiante_esta_solvente(%s, %s)', [estudiante.pk, timezone.localdate()])
         return bool(cursor.fetchone()[0])
 
 
 def solvente(estudiante):
-    from .lectura import EstadoFinanciero
-    return EstadoFinanciero([estudiante]).solvencias[estudiante.pk]['solvente']
+    return solvente_sql(estudiante)
 
 
 def cuenta(estudiante):

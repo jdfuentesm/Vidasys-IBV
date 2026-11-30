@@ -250,3 +250,12 @@ Las tablas previas son históricas; esta sección establece el cierre técnico v
 Modelos, migraciones, servicios, permisos, reglas, rutas y lanzadores intactos. Sin Neon,
 PostgreSQL iniciado, migraciones persistentes, cambios a main o despliegue. Stash y ZIP
 conservados. Commit local autorizado; push pendiente de autorización.
+
+## Seguimiento F9.1/F9.2 (fuera del cierre de interfaces)
+
+F9.1 integra F6 en SQL versionado 25 y retira la excepción Python. Paridad nativa
+**pendiente** por ausencia de PostgreSQL local; contrato y lanzador temporal preparados.
+F9.2 implementa la declaración manual exclusiva de Dirección, con motivo, cuota vencida
+pendiente, firma, auditoría y transacción. Condiciones institucionales confirmadas. [Estado y validación](../financiero/cierre_financiero_F9.md).
+Las interfaces permanecen congeladas. No se considera habilitado el despliegue ni resueltos
+concurrencia/restricciones, producción o aceptación con usuarios.

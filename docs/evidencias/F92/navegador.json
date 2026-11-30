@@ -1,0 +1,30 @@
+{
+  "datos": "F7.1 ficticia, memoria independiente",
+  "sin_javascript": true,
+  "medidas": [
+    {
+      "width": 390,
+      "status": 200,
+      "desbordamiento": 0
+    },
+    {
+      "width": 768,
+      "status": 200,
+      "desbordamiento": 0
+    },
+    {
+      "width": 1366,
+      "status": 200,
+      "desbordamiento": 0
+    }
+  ],
+  "controles": {
+    "get_no_declara": true,
+    "revision_confirmacion": true,
+    "reenvio_sin_historial_duplicado": true,
+    "secretaria_administracion_solo_consulta": true,
+    "finanzas_sin_cambio": true
+  },
+  "efecto": "Un convenio ACTIVO con cuota vencida pasa a INCUMPLIDO en este proceso temporal; no cambia la semilla ni crea dinero.",
+  "errores_js": []
+}

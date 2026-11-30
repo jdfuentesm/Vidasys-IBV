@@ -1,0 +1,1 @@
+{"motor": "SQLite :memory:", "migracion": "0005 -> 0006", "filas_historicas_conservadas": 2, "nueva_accion_admitida": true, "tablas_academicas_y_financieras_historicas_alteradas": false}

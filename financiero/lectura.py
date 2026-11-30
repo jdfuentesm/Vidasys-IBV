@@ -76,18 +76,14 @@ class EstadoFinanciero:
             with connection.cursor() as cursor:
                 cursor.execute('SELECT id_estudiante, estudiante_esta_solvente(id_estudiante, %s) FROM estudiante WHERE id_estudiante IN ('+','.join(['%s']*len(lote))+')',[self.hoy,*lote])
                 base.update((pk,bool(valor)) for pk,valor in cursor.fetchall())
-        conflictos=set()
-        for c in self.convenios:
-            if c.estado=='INCUMPLIDO' or (c.estado=='ACTIVO' and any(f['vencida'] for f in self.cuotas_por_convenio[c.pk])):conflictos.add(c.estudiante_id)
         resultado={}
         for e in self.estudiantes:
             filas=[f for f in self.por_estudiante[e.pk] if not f['anulada']]
             saldo=sum((f['saldo'] for f in filas),CERO);protegido=sum((f['cobertura'] for f in filas),CERO)
-            exigible=sum((f['cargo_estudiante'] for f in filas if f['vencida'] and not any(c.estado in ('ACTIVO','CUMPLIDO') for c in self.convenios_obligacion[f['obligacion'].pk])),CERO)
             if e.pk not in base:
                 # Preserva el error de la función original para identidades inexistentes.
                 with connection.cursor() as cursor:cursor.execute('SELECT estudiante_esta_solvente(%s,%s)',[e.pk,self.hoy]);base[e.pk]=bool(cursor.fetchone()[0])
-            solvente=base[e.pk] or (protegido>0 and exigible==0 and e.pk not in conflictos)
+            solvente=base[e.pk]  # Resultado único de la función SQL canónica, incluida F6.
             convenio=any(f['saldo']>0 and any(c.estado in ('ACTIVO','CUMPLIDO') for c in self.convenios_obligacion[f['obligacion'].pk]) for f in filas)
             beca=any(f['beca']>0 for f in filas)
             clase='INSOLVENTE' if not solvente else 'COMBINADA' if sum((protegido>0,convenio,beca))>=2 else 'PADRINAZGO' if protegido>0 else 'CONVENIO' if convenio else 'SOLVENTE'
