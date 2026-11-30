@@ -586,3 +586,23 @@ class OperacionesTests(TestCase):
         request.user.is_staff=True;request.user.is_superuser=True
         for modelo in (Ingreso,Egreso,CategoriaIngreso,CategoriaEgreso):
             self.assertFalse(admin.site._registry[modelo].has_view_permission(request))
+
+    def test_autorizacion_mismo_instante_con_otro_huso_permite_desembolso(self):
+        from zoneinfo import ZoneInfo
+        s=self.aprobar(self.solicitar())
+        s.fecha_resolucion=s.fecha_resolucion.astimezone(ZoneInfo('America/El_Salvador'))
+        with patch('financiero.operaciones.SolicitudEgreso.objects.select_for_update') as bloqueo:
+            bloqueo.return_value.get.return_value=s
+            d=self.desembolsar(s)
+        self.assertEqual(d.egreso.monto,s.monto)
+        self.assertEqual(d.egreso.fecha_autorizacion,s.fecha_resolucion)
+
+    def test_autorizacion_fecha_distinta_aun_con_otro_huso_se_rechaza(self):
+        from datetime import timedelta
+        from zoneinfo import ZoneInfo
+        s=self.aprobar(self.solicitar())
+        s.fecha_resolucion=(s.fecha_resolucion+timedelta(seconds=1)).astimezone(ZoneInfo('America/El_Salvador'))
+        with patch('financiero.operaciones.SolicitudEgreso.objects.select_for_update') as bloqueo:
+            bloqueo.return_value.get.return_value=s
+            with self.assertRaises(ValidationError):self.desembolsar(s)
+        self.assertFalse(Egreso.objects.exists())

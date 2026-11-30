@@ -42,6 +42,7 @@ inició, por lo que cobertura 760/cargo 1192 y 32 solventes no contradicen los 6
 31 solventes del día de referencia. Se cotejó con F7 al mismo reloj, sin cambiar fechas.
 
 F9.1/F9.2 publicado en `cd479d54545bb6ee17a6de1c6f3d38d2b36917ec` antes de este módulo.
-Este módulo requiere autorización separada para push. Paridad/restricciones/concurrencia
-PostgreSQL, seguridad productiva, despliegue y aceptación real siguen pendientes. No hay
+Este módulo requiere autorización separada para push. Paridad/restricciones/concurrencia representativas PostgreSQL se comprobaron después
+en [F9.3/F9.4](../despliegue/F93_F94_integracion_postgresql.md). DDL real de destino,
+seguridad productiva, despliegue y aceptación real siguen pendientes. No hay
 certificación de accesibilidad universal por las pruebas Chromium/teclado.

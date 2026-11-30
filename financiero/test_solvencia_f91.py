@@ -52,6 +52,8 @@ class SolvenciaCanonicaF91Tests(TestCase):
                 self.assertEqual(c.fetchone()[0],'SOLVENTE' if esperado else 'INSOLVENTE')
                 c.execute('SELECT solvencia_actual FROM vw_resumen_cuenta_estudiante WHERE id_estudiante=%s',[self.estudiante.pk])
                 self.assertEqual(c.fetchone()[0],'SOLVENTE' if esperado else 'INSOLVENTE')
+                c.execute('SELECT saldo_pendiente FROM vw_resumen_cuenta_estudiante WHERE id_estudiante=%s',[self.estudiante.pk])
+                self.assertEqual(c.fetchone()[0],cuenta(self.estudiante)['saldo_total'])
 
     def test_obligaciones_vencidas_sin_pago(self):self.comprobar(False)
 

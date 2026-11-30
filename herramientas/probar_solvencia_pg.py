@@ -17,12 +17,17 @@ import tempfile
 RAIZ=Path(__file__).resolve().parents[1]
 
 
-def worker():
+def validar_cluster():
     raiz=Path(os.environ.get('VIDASYS_F91_CLUSTER','/no-autorizado')).resolve()
     token=os.environ.get('VIDASYS_F91_TOKEN','')
     if (raiz.parent!=Path(tempfile.gettempdir()).resolve() or not raiz.name.startswith('vidasys-f91-pg-')
         or not token or not (raiz/'autorizacion').is_file() or (raiz/'autorizacion').read_text()!=token):
         raise RuntimeError('Solo se admite el clúster efímero creado por este lanzador.')
+    return raiz
+
+
+def worker(integracion=False):
+    raiz=validar_cluster()
     sys.path.insert(0,str(RAIZ))
     os.environ['DJANGO_SETTINGS_MODULE']='simulacion.settings'
     from django.conf import settings
@@ -35,6 +40,10 @@ def worker():
     from django.apps import apps
     from django.db import connection
     from django.test.runner import DiscoverRunner
+
+    if integracion:
+        from herramientas.integracion_pg import ejecutar
+        return ejecutar()
 
     class Runner(DiscoverRunner):
         def setup_databases(self,**kwargs):
@@ -49,7 +58,7 @@ def worker():
             with connection.cursor() as c:
                 c.execute('ALTER TABLE obligacion ADD COLUMN monto_final NUMERIC(10,2) GENERATED ALWAYS AS (monto_original-monto_descuento) STORED')
                 for nombre in ('25_solvencia_canonica_f91.sql','16_vw_acceso_portal_estudiante.sql',
-                    '17_vista_estado_cuenta_estudiante.sql','14_vw_resumen_cuenta_estudiante.sql','demo_recalcular_estado.sql'):
+                    '17_vista_estado_cuenta_estudiante.sql','14_vw_resumen_cuenta_estudiante.sql','26_resumen_saldo_anuladas_f93.sql','demo_recalcular_estado.sql'):
                     c.execute((RAIZ/'database/scripts'/nombre).read_text())
                 # Reaplicar la función no elimina vistas ni datos: migración idempotente.
                 c.execute((RAIZ/'database/scripts/25_solvencia_canonica_f91.sql').read_text())
@@ -61,9 +70,10 @@ def worker():
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--postgres-bin',type=Path)
+    p.add_argument('--integracion',action='store_true',help='F9.3/F9.4: migraciones, integración y concurrencia nativas.')
     p.add_argument('--worker',action='store_true',help=argparse.SUPPRESS)
     args=p.parse_args()
-    if args.worker:return worker()
+    if args.worker:return worker(args.integracion)
     if os.name!='posix':
         print('PENDIENTE: ejecutar el ensayo nativo en Linux/WSL con sockets privados.');return 2
     nombres=('initdb','pg_ctl','createdb')
@@ -83,7 +93,7 @@ def main():
             ejecutar('pg_ctl','-D',raiz/'data','-l',raiz/'servidor.log','-w','start','-o',shlex.join(['-F','-k',str(raiz/'socket'),'-h','','-p','55493']))
             iniciado=True
             ejecutar('createdb','-h',raiz/'socket','-p','55493','-U',getpass.getuser(),'vidasys_f91_test')
-            return subprocess.run([sys.executable,'-B',__file__,'--worker'],env=env,cwd=RAIZ).returncode
+            return subprocess.run([sys.executable,'-B',__file__,'--worker']+(['--integracion'] if args.integracion else []),env=env,cwd=RAIZ).returncode
         finally:
             if iniciado:ejecutar('pg_ctl','-D',raiz/'data','-m','immediate','-w','stop')
 

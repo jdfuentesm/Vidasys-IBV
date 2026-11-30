@@ -1,0 +1,309 @@
+{
+  "motor": "PostgreSQL nativo",
+  "instalacion_nueva": {
+    "version": "PostgreSQL 17.12 (Debian 17.12-0+deb13u1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "migraciones": 27,
+    "esquema": "histórico sintético + migraciones Django reales"
+  },
+  "esquema_anterior": {
+    "version": "PostgreSQL 17.12 (Debian 17.12-0+deb13u1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "migraciones": 26,
+    "esquema": "histórico sintético + migraciones Django reales"
+  },
+  "actualizacion": {
+    "historial_previo_conservado": 2,
+    "tablas_datos_comparadas": 48,
+    "SQL15_sin_F6": false,
+    "SQL25_con_F6": true,
+    "migracion_0006": "aplicada sin pérdida de datos",
+    "saldo_resumen_SQL26": 100,
+    "saldo_anterior_incluia_anulada": 120
+  },
+  "rol_runtime": "vidasys_f93_app: sin superusuario, CREATEDB/CREATEROLE, replicación o bypass RLS",
+  "casos_SQLite_independiente_no_nativos": [
+    "academico.test_correcciones.CorreccionesTests.test_migracion_preserva_cancelaciones_existentes_en_memoria_independiente",
+    "financiero.test_caja.CajaTests.test_migracion_solo_tablas_nuevas_y_esquema_creado",
+    "financiero.test_operaciones.OperacionesTests.test_migracion_preserva_movimiento_y_cierre_f4_en_otra_memoria"
+  ],
+  "tests_nativos": {
+    "ejecutadas": 607,
+    "fallos": 0,
+    "errores": 0,
+    "omitidas": 0
+  },
+  "concurrencia": [
+    {
+      "caso": "test_asistencia_y_nota_provisional_conservan_estado_cursando",
+      "conexiones_distintas": 2,
+      "esperas_lock_observadas": 2,
+      "resultados": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "caso": "test_cierre_y_guardado_ordinario_no_editan_despues_de_finalizar",
+      "conexiones_distintas": 2,
+      "esperas_lock_observadas": 2,
+      "resultados": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "caso": "test_correccion_aprobada_simultaneamente_solo_una_resolucion",
+      "conexiones_distintas": 2,
+      "esperas_lock_observadas": 2,
+      "resultados": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "caso": "test_anulacion_repetida_restaura_saldo_una_vez",
+      "conexiones_distintas": 2,
+      "esperas_lock_observadas": 2,
+      "resultados": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "caso": "test_beca_y_cobro_compiten_sin_sobreaplicacion",
+      "conexiones_distintas": 2,
+      "esperas_lock_observadas": 2,
+      "resultados": [
+        "rechazada",
+        "ok"
+      ]
+    },
+    {
+      "caso": "test_cierre_caja_y_cobro_no_pierden_efectivo",
+      "conexiones_distintas": 2,
+      "esperas_lock_observadas": 2,
+      "resultados": [
+        "rechazada",
+        "ok"
+      ]
+    },
+    {
+      "caso": "test_dos_operadores_no_superan_mismo_saldo",
+      "conexiones_distintas": 2,
+      "esperas_lock_observadas": 2,
+      "resultados": [
+        "ok",
+        "rechazada"
+      ]
+    },
+    {
+      "caso": "test_matricula_simultanea_no_duplica_inscripciones_u_obligaciones",
+      "conexiones_distintas": 2,
+      "esperas_lock_observadas": 2,
+      "resultados": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "caso": "test_misma_autorizacion_convenio_no_duplica_plan",
+      "conexiones_distintas": 2,
+      "esperas_lock_observadas": 2,
+      "resultados": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "caso": "test_mismo_recibo_solo_un_pago_y_movimiento",
+      "conexiones_distintas": 2,
+      "esperas_lock_observadas": 2,
+      "resultados": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "caso": "test_padrinazgo_y_cobro_no_reservan_y_cobran_mismo_importe",
+      "conexiones_distintas": 2,
+      "esperas_lock_observadas": 2,
+      "resultados": [
+        "rechazada",
+        "ok"
+      ]
+    },
+    {
+      "caso": "test_pago_e_incumplimiento_terminan_cumplidos_sin_reabrir",
+      "conexiones_distintas": 2,
+      "esperas_lock_observadas": 2,
+      "resultados": [
+        "ok",
+        "ok"
+      ]
+    }
+  ],
+  "fallos_tests_nativos": 0,
+  "esquema_F71": {
+    "version": "PostgreSQL 17.12 (Debian 17.12-0+deb13u1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "migraciones": 27,
+    "esquema": "histórico sintético + migraciones Django reales"
+  },
+  "F71": {
+    "resumen": {
+      "usuario": 50,
+      "estudiante": 40,
+      "maestro": 6,
+      "materia": 12,
+      "ciclo_academico": 2,
+      "curso": 12,
+      "matricula": 40,
+      "inscripcion_curso": 240,
+      "sesion_clase": 74,
+      "asistencia": 1236,
+      "calificacion": 148,
+      "solicitud_academica": 4,
+      "obligacion": 240,
+      "pago": 132,
+      "ingreso": 32,
+      "egreso": 10,
+      "donacion": 29,
+      "donante": 5,
+      "beca": 8,
+      "solicitud_beca": 9,
+      "solicitud_padrinazgo": 11,
+      "convenio_pago": 4,
+      "cuota_convenio": 12,
+      "solicitud_egreso": 15,
+      "recepcion_donacion": 14,
+      "movimiento_caja": 174,
+      "estudiantes_por_anio": {
+        "primero": 20,
+        "segundo": 20
+      },
+      "cajas_cerradas": 10,
+      "cajas_abiertas": 2,
+      "cursos_por_estado": {
+        "ACTIVO": 6,
+        "FINALIZADO": 6
+      },
+      "convenios_por_estado": {
+        "ACTIVO": 3,
+        "CUMPLIDO": 1
+      },
+      "solicitudes_egreso_por_estado": {
+        "PENDIENTE": 3,
+        "RECHAZADA": 1,
+        "APROBADA": 11
+      },
+      "sesiones_por_estado": {
+        "PROGRAMADA": 10,
+        "IMPARTIDA": 62,
+        "CANCELADA": 1,
+        "SUSPENDIDA": 1
+      },
+      "asistencias_por_estado": {
+        "PRESENTE": 1176,
+        "AUSENTE_JUSTIFICADA": 36,
+        "AUSENTE_INJUSTIFICADA": 24
+      },
+      "resultados_academicos": {
+        "CURSANDO": 120,
+        "REPROBADA_POR_INASISTENCIA": 12,
+        "REPROBADA_ACADEMICAMENTE": 38,
+        "APROBADA": 70
+      },
+      "generacion_segundos": 11.672,
+      "semilla": 711,
+      "referencia": "2026-11-22",
+      "huella_datos_sha256": "37e3d0aa11a3a050250883f513f5750e9e74277d51697b7ed350f4eed03d9f22"
+    },
+    "conciliacion": "CONCILIADO",
+    "comprobaciones": 619,
+    "totales": {
+      "resultados": {
+        "Ingresos vigentes verificados": "2764.00",
+        "Egresos desembolsados vigentes": "86.00",
+        "Resultado de la selección": "2678.00",
+        "Operaciones anuladas (informativo, no sumar)": "42.00",
+        "Importes sin conciliación excluidos": "0.00"
+      },
+      "cuentas": {
+        "Saldo financiero pendiente": "1952.00",
+        "Protección pendiente efectiva": "640.00",
+        "Compromisos activos de padrinos pendientes (informativo)": "760.00",
+        "Saldo en convenio": "320.00",
+        "Saldo directo del estudiante": "992.00",
+        "A cargo del estudiante, incluido convenio y no vencido": "1312.00",
+        "Control: padrinazgo + convenio + directo": "1952.00"
+      }
+    },
+    "medidas": [
+      {
+        "rol": "directora",
+        "ruta": "/",
+        "ms": 69.96,
+        "consultas": 33
+      },
+      {
+        "rol": "directora",
+        "ruta": "/direccion/pendientes/",
+        "ms": 79.94,
+        "consultas": 30
+      },
+      {
+        "rol": "directora",
+        "ruta": "/reportes/finanzas/cuentas/",
+        "ms": 66.15,
+        "consultas": 19
+      },
+      {
+        "rol": "administrador",
+        "ruta": "/",
+        "ms": 69.73,
+        "consultas": 39
+      },
+      {
+        "rol": "secretaria",
+        "ruta": "/",
+        "ms": 2.43,
+        "consultas": 2
+      },
+      {
+        "rol": "secretaria",
+        "ruta": "/finanzas/estudiantes/17/pago/",
+        "ms": 34.84,
+        "consultas": 51
+      },
+      {
+        "rol": "maestro-01",
+        "ruta": "/calificacion/?curso=1",
+        "ms": 121.92,
+        "consultas": 172
+      },
+      {
+        "rol": "maestro-04",
+        "ruta": "/calificacion/?curso=4",
+        "ms": 46.38,
+        "consultas": 9
+      },
+      {
+        "rol": "pastor-principal",
+        "ruta": "/supervision/?desde=&hasta=",
+        "ms": 85.23,
+        "consultas": 38
+      },
+      {
+        "rol": "estudiante-01",
+        "ruta": "/portal/",
+        "ms": 12.45,
+        "consultas": 13
+      },
+      {
+        "rol": "estudiante-01",
+        "ruta": "/portal/cuenta/",
+        "ms": 38.72,
+        "consultas": 54
+      }
+    ],
+    "nota": "Fechas de generación 2026-11-22; mediciones usan reloj actual. Secuencias PostgreSQL pueden admitir huecos; no se sustituyen por contadores SQLite."
+  }
+}

@@ -5,6 +5,7 @@ import json
 import re
 import unicodedata
 from decimal import Decimal
+from datetime import datetime, timezone as zona_horaria
 from django.core import signing
 from django.core.exceptions import ValidationError, PermissionDenied
 from django.db import transaction, connection
@@ -101,6 +102,22 @@ def _validar_solicitud(s):
         raise ValidationError('La solicitud ya no coincide con sus valores originales; se requiere revisión.')
 
 
+def _instante_autorizacion(valor):
+    """Representación UTC del mismo instante; no cambia ni regraba la historia."""
+    try:
+        fecha=datetime.fromisoformat(valor) if isinstance(valor,str) else valor
+        if fecha.tzinfo is None:raise ValueError
+        return fecha.astimezone(zona_horaria.utc).isoformat()
+    except (ValueError,TypeError,AttributeError):
+        raise ValidationError('La autorización no contiene una fecha verificable.')
+
+
+def _autorizacion_egreso(s):
+    return {'monto':str(s.monto),'directora':s.directora_id,
+            'fecha':_instante_autorizacion(s.fecha_resolucion),
+            'resolucion':s.resolucion,'solicitud':s.datos}
+
+
 def decidir_egreso(*,usuario,solicitud_id,decision,resolucion=''):
     resolucion=texto(resolucion)
     if decision not in ('APROBADA','RECHAZADA') or (decision=='RECHAZADA' and not resolucion):raise ValidationError('El rechazo requiere justificación.')
@@ -118,7 +135,7 @@ def decidir_egreso(*,usuario,solicitud_id,decision,resolucion=''):
             solicitante=Usuario.objects.get(pk=s.solicitante_id)
             if not solicitante.is_active or solicitante.rol not in caja.OPERADORES:raise ValidationError('El solicitante perdió sus permisos; rechace la solicitud obsoleta.')
         s.estado=decision;s.directora=actor;s.fecha_resolucion=timezone.now();s.resolucion=resolucion
-        s.autorizados={'monto':str(s.monto),'directora':actor.pk,'fecha':s.fecha_resolucion.isoformat(),'resolucion':resolucion,'solicitud':s.datos} if decision=='APROBADA' else {}
+        s.autorizados=_autorizacion_egreso(s) if decision=='APROBADA' else {}
         s.save(update_fields=['estado','directora','fecha_resolucion','resolucion','autorizados'])
         return s
 
@@ -152,7 +169,9 @@ def desembolsar(*,usuario,clave,solicitud_id,metodo,referencia,fecha,archivo=Non
         if c is None:raise ValidationError('Abra su propia caja antes de desembolsar.')
         if s.estado!='APROBADA':raise ValidationError('El egreso no tiene autorización de Dirección.')
         _validar_solicitud(s)
-        if s.autorizados!={'monto':str(s.monto),'directora':s.directora_id,'fecha':s.fecha_resolucion.isoformat(),'resolucion':s.resolucion,'solicitud':s.datos}:
+        autorizados=dict(s.autorizados) if isinstance(s.autorizados,dict) else {}
+        autorizados['fecha']=_instante_autorizacion(autorizados.get('fecha'))
+        if autorizados!=_autorizacion_egreso(s):
             raise ValidationError('La autorización no coincide con sus valores definitivos.')
         if DesembolsoEgreso.objects.filter(solicitud=s).exists():raise ValidationError('El egreso ya fue desembolsado. Consulte el comprobante.')
         if metodo=='EFECTIVO' and Decimal(caja.totales(c)['disponible'])<s.monto:

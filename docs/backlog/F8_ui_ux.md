@@ -259,3 +259,14 @@ F9.2 implementa la declaración manual exclusiva de Dirección, con motivo, cuot
 pendiente, firma, auditoría y transacción. Condiciones institucionales confirmadas. [Estado y validación](../financiero/cierre_financiero_F9.md).
 Las interfaces permanecen congeladas. No se considera habilitado el despliegue ni resueltos
 concurrencia/restricciones, producción o aceptación con usuarios.
+
+
+## Integración F9.3/F9.4
+
+PostgreSQL 17.12 temporal: instalación y actualización sintéticas, SQL 25/26, migración
+0006, paridad y 12 escenarios de concurrencia real comprobados. Se corrigieron la
+comparación horaria de autorización de egresos y el saldo SQL con cargos anulados.
+El libro conserva 172 consultas sin afectar la operación del escenario medido; no se
+inicia una optimización general. Pendientes: DDL real de destino, seguridad y configuración
+web, recuperación productiva, carga real y aceptación con usuarios. No habilita despliegue.
+[Resultados y alcance exacto](../despliegue/F93_F94_integracion_postgresql.md).

@@ -59,7 +59,9 @@ Antes de aplicar posteriormente, en destino aislado y con autorización:
 5. Ante error, revertir la transacción; si ya se confirmó, restaurar definición/versión
    de aplicación coordinadas desde el respaldo. No recrear tablas ni borrar historia.
 
-La paridad nativa **no se ejecutó**: faltan `initdb`, `pg_ctl`, `createdb`/servidor local.
+En el cierre inicial F9.1 faltaban binarios. F9.3/F9.4 posteriormente habilitó PostgreSQL
+17.12 y verificó paridad, migraciones y concurrencia representativas en bases sintéticas.
+Ver [resultado vigente](../despliegue/F93_F94_integracion_postgresql.md).
 Está preparado `herramientas/probar_solvencia_pg.py`: crea únicamente un clúster nuevo
 bajo carpeta temporal privada, escucha solo por socket Unix y descarta datos al terminar.
 No acepta DSN/host de producción, no lee `.env`, elimina variables PG/DB heredadas y
@@ -101,7 +103,8 @@ otra deuda, intereses, penalizaciones o cancelar beneficios.
 Pruebas específicas F9.2: permisos por rol/inactividad/cambio de rol, motivo/UUID/firma,
 cuotas pagadas/anuladas/no vencidas, datos obsoletos por abono o cambio de fecha, reenvíos,
 conservación de pagos y becas, rollback, historial/constraint, HTTP/CSRF y consultas.
-La validación de bloqueos y concurrencia **reales** sigue pendiente en PostgreSQL aislado.
+La validación representativa de bloqueos y concurrencia reales se ejecutó después
+en F9.3/F9.4; su alcance sintético está documentado en el informe de integración.
 
 ## Validación conjunta y siguiente paso
 
@@ -111,8 +114,8 @@ F7.1 conserva semilla, conteos, huella e importes; la prueba de navegador F9.2 m
 solo un convenio de un servidor independiente en memoria, sin alterar el generador.
 [Evidencias F9.2 y cierre conjunto](../evidencias/F92/README.md).
 
-No hay bloqueo institucional pendiente para F9.2. Antes del despliegue siguen pendientes
-paridad PostgreSQL real, restricciones/transacciones/concurrencia de la versión completa,
-seguridad/configuración productiva y aceptación con usuarios. No se ejecutó ese trabajo.
+No hay bloqueo institucional pendiente para F9.2. F9.3/F9.4 verificó después paridad y concurrencia representativas en PostgreSQL
+sintético. Antes del despliegue siguen pendientes el DDL real de destino, seguridad y
+configuración productiva, recuperación y aceptación con usuarios.
 La reversión de 0006 no es segura si ya hay historial INCUMPLIMIENTO: conservarlo y
 preparar una corrección hacia adelante; no eliminar auditoría para volver al CHECK antiguo.
