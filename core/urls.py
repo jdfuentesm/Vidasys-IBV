@@ -4,9 +4,10 @@ URLs del módulo core de VidaSys-IBV.
 
 from django.urls import include, path
 
-from . import views, portal, usuarios_views, paneles_views
+from . import views, portal, usuarios_views, paneles_views, pastor_views
 
 urlpatterns = [
+    path('supervision/',pastor_views.panel,name='pastor_panel'),
     path('direccion/pendientes/',paneles_views.pendientes,name='direccion_pendientes'),
     path("reportes/", include("reportes.urls")),
     path("usuarios/", usuarios_views.listado, name="usuarios"),

@@ -21,7 +21,7 @@ las evidencias de cada entrega conservan su fecha y alcance original.
 | DIRECTORA | Inicio, Pendientes de Dirección, Finanzas y resoluciones autorizadas, Estudiantes, Matrícula, Solicitudes académicas, Extraordinarias y Reportes |
 | ADMINISTRADOR | Inicio, Finanzas, Estudiantes, Matricular estudiante, Usuarios y accesos, Reportes institucionales |
 | ESTUDIANTE | Portal, Mis materias y resultados (según solvencia), Mi estado de cuenta y recibos propios |
-| PASTOR_PRINCIPAL | Inicio; estado informativo sin módulos operativos |
+| PASTOR_PRINCIPAL | Inicio con supervisión institucional agregada, filtros, CSV e impresión; sin acceso operativo ni reportes detallados |
 
 Cerrar sesión está disponible en el encabezado para todos. Los accesos docentes
 son por curso: asistencia, calificaciones, programación y cierre. Al cambiar de

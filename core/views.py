@@ -106,6 +106,9 @@ def dashboard(request):
     Inicio institucional con accesos a las funciones disponibles para cada rol.
     No muestra estadísticas demostrativas ni amplía permisos de otras vistas.
     """
+    if request.user.rol == 'PASTOR_PRINCIPAL':
+        from .pastor_views import panel
+        return panel(request)
     if request.user.rol == 'ESTUDIANTE':
         return redirect('portal_inicio')
     if request.user.rol in ('DIRECTORA','ADMINISTRADOR'):

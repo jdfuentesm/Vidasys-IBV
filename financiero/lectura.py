@@ -37,9 +37,11 @@ class EstadoFinanciero:
         recibidos=dict(LineaDonacion.objects.filter(cobertura_id__in=[c.pk for c in coberturas],donacion__estado='RECIBIDA').values('cobertura_id').annotate(n=Sum('donacion__monto')).values_list('cobertura_id','n'))
         self.pendientes_cobertura={c.pk:max(c.monto-recibidos.get(c.pk,CERO),CERO) for c in coberturas}
         protegidos=defaultdict(lambda:CERO);reservas=defaultdict(lambda:CERO)
+        self.reservas_futuras=defaultdict(lambda:CERO)
         for c in coberturas:
             restante=self.pendientes_cobertura[c.pk];reservas[c.obligacion_id]+=restante
             if c.solicitud.padrinazgo.fecha_inicio<=self.hoy:protegidos[c.obligacion_id]+=restante
+            else:self.reservas_futuras[c.obligacion_id]+=restante
         self.convenios=list(ConvenioPago.objects.filter(estudiante_id__in=ids).select_related('estudiante').order_by('pk'))
         cids=[c.pk for c in self.convenios]
         self.enlaces=list(ConvenioObligacion.objects.filter(convenio_id__in=cids).order_by('pk'))

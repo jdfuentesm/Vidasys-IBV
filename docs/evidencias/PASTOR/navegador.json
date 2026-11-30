@@ -1,0 +1,140 @@
+{
+  "paginas": [
+    {
+      "js": true,
+      "width": 390,
+      "ruta": "/",
+      "status": 200,
+      "desbordamiento": 0
+    },
+    {
+      "js": true,
+      "width": 390,
+      "ruta": "/supervision/?desde=&hasta=",
+      "status": 200,
+      "desbordamiento": 0
+    },
+    {
+      "js": true,
+      "width": 768,
+      "ruta": "/",
+      "status": 200,
+      "desbordamiento": 0
+    },
+    {
+      "js": true,
+      "width": 768,
+      "ruta": "/supervision/?desde=&hasta=",
+      "status": 200,
+      "desbordamiento": 0
+    },
+    {
+      "js": true,
+      "width": 1366,
+      "ruta": "/",
+      "status": 200,
+      "desbordamiento": 0
+    },
+    {
+      "js": true,
+      "width": 1366,
+      "ruta": "/supervision/?desde=&hasta=",
+      "status": 200,
+      "desbordamiento": 0
+    },
+    {
+      "js": false,
+      "width": 390,
+      "ruta": "/",
+      "status": 200,
+      "desbordamiento": 0
+    },
+    {
+      "js": false,
+      "width": 390,
+      "ruta": "/supervision/?desde=&hasta=",
+      "status": 200,
+      "desbordamiento": 0
+    },
+    {
+      "js": false,
+      "width": 768,
+      "ruta": "/",
+      "status": 200,
+      "desbordamiento": 0
+    },
+    {
+      "js": false,
+      "width": 768,
+      "ruta": "/supervision/?desde=&hasta=",
+      "status": 200,
+      "desbordamiento": 0
+    },
+    {
+      "js": false,
+      "width": 1366,
+      "ruta": "/",
+      "status": 200,
+      "desbordamiento": 0
+    },
+    {
+      "js": false,
+      "width": 1366,
+      "ruta": "/supervision/?desde=&hasta=",
+      "status": 200,
+      "desbordamiento": 0
+    }
+  ],
+  "valores": {
+    "Estudiantes activos": "40",
+    "Matrículas vigentes": "40",
+    "Maestros activos": "6",
+    "Cursos activos": "6",
+    "Cursos finalizados": "6",
+    "Inscripciones en cursos finalizados": "120",
+    "Aprobadas": "70",
+    "Reprobadas por nota": "38",
+    "Reprobadas por inasistencia": "12",
+    "Sin resultado definitivo registrado": "0",
+    "Inscripciones en cursos activos": "120",
+    "Presencias registradas": "1176",
+    "Ausencias justificadas": "36",
+    "Ausencias injustificadas": "24",
+    "Ingresos efectivos (USD)": "2764,00",
+    "Egresos desembolsados (USD)": "86,00",
+    "Resultado de efectivo (USD)": "2678,00",
+    "Importes sin conciliación excluidos (USD)": "0,00",
+    "Saldo financiero pendiente (USD)": "1952,00",
+    "A cargo del estudiante (USD)": "1192,00",
+    "Cobertura efectiva de padrinazgo (USD)": "760,00",
+    "Compromisos pendientes de recepción, incluidos futuros (USD)": "760,00",
+    "Reservas de inicio futuro, sin cobertura actual (USD)": "0,00",
+    "Expedientes solventes": "32",
+    "Expedientes insolventes": "8",
+    "Becas otorgadas registradas": "8",
+    "Becas aplicadas (USD)": "520,00",
+    "Padrinazgos autorizados históricos": "10",
+    "Convenios vigentes": "3",
+    "Convenios incumplidos": "0"
+  },
+  "canon_F7_actual": {
+    "Saldo financiero pendiente": "USD 1952.00",
+    "Protección pendiente efectiva": "USD 760.00",
+    "Compromisos activos de padrinos pendientes (informativo)": "USD 760.00",
+    "Saldo en convenio": "USD 320.00",
+    "Saldo directo del estudiante": "USD 872.00",
+    "A cargo del estudiante, incluido convenio y no vencido": "USD 1192.00",
+    "Control: padrinazgo + convenio + directo": "USD 1952.00"
+  },
+  "nota_fecha": "La semilla usa 2026-11-22; la consulta usa el reloj actual. Cobertura cotejada con F7 al mismo día, no congelada artificialmente.",
+  "errores": [],
+  "controles": {
+    "privacidad_html_csv": true,
+    "post_405": true,
+    "formatos_y_filtros_estrictos": true,
+    "rutas_ajenas_403": true,
+    "impresion_agregada": true,
+    "teclado": true,
+    "con_y_sin_js": true
+  }
+}

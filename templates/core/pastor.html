@@ -1,0 +1,15 @@
+{% extends 'core/aplicacion.html' %}{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/paneles_institucionales.css' %}">{% endblock %}
+{% block title %}Supervisión institucional{% endblock %}
+{% block content %}
+<h1>Supervisión institucional</h1>
+<p>Pastor Principal · Consulta ejecutiva de solo lectura. Información agregada, sin expedientes individuales.</p>
+{% if error %}<p class="mensaje error" role="alert">{{ error }}</p>{% endif %}
+{% if form_html and not imprimir %}<form method="get" class="f82-filtros" aria-label="Filtros de supervisión">{{ form_html }}<button type="submit">Consultar resumen</button><a class="ui-boton ui-boton--secundario" href="{% url 'pastor_panel' %}">Mes actual</a></form>{% endif %}
+{% if bloques %}
+<p>Actualizado: {{ generado|date:'d/m/Y H:i' }}. {% for etiqueta, valor in alcance %}{{ etiqueta }}: {{ valor }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+<p>Las fechas filtran efectivo y asistencia. Los demás indicadores muestran la situación actual del ciclo, sin reconstruir un corte histórico.</p>
+{% if not imprimir %}<nav class="f82-filtros" aria-label="Exportar resumen agregado"><a class="ui-boton ui-boton--secundario" href="{% url 'pastor_panel' %}?{{ parametros }}&amp;formato=csv">Descargar CSV agregado</a><a class="ui-boton ui-boton--secundario" href="{% url 'pastor_panel' %}?{{ parametros }}&amp;formato=imprimir">Imprimir / Guardar PDF</a></nav>{% else %}<p>Vista preparada para imprimir desde el menú del navegador (Ctrl+P).</p>{% endif %}
+{% for bloque in bloques %}<section class="panel-curso" aria-labelledby="supervision-{{ forloop.counter }}"><h2 id="supervision-{{ forloop.counter }}">{{ bloque.titulo }}</h2><p>{{ bloque.nota }}</p><dl class="f82-estados">{% for etiqueta, numero in bloque.filas %}<div><dt>{{ etiqueta }}</dt><dd>{{ numero }}</dd></div>{% endfor %}</dl></section>{% endfor %}
+{% endif %}
+{% endblock %}

@@ -38,7 +38,7 @@ sin rediseñar pantallas existentes.
 | ADMINISTRADOR / DIRECTORA | Los ocho reportes |
 | SECRETARIA | Matrículas, inscripciones (operación de matrícula), pagos, pendientes y resumen financiero |
 | MAESTRO | Inscripciones, calificaciones, asistencia y estados, solo de cursos cuyo maestro está vinculado a su usuario |
-| ESTUDIANTE / PASTOR_PRINCIPAL | Ninguno |
+| ESTUDIANTE / PASTOR_PRINCIPAL | Ninguno de los reportes detallados de este catálogo |
 
 Las vistas, exportaciones y constructor de datos comprueban el rol en el servidor. Las
 cuentas deben estar activas. Los maestros solo reciben opciones de sus propios cursos,
@@ -156,3 +156,6 @@ saldos actuales, beneficios, solvencia F6, convenios, cajas y auditoría. HTML p
 CSV e impresión incluyen toda la selección. Secretaría, Maestro, Estudiante y Pastor
 Principal no reciben acceso adicional.
 [Manual y límites técnicos F7](../financiero/reportes_consolidados_F7.md).
+
+El Pastor Principal dispone de [Supervisión institucional agregada](supervision_pastor.md)
+en `/supervision/`, con CSV/impresión propios; no amplía los permisos de este catálogo.

@@ -74,10 +74,13 @@ class FrontendInstitucionalTests(TestCase):
         for modulo in ('Usuarios',):
             self.assertNotIn(modulo,self.sidebar(respuesta))
 
-    def test_roles_sin_modulo_tienen_estado_vacio_honesto(self):
+    def test_pastor_tiene_supervision_agregada_sin_estado_vacio_obsoleto(self):
         for rol in ('PASTOR_PRINCIPAL',):
             self.client.force_login(self.usuarios[rol])
-            self.assertContains(self.client.get(reverse('dashboard')),'Todavía no hay módulos de consulta habilitados para su rol')
+            r=self.client.get(reverse('dashboard'))
+            self.assertContains(r,'Supervisión institucional')
+            self.assertContains(r,'solo lectura')
+            self.assertNotContains(r,'Todavía no hay módulos de consulta habilitados para su rol')
 
     def test_admin_no_recibe_permisos_docentes(self):
         for rol in ('ADMINISTRADOR','DIRECTORA','SECRETARIA','ESTUDIANTE','PASTOR_PRINCIPAL'):

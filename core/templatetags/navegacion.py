@@ -9,7 +9,7 @@ def construir_menu(usuario,nombre=''):
     def enlace(ruta,titulo,icono,descripcion='',nombres=(),prefijo=None):
         return dict(ruta=ruta,url=reverse(ruta),titulo=titulo,icono=icono,descripcion=descripcion,
             activo=nombre in (ruta,*nombres) or bool(prefijo and nombre.startswith(prefijo)))
-    inicio=enlace('dashboard','Inicio','inicio',nombres=('portal_inicio',))
+    inicio=enlace('dashboard','Inicio','inicio',nombres=('portal_inicio','pastor_panel'))
     menu={'principales':[inicio],'grupos':[],'tareas':[],'otras':[],'seccion':None}
     if not usuario.is_authenticated or not usuario.is_active:return menu
     rol=usuario.rol
