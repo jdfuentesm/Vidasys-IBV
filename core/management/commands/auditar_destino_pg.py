@@ -27,10 +27,21 @@ def inspeccionar():
             privilegios = cursor.fetchone()
             if any(privilegios):
                 bloqueos.append('El rol de ejecución tiene privilegios administrativos o CREATE.')
+            cliente = connection.connection
+            info = cliente.info
+            tls_cliente = info.ssl_in_use
+            sslmode = cliente.get_dsn_parameters().get('sslmode')
+            protocolo = info.ssl_attribute('protocol') if tls_cliente else None
+            cifrado = info.ssl_attribute('cipher') if tls_cliente else None
+            if getattr(settings, 'SETTINGS_MODULE', '') == 'config.settings_production':
+                if not tls_cliente:
+                    bloqueos.append('La conexión productiva del cliente no tiene TLS activo.')
+                if sslmode != 'verify-full':
+                    bloqueos.append('La conexión productiva del cliente requiere sslmode=verify-full.')
+            # Un proxy puede terminar el TLS del cliente antes de llegar al backend.
             cursor.execute("SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()")
-            tls = cursor.fetchone()
-            if getattr(settings, 'SETTINGS_MODULE', '') == 'config.settings_production' and not (tls and tls[0]):
-                bloqueos.append('La conexión productiva no tiene TLS activo.')
+            fila_tls_backend = cursor.fetchone()
+            tls_backend = fila_tls_backend[0] if fila_tls_backend else None
             tablas = set(connection.introspection.table_names(cursor))
             for modelo in apps.get_models(include_auto_created=True):
                 if modelo._meta.proxy:
@@ -96,7 +107,10 @@ def inspeccionar():
             pendientes = sorted(set(loader.disk_migrations) - set(loader.applied_migrations))
             if pendientes:
                 bloqueos.append('Historial de migraciones incompleto; reconciliar sin --fake automático.')
-    return {'solo_lectura': True, 'version_num': version, 'tls': bool(tls and tls[0]),
+    return {'solo_lectura': True, 'version_num': version, 'tls': bool(tls_backend),
+            'tls_cliente': {'activo': tls_cliente, 'sslmode': sslmode,
+                            'protocolo': protocolo, 'cifrado': cifrado},
+            'tls_backend': tls_backend,
             'cuentas_simuladas': simulados, 'migraciones_pendientes': pendientes,
             'huellas_funciones_vistas': hashes, 'bloqueantes': bloqueos,
             'limite': 'No certifica definiciones completas de CHECK/índices/triggers ni identidades sintéticas no reconocibles. Revisar pg_dump --schema-only antes de autorizar DDL.'}
