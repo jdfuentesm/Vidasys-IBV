@@ -29,6 +29,7 @@ class AuditoriaTLSClienteTests(SimpleTestCase):
         self.cliente.get_dsn_parameters.return_value = {'sslmode': 'verify-full'}
 
         self.conexion.vendor = 'postgresql'
+        self.conexion.settings_dict = {'OPTIONS': {}}
         self.conexion.introspection.table_names.return_value = []
         self.cursor = self.conexion.cursor.return_value.__enter__.return_value
         sql = (Path(settings.BASE_DIR)
@@ -42,7 +43,7 @@ class AuditoriaTLSClienteTests(SimpleTestCase):
 
     def auditar(self):
         self.cursor.fetchone.side_effect = self.filas
-        call_command('auditar_destino_pg', exigir_listo=True, stdout=self.salida)
+        call_command('auditar_destino_pg', exigir_listo=True, stdout=self.salida, stderr=StringIO())
 
     def test_acepta_tls_verificado_con_backend_sin_tls(self):
         self.auditar()

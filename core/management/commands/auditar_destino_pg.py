@@ -3,11 +3,14 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from time import monotonic
 from django.apps import apps
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction, DatabaseError
 from django.db.migrations.loader import MigrationLoader
+
+from core.diagnostico_pg import ErrorDiagnosticoPG, clasificar_fallo_pg, revisar_ca_postgresql
 
 
 def inspeccionar():
@@ -123,10 +126,50 @@ class Command(BaseCommand):
         parser.add_argument('--exigir-listo', action='store_true')
 
     def handle(self, *args, **options):
+        if connection.vendor != 'postgresql':
+            raise CommandError('La inspección requiere PostgreSQL; no acepta SQLite.')
+
+        etapa = 'conexion'
+        inicio = monotonic()
+        exigir_listo = options['exigir_listo']
         try:
+            if getattr(settings, 'SETTINGS_MODULE', '') == 'config.settings_production':
+                revisar_ca_postgresql(connection.settings_dict.get('OPTIONS', {}))
+            if exigir_listo:
+                self.stderr.write('Diagnóstico PostgreSQL: etapa=conexion estado=inicio')
+            connection.ensure_connection()
+            etapa = 'consultas_auditoria'
+            if exigir_listo:
+                segundos = monotonic() - inicio
+                self.stderr.write(
+                    f'Diagnóstico PostgreSQL: etapa=conexion estado=ok segundos={segundos:.2f}'
+                )
+                self.stderr.write('Diagnóstico PostgreSQL: etapa=consultas_auditoria estado=inicio')
+            inicio = monotonic()
             informe = inspeccionar()
-        except DatabaseError:
-            raise CommandError('No se pudo comprobar el destino. Revise conexión y permisos en una terminal privada.') from None
+        except ErrorDiagnosticoPG as error:
+            raise CommandError(f'No se pudo comprobar el destino. {error}') from None
+        except DatabaseError as error:
+            if etapa == 'conexion' and connection.connection is not None:
+                # Django ya obtuvo una sesión, pero falló al inicializarla.
+                etapa = 'inicio_sesion'
+            diagnostico = clasificar_fallo_pg(error, etapa)
+            raise CommandError(f'No se pudo comprobar el destino. {diagnostico}') from None
+        except Exception:
+            # El límite del comando de arranque no publica excepciones imprevistas.
+            raise CommandError(
+                'No se pudo comprobar el destino. Diagnóstico PostgreSQL: '
+                f'etapa={etapa} categoria=error_interno'
+            ) from None
+
         self.stdout.write(json.dumps(informe, ensure_ascii=False, indent=2))
-        if options['exigir_listo'] and informe['bloqueantes']:
-            raise CommandError('El destino no está preparado. No se modifica ni repara automáticamente.')
+        if exigir_listo:
+            if informe['bloqueantes']:
+                raise CommandError(
+                    'El destino no está preparado. Diagnóstico PostgreSQL: '
+                    'etapa=consultas_auditoria categoria=bloqueantes_detectados'
+                )
+            segundos = monotonic() - inicio
+            self.stderr.write(
+                f'Diagnóstico PostgreSQL: etapa=consultas_auditoria estado=ok segundos={segundos:.2f}'
+            )

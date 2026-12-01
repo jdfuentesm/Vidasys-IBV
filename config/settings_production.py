@@ -51,16 +51,6 @@ SILENCED_SYSTEM_CHECKS = ['security.W005', 'security.W021', 'mail.E001']
 # El proceso web jamás acepta el propietario DDL o un administrador del clúster.
 if os.environ.get('DJANGO_SETTINGS_MODULE') != 'config.settings_migration':
     from django.db.backends.signals import connection_created
-
-    def verificar_rol_web(sender, connection, **kwargs):
-        with connection.connection.cursor() as cursor:
-            cursor.execute("""SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls,
-                has_schema_privilege(current_user, 'public', 'CREATE'),
-                EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-                    WHERE n.nspname='public' AND pg_has_role(current_user,c.relowner,'USAGE'))
-                FROM pg_roles WHERE rolname=current_user""")
-            if any(cursor.fetchone()):
-                connection.close()
-                raise ImproperlyConfigured('El rol web debe carecer de privilegios DDL y administrativos.')
+    from core.diagnostico_pg import verificar_rol_web
 
     connection_created.connect(verificar_rol_web, weak=False, dispatch_uid='vidasys-rol-web')
