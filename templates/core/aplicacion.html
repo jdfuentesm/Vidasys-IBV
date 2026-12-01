@@ -11,6 +11,7 @@
     {% block extra_js %}{% endblock %}
 </head>
 <body>
+{% include 'core/partials/franja_demo.html' %}
 {% menu_institucional as navegacion %}
 <a class="saltar" href="#contenido">Ir al contenido principal</a>
 <header class="app-header">
@@ -18,7 +19,7 @@
         <img class="app-logotipo" src="{% static 'img/vidasys.png' %}" alt="VidaSYS" width="1536" height="1024">
         <span class="app-institucion"><img class="app-escudo" src="{% static 'img/logo.png' %}" alt="Instituto Bíblico Vida" width="52" height="52"><span>Instituto<br>Bíblico Vida</span></span>
     </a>
-    <div class="app-identidad"><span title="{{ request.user.get_full_name|default:request.user.numero_usuario }}">{{ request.user.get_full_name|default:request.user.numero_usuario }}<small>{{ request.user.get_rol_display }}</small></span>
+    <div class="app-identidad"><span title="{{ demo_nombre_personal|default:request.user.get_full_name|default:request.user.numero_usuario }}">{{ demo_nombre_personal|default:request.user.get_full_name|default:request.user.numero_usuario }}<small>{{ request.user.get_rol_display }}</small></span>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="app-salir" type="submit">Salir</button></form></div>
     <button type="button" class="nav-toggle" aria-controls="menu-app" aria-expanded="false">Menú</button>
 </header>
@@ -30,6 +31,9 @@
             {% include 'academico/docente/curso_contexto.html' %}
         {% endif %}
         {% for message in messages %}{% include 'core/componentes/aviso.html' with texto=message tipo=message.tags %}{% endfor %}
+        {% if demo_titulo and request.user.rol == 'DIRECTORA' %}
+            <p><a href="{% url 'demo_programacion' %}">Programación académica DEMO</a></p>
+        {% endif %}
         {% block content %}{% endblock %}
     </main>
 </div>

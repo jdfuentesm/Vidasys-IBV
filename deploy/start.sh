@@ -6,6 +6,10 @@ case "$DJANGO_SETTINGS_MODULE" in
     python manage.py check --deploy --fail-level WARNING
     python manage.py auditar_destino_pg --exigir-listo
     ;;
+  config.settings_demo_institucional_pg)
+    python manage.py check
+    python manage.py verificar_demo_institucional
+    ;;
   config.settings_demo_pg)
     python manage.py check
     python manage.py verificar_demo_pg

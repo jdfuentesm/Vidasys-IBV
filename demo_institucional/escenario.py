@@ -1,0 +1,49 @@
+"""Escenario local de capacitación sobre los servicios de VidaSYS."""
+
+import secrets
+from datetime import date
+
+from academico.models import Estudiante
+from core.models import Usuario
+from simulacion.generador import Escenario, generar_en_memoria
+
+from .semilla import preparar_cursos, preparar_personal
+
+REFERENCIA = date(2027, 3, 25)
+
+
+class EscenarioInstitucional(Escenario):
+    def __init__(self):
+        super().__init__(2711, REFERENCIA)
+        self.claves = {}
+
+    def usuario(self, nombre, rol):
+        clave = secrets.token_urlsafe(24)
+        usuario = Usuario.objects.create_user(
+            nombre.lower(), f'{nombre.lower()}@example.test', clave,
+            rol=rol, debe_cambiar_password=False,
+            is_staff=rol == 'ADMINISTRADOR', is_superuser=rol == 'ADMINISTRADOR',
+        )
+        self.claves[usuario.numero_usuario] = clave
+        return usuario
+
+    def preparar_personal(self):
+        preparar_personal(self)
+        self.secretaria = self.usuarios['SECRETARIA']
+        self.directora = self.usuarios['DIRECTORA']
+        self.admin = self.usuarios['ADMINISTRADOR']
+
+    def preparar_cursos(self):
+        preparar_cursos(self)
+
+    def crear_estudiante(self, indice, nombre, apellido):
+        codigo = f'DEMO-2027-{indice + 1:03}'
+        return Estudiante.objects.create(
+            usuario=self.usuario(codigo, 'ESTUDIANTE'), codigo_estudiante=codigo,
+            nombres=nombre, apellidos=f'{apellido} (DEMO)', correo=f'{codigo.lower()}@example.test',
+            fecha_ingreso=self.inicio, estado='ACTIVO',
+        )
+
+
+def generar_demo_local():
+    return generar_en_memoria(EscenarioInstitucional())

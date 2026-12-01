@@ -1,0 +1,41 @@
+{% extends 'core/aplicacion.html' %}
+{% block title %}Programación académica DEMO{% endblock %}
+{% block content %}
+<h1>Programación académica</h1>
+<p>La distribución inicial es provisional. Abra ciclos nuevos y programe sus seis cursos según el catálogo de cada ciclo. Los cursos guardados conservan su docente, materia e historial.</p>
+<section>
+    <h2>Nuevo ciclo</h2>
+    <form method="post">{% csrf_token %}
+        {{ ciclo_form.as_p }}
+        <button name="accion" value="ciclo">Crear ciclo</button>
+    </form>
+</section>
+<section>
+    <h2>Nuevo curso</h2>
+    <form method="post">{% csrf_token %}
+        {{ curso_form.as_p }}
+        <button name="accion" value="curso">Programar curso</button>
+    </form>
+    <p>La cuenta docente asignada puede preparar las sesiones en Mis cursos.</p>
+</section>
+<section>
+    <h2>Ciclos registrados</h2>
+    {% for ciclo in ciclos %}
+    <h3>{{ ciclo }} · {{ ciclo.estado }}</h3>
+    {% if not ciclo.cursos.all and ciclo.estado == 'ACTIVO' or not ciclo.cursos.all and ciclo.estado == 'INACTIVO' %}
+    <form method="post">{% csrf_token %}
+        <input type="hidden" name="ciclo" value="{{ ciclo.pk }}">
+        <input type="hidden" name="estado" value="{% if ciclo.estado == 'ACTIVO' %}INACTIVO{% else %}ACTIVO{% endif %}">
+        <button name="accion" value="estado">{% if ciclo.estado == 'ACTIVO' %}Deshabilitar{% else %}Habilitar{% endif %} ciclo</button>
+    </form>
+    {% endif %}
+    <ul>
+        {% for curso in ciclo.cursos.all %}
+        <li>{{ curso.materia.nombre }} · {{ curso.maestro }} · {{ curso.get_estado_display }}</li>
+        {% empty %}
+        <li>Pendiente de programación.</li>
+        {% endfor %}
+    </ul>
+    {% endfor %}
+</section>
+{% endblock %}

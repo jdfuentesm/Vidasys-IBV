@@ -184,3 +184,29 @@ button:disabled { opacity: .65; cursor: not-allowed; }
     .ui-ayuda { border: 0; padding: 0; }
     .ui-ayuda summary { display: none; }
 }
+
+.franja-demo {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .25rem 1rem;
+    padding: .55rem 1rem;
+    border-block-end: 2px solid #ba8021;
+    background: #fff2d4;
+    color: #382504;
+    text-align: center;
+    line-height: 1.35;
+}
+
+@media print {
+    .franja-demo {
+        display: block !important;
+        color: #000;
+        border: 1px solid #000;
+        break-inside: avoid;
+    }
+
+    .franja-demo span {
+        display: block;
+    }
+}

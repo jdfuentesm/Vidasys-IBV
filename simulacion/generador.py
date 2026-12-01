@@ -73,7 +73,7 @@ class Escenario:
             debe_cambiar_password=False,is_staff=rol=='ADMINISTRADOR',is_superuser=rol=='ADMINISTRADOR')
         self.credenciales.append(nombre);return u
 
-    def catalogos(self):
+    def preparar_personal(self):
         for rol in ('SECRETARIA','DIRECTORA','ADMINISTRADOR','PASTOR_PRINCIPAL'):
             self.usuarios[rol]=self.usuario('sim-'+rol.lower().replace('_','-'),rol)
         self.secretaria=self.usuarios['SECRETARIA'];self.directora=self.usuarios['DIRECTORA'];self.admin=self.usuarios['ADMINISTRADOR']
@@ -81,6 +81,13 @@ class Escenario:
         for n in range(6):
             u=self.usuario(f'sim-maestro-{n+1:02}','MAESTRO')
             self.maestros.append(Maestro.objects.create(usuario=u,nombres=f'Docente simulado {n+1}',apellidos='Ensayo',pais='SV',estado='ACTIVO'))
+    def catalogos(self):
+        self.preparar_personal()
+        self.preparar_cursos()
+        self.preparar_estudiantes()
+        self.preparar_finanzas()
+
+    def preparar_cursos(self):
         conceptos=[ConceptoCobro.objects.create(nombre=n,estado='ACTIVO',permite_abonos=n=='MENSUALIDAD') for n in ('MATRICULA','MENSUALIDAD')]
         self.ciclos=[];self.cursos=[]
         nombres=['Panorama bíblico','Hermenéutica','Historia de la iglesia','Vida comunitaria','Ética ministerial','Práctica formativa']
@@ -99,17 +106,22 @@ class Escenario:
                 inicio=self.inicio+timedelta(days=7 if n<3 else 55)
                 propuesta=flujo.propuesta(inicio,'semanal',time(8+n),60)
                 flujo.guardar_calendario(curso.pk,curso.maestro.usuario,propuesta,flujo.firma_calendario(curso,[]))
+    def crear_estudiante(self, indice, nombre, apellido):
+        usuario = self.usuario(f'sim-estudiante-{indice+1:02}', 'ESTUDIANTE')
+        return Estudiante.objects.create(usuario=usuario, codigo_estudiante=f'SIM-{indice+1:03}',
+            nombres=nombre+' Ficticio', apellidos=apellido+' Ensayo', fecha_ingreso=self.inicio, estado='ACTIVO')
+
+    def preparar_estudiantes(self):
         self.estudiantes=[];self.matriculas=[];self.obligaciones=[]
         nombres=['Alba','Bruno','Celia','Darío','Elena','Fabián','Gala','Hugo','Iris','Joel','Kiara','Leo','Mara','Nilo','Olga','Pablo','Rita','Saúl','Tania','Ulises']
         apellidos=['Amanecer','Bosque','Cauce','Duna','Estrella','Faro','Granito','Horizonte']
         self.azar.shuffle(nombres)
         for n in range(40):
-            u=self.usuario(f'sim-estudiante-{n+1:02}','ESTUDIANTE')
-            e=Estudiante.objects.create(usuario=u,codigo_estudiante=f'SIM-{n+1:03}',
-                nombres=nombres[n%20]+' Ficticio',apellidos=apellidos[n%8]+' Ensayo',fecha_ingreso=self.inicio,estado='ACTIVO')
+            e = self.crear_estudiante(n, nombres[n%20], apellidos[n%8])
             m,_,_=flujo.matricular(estudiante=e,ciclo=self.ciclos[n//20],numero_matricula=f'SIM-M{n+1:03}',fecha_matricula=self.inicio)
             obs=list(m.obligaciones.order_by('pk'));self.estudiantes.append(e);self.matriculas.append(m);self.obligaciones.append(obs)
             for o in obs:self.cargos[o.pk]=dict(estudiante=n,original=D('20'),descuento=CERO,vencimiento=o.fecha_vencimiento)
+    def preparar_finanzas(self):
         self.donantes=[]
         for n in range(5):
             self.donantes.append(aportes.guardar_donante(usuario=self.secretaria,clave=self.clave(),tipo='PERSONA',
@@ -373,11 +385,15 @@ class Escenario:
 
 
 def generar(*,semilla=711,referencia=None):
+    return generar_en_memoria(Escenario(semilla, referencia or timezone.localdate()))
+
+
+def generar_en_memoria(e):
     verificar_memoria()
     if any(m.objects.exists() for m in (Usuario,Estudiante,Matricula,Pago,Ingreso,Egreso,Obligacion)):
         raise RuntimeError('La simulación exige una base efímera vacía; no mezcla ni elimina datos existentes.')
-    referencia=referencia or timezone.localdate()
-    t=perf_counter();e=Escenario(semilla,referencia)
+    referencia, semilla = e.referencia, e.semilla
+    t=perf_counter()
     with transaction.atomic(),e.reloj_acotado():
         e.catalogos();e.planificar()
         for fecha,_,_,accion in sorted(e.eventos,key=lambda x:x[:3]):
