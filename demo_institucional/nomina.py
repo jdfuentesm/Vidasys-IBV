@@ -18,7 +18,7 @@ def cargar_nomina():
         raices = (settings.BASE_DIR, settings.STATIC_ROOT, settings.MEDIA_ROOT)
         if any(ruta.is_relative_to(Path(raiz).resolve()) for raiz in raices if raiz):
             raise ValueError
-        with ruta.open(encoding='utf-8') as archivo:
+        with ruta.open(encoding='utf-8-sig') as archivo:
             datos = json.load(archivo)
         personal, docentes = datos['personal'], datos['docentes']
         if not isinstance(personal, dict) or not isinstance(docentes, dict):

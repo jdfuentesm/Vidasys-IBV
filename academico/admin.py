@@ -15,6 +15,7 @@ from .models import (
     Maestro,
     Materia,
     Matricula,
+    PlanAcademico,
     SesionClase,
 )
 
@@ -122,6 +123,13 @@ class MateriaAdmin(admin.ModelAdmin):
 
 @admin.register(CicloAcademico)
 class CicloAcademicoAdmin(admin.ModelAdmin):
+    def get_readonly_fields(self, request, obj=None):
+        if obj and (obj.matriculas.exists() or obj.cursos.exists()
+                    or PlanAcademico.objects.filter(ciclo=obj).exists()):
+            return ('numero_ciclo', 'anio', 'fecha_inicio', 'fecha_fin')
+        return super().get_readonly_fields(request, obj)
+
+
     list_display = (
         "nombre",
         "numero_ciclo",
@@ -142,6 +150,11 @@ class CicloAcademicoAdmin(admin.ModelAdmin):
 
 @admin.register(Curso)
 class CursoAdmin(ProteccionCursoCerradoAdmin):
+    def has_delete_permission(self, request, obj=None):
+        return (super().has_delete_permission(request, obj)
+                and not (obj and (obj.distribucion_bloqueada() or obj.sesiones.exists())))
+
+
     def get_form(self, request, obj=None, **kwargs):
         base = super().get_form(request, obj, **kwargs)
         class CursoSinCierreTecnicoForm(base):

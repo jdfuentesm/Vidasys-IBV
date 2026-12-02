@@ -255,11 +255,17 @@ class Escenario:
             estado='AUSENTE_INJUSTIFICADA' if numero%13==0 and n in (5,6) else 'AUSENTE_JUSTIFICADA' if numero%7==0 and n==2 else 'PRESENTE'
             Asistencia.objects.create(inscripcion=i,sesion=s,estado_asistencia=estado,observaciones='Registro ficticio de ensayo')
 
+    def indice_nota(self, curso):
+        return curso.pk
+
+    def tiene_nota_provisional(self, inscripcion):
+        return inscripcion.pk % 3 == 0
+
     def notas_y_cierre(self,curso):
         for i in InscripcionCurso.objects.filter(curso=curso).select_related('matricula').order_by('pk'):
             if i.estado!='CURSANDO':continue
             n=int(i.matricula.numero_matricula[-3:])-1
-            nota=D(55+(n*7+curso.pk)%41)
+            nota=D(55+(n*7+self.indice_nota(curso))%41)
             componentes={c:(limite*nota/100 if k<4 else CERO if k==4 else nota).quantize(D('.01')) for k,(c,limite) in enumerate(Calificacion.LIMITES_COMPONENTES.items())}
             cal=Calificacion(inscripcion=i,observaciones='Evaluación ficticia',**componentes);cal.save()
             self.notas[i.pk]=nota
@@ -347,7 +353,7 @@ class Escenario:
 
     def notas_provisionales(self):
         for i in InscripcionCurso.objects.filter(curso__estado='ACTIVO',estado='CURSANDO').select_related('curso'):
-            if i.pk%3==0:
+            if self.tiene_nota_provisional(i):
                 componentes={c:limite*D('.8') if k<4 else CERO if k==4 else D('80') for k,(c,limite) in enumerate(Calificacion.LIMITES_COMPONENTES.items())}
                 Calificacion(inscripcion=i,observaciones='Provisional ficticia, curso activo',**componentes).save()
 
@@ -390,6 +396,10 @@ def generar(*,semilla=711,referencia=None):
 
 def generar_en_memoria(e):
     verificar_memoria()
+    return _generar_escenario(e)
+
+
+def _generar_escenario(e):
     if any(m.objects.exists() for m in (Usuario,Estudiante,Matricula,Pago,Ingreso,Egreso,Obligacion)):
         raise RuntimeError('La simulación exige una base efímera vacía; no mezcla ni elimina datos existentes.')
     referencia, semilla = e.referencia, e.semilla

@@ -6,15 +6,22 @@ from datetime import datetime, timedelta
 from django.core import signing
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from core.models import Usuario
 from .bloqueos import bloquear_usuarios
-from .models import Asistencia, Calificacion, Maestro, CicloAcademico, Curso, Estudiante, InscripcionCurso, Materia, Matricula, SesionClase
+from .models import Asistencia, Calificacion, Maestro, CicloAcademico, Curso, Estudiante, InscripcionCurso, Materia, Matricula, PlanAcademico, SesionClase
 
 
 def cursos_del_ciclo(ciclo, bloquear=False):
-    materias = set(Materia.objects.filter(numero_ciclo_formativo=ciclo.numero_ciclo).values_list('pk', flat=True))
+    plan = PlanAcademico.objects.filter(ciclo=ciclo).first()
+    if plan is not None:
+        if not plan.confirmado:
+            raise ValidationError('Dirección debe confirmar la programación antes de matricular.')
+        materias = {fila['materia'] for fila in plan.asignaciones}
+    else:
+        materias = set(Materia.objects.filter(numero_ciclo_formativo=ciclo.numero_ciclo).values_list('pk', flat=True))
     qs = Curso.objects.filter(ciclo=ciclo).order_by('pk')
     if bloquear:
         qs = qs.select_for_update()
@@ -37,6 +44,17 @@ def matricular(*, estudiante, ciclo, numero_matricula, fecha_matricula, observac
         Estudiante.objects.select_for_update().get(pk=estudiante.pk)
         cursos = cursos_del_ciclo(ciclo, bloquear=True)
         existente = Matricula.objects.select_for_update().filter(estudiante=estudiante, ciclo=ciclo).first()
+        plan_confirmado = PlanAcademico.objects.filter(ciclo=ciclo, confirmado__isnull=False).exists()
+        aprobadas = set()
+        if plan_confirmado:
+            aprobadas = set(InscripcionCurso.objects.filter(
+                matricula__estudiante=estudiante, estado='APROBADA',
+                curso__materia_id__in=[curso.materia_id for curso in cursos],
+                curso__ciclo__fecha_inicio__lt=ciclo.fecha_inicio,
+            ).filter(Q(fecha_cierre__isnull=True) | Q(fecha_cierre__lte=fecha_matricula)
+                     ).values_list('curso__materia_id', flat=True))
+            if existente is None and all(curso.materia_id in aprobadas for curso in cursos):
+                raise ValidationError('El estudiante ya aprobó todas las materias de este plan.')
         if existente:
             if existente.estado != 'ACTIVA' or existente.numero_matricula != numero_matricula or existente.fecha_matricula != fecha_matricula:
                 raise ValidationError('Ya existe una matrícula para este estudiante y ciclo con datos distintos. No se modificará.')
@@ -51,7 +69,7 @@ def matricular(*, estudiante, ciclo, numero_matricula, fecha_matricula, observac
             raise ValidationError('La matrícula tiene inscripciones de cursos incompatibles. No se modificó nada.')
         por_curso = {i.curso_id: i for i in registros}
         for curso in cursos:
-            if curso.pk not in por_curso:
+            if curso.pk not in por_curso and curso.materia_id not in aprobadas:
                 inscripcion = InscripcionCurso(matricula=matricula, curso=curso,
                     fecha_inscripcion=fecha_matricula, estado='CURSANDO')
                 inscripcion.full_clean()
@@ -60,7 +78,7 @@ def matricular(*, estudiante, ciclo, numero_matricula, fecha_matricula, observac
         if existente is None:
             from financiero.servicios import generar_obligaciones
             generar_obligaciones(matricula)
-        return matricula, [por_curso[c.pk] for c in cursos], existente is None
+        return matricula, [por_curso[c.pk] for c in cursos if c.pk in por_curso], existente is None
 
 
 def firma_calendario(curso, sesiones):

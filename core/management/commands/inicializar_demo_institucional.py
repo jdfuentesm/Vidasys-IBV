@@ -10,13 +10,12 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
 
-from demo_institucional.carga_pg import CargaInicial
-
-PERFIL = 'config.settings_demo_institucional_pg'
+from demo_institucional.carga_pg import PERFIL, cargar_escenario_pg
+from demo_institucional.paridad import resumen_paridad
 
 
 class Command(BaseCommand):
-    help = 'Inicializar el catálogo y matrículas ficticias en una base exclusiva de capacitación vacía.'
+    help = 'Inicializar el escenario completo en una base exclusiva de capacitación vacía.'
 
     def add_arguments(self, parser):
         parser.add_argument('--confirmar-destino-demo', action='store_true')
@@ -45,8 +44,8 @@ class Command(BaseCommand):
                 descriptor = os.open(destino, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
                 creado = True
                 with os.fdopen(descriptor, 'w', encoding='utf-8') as archivo:
-                    carga = CargaInicial()
-                    carga.cargar()
+                    carga = cargar_escenario_pg()
+                    informe = resumen_paridad(carga)
                     json.dump(carga.claves, archivo, indent=2)
                     archivo.flush()
                     os.fsync(archivo.fileno())
@@ -59,4 +58,5 @@ class Command(BaseCommand):
             raise CommandError(
                 'La carga fue rechazada. Revise la identidad DEMO, el esquema, los permisos y el archivo privado.'
             ) from None
-        self.stdout.write('Carga base de capacitación completada. Entregue las claves por un canal privado.')
+        self.stdout.write(json.dumps({'paridad': informe}, ensure_ascii=False))
+        self.stdout.write('Carga de capacitación completada. Entregue las claves por un canal privado.')

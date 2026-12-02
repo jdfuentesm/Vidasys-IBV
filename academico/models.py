@@ -114,10 +114,23 @@ class CicloAcademico(models.Model):
         db_table = "ciclo_academico"
         verbose_name = "Ciclo académico"
         verbose_name_plural = "Ciclos académicos"
-        unique_together = (("numero_ciclo", "anio"),)
+        unique_together = (("numero_ciclo", "anio", "fecha_inicio"),)
 
     def __str__(self):
         return f"{self.nombre} - {self.anio}"
+
+
+class PlanAcademico(models.Model):
+    """Una oferta por ciclo/intervalo. Las filas de una oferta confirmada se materializan en Curso."""
+
+    ciclo = models.OneToOneField(CicloAcademico, on_delete=models.PROTECT, related_name='plan')
+    asignaciones = models.JSONField(default=list)
+    revision = models.PositiveIntegerField(default=1)
+    confirmado = models.DateTimeField(null=True, blank=True)
+    modificado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                      related_name='planes_modificados')
+    confirmado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                       null=True, related_name='planes_confirmados')
 
 
 class Curso(models.Model):
@@ -170,12 +183,14 @@ class Curso(models.Model):
         if self.__dict__.get("ciclo_id") is not None:
             ciclo = self.ciclo
 
-        # La materia debe pertenecer al mismo número de ciclo formativo.
-        if (
-            materia is not None
-            and ciclo is not None
-            and materia.numero_ciclo_formativo != ciclo.numero_ciclo
-        ):
+        plan = PlanAcademico.objects.filter(ciclo_id=ciclo.pk).first() if ciclo and ciclo.pk else None
+        asignada = plan and any(
+            fila['materia'] == self.materia_id and fila['maestro'] == self.maestro_id
+            for fila in plan.asignaciones
+        )
+        if plan and not asignada:
+            errores['materia'] = 'El curso debe coincidir con una asignación de la programación.'
+        elif materia and ciclo and not plan and materia.numero_ciclo_formativo != ciclo.numero_ciclo:
             errores["materia"] = (
                 f"La materia pertenece al ciclo formativo "
                 f"{materia.numero_ciclo_formativo}, pero el ciclo académico "
@@ -245,12 +260,32 @@ class Curso(models.Model):
                         "al finalizar el curso."
                     ).strip()
 
+        if self.pk and (anterior := Curso.objects.filter(pk=self.pk).first()):
+            campos = ('materia_id', 'maestro_id', 'ciclo_id', 'fecha_inicio', 'fecha_fin', 'modalidad', 'horario')
+            if any(getattr(self, campo) != getattr(anterior, campo) for campo in campos):
+                if anterior.distribucion_bloqueada():
+                    errores['__all__'] = 'La programación del curso ya tiene historial o está confirmada.'
+
         if errores:
             raise ValidationError(errores)
 
+    def distribucion_bloqueada(self):
+        return (self.inscripciones.exists() or self.sesiones.exclude(estado='PROGRAMADA').exists()
+                or PlanAcademico.objects.filter(ciclo_id=self.ciclo_id, confirmado__isnull=False).exists())
+
+    def delete(self, *args, **kwargs):
+        with transaction.atomic():
+            curso = Curso.objects.select_for_update().filter(pk=self.pk).first() if self.pk else None
+            if curso and (curso.distribucion_bloqueada() or curso.sesiones.exists()):
+                raise ValidationError('La programación del curso ya tiene historial o está confirmada.')
+            return super().delete(*args, **kwargs)
+
     def save(self, *args, **kwargs):
-        self.full_clean()
-        return super().save(*args, **kwargs)
+        with transaction.atomic():
+            if self.pk:
+                Curso.objects.select_for_update().filter(pk=self.pk).exists()
+            self.full_clean()
+            return super().save(*args, **kwargs)
 
     class Meta:
         managed = False

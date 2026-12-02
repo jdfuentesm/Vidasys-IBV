@@ -2,35 +2,54 @@
 
 import argparse
 import json
+from ipaddress import IPv4Address, IPv4Network
 import os
 from pathlib import Path
 import tempfile
 
 
+def ip_lan(valor):
+    redes = ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')
+    try:
+        ip = IPv4Address(valor)
+    except ValueError:
+        raise argparse.ArgumentTypeError('Indique una dirección IPv4 privada de este equipo.') from None
+    if not any(ip in IPv4Network(red) for red in redes):
+        raise argparse.ArgumentTypeError('Indique una dirección IPv4 privada de este equipo.')
+    return str(ip)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--comprobar', action='store_true', help='Genera y valida sin iniciar el servidor.')
+    parser.add_argument('--lan', type=ip_lan, metavar='IP', help='Escuchar solo en esta IPv4 privada del equipo.')
     args = parser.parse_args()
     os.environ['DJANGO_SETTINGS_MODULE'] = 'demo_institucional.settings_local'
 
     import django
 
     django.setup()
+    from django.conf import settings
     from django.core.management import call_command
     from django.db import connection
 
     from demo_institucional.antecedentes import completar_escenarios_locales
     from demo_institucional.escenario import generar_demo_local
+    from demo_institucional.paridad import resumen_paridad
     from simulacion.entorno import preparar_tablas
     from simulacion.validacion import validar
 
+    direccion = args.lan or '127.0.0.1'
+    if args.lan:
+        settings.ALLOWED_HOSTS = [*settings.ALLOWED_HOSTS, args.lan]
     try:
         preparar_tablas()
         escenario = generar_demo_local()
         resultado = validar(escenario)
         adicionales = completar_escenarios_locales(escenario)
         print(json.dumps({'escenario_2027': escenario.resumen, 'casos_adicionales': adicionales,
-                          'comprobaciones_2027': resultado['comprobaciones']},
+                          'comprobaciones_2027': resultado['comprobaciones'],
+                          'paridad': resumen_paridad(escenario)},
                          ensure_ascii=False), flush=True)
         if not args.comprobar:
             fd, ruta = tempfile.mkstemp(prefix='vidasys-demo-2027-', suffix='.json')
@@ -39,7 +58,7 @@ def main():
                     json.dump(escenario.claves, archivo, indent=2)
                 print(f'Credenciales en archivo privado temporal {ruta}', flush=True)
                 with escenario.reloj_acotado():
-                    call_command('runserver', '127.0.0.1:8000',
+                    call_command('runserver', f'{direccion}:8000',
                                  use_reloader=False, use_threading=False, insecure=True)
             finally:
                 Path(ruta).unlink(missing_ok=True)

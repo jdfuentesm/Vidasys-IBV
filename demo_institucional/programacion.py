@@ -39,7 +39,7 @@ class CursoForm(forms.ModelForm):
         fields = ('ciclo', 'materia', 'maestro', 'fecha_inicio', 'fecha_fin', 'modalidad', 'horario')
         widgets = CicloForm.Meta.widgets
 
-    ciclo = forms.ModelChoiceField(queryset=CicloAcademico.objects.filter(estado='ACTIVO'))
+    ciclo = forms.ModelChoiceField(queryset=CicloAcademico.objects.filter(estado='ACTIVO', plan__isnull=True))
     materia = forms.ModelChoiceField(queryset=Materia.objects.filter(estado='ACTIVA'))
     maestro = forms.ModelChoiceField(queryset=Maestro.objects.filter(
         estado='ACTIVO', usuario__rol='MAESTRO', usuario__estado_cuenta='ACTIVA',
@@ -70,7 +70,7 @@ def programar(request):
                         configurado = CicloAcademico.objects.select_for_update().get(
                             pk=curso.cleaned_data['ciclo'].pk,
                         )
-                        if configurado.estado != 'ACTIVO':
+                        if configurado.estado != 'ACTIVO' or hasattr(configurado, 'plan'):
                             raise ValidationError('El ciclo debe estar activo.')
                         if Curso.objects.filter(ciclo=configurado).count() >= 6:
                             raise ValidationError('El ciclo ya tiene sus seis cursos. Se conserva su historial.')
@@ -103,7 +103,7 @@ def _cambiar_estado(request):
         return HttpResponseBadRequest('Estado o ciclo inválido.')
     with transaction.atomic():
         ciclo = get_object_or_404(CicloAcademico.objects.select_for_update(), pk=identificador)
-        if ciclo.cursos.exists() or ciclo.matriculas.exists() or ciclo.estado not in ('ACTIVO', 'INACTIVO'):
+        if hasattr(ciclo, 'plan') or ciclo.cursos.exists() or ciclo.matriculas.exists() or ciclo.estado not in ('ACTIVO', 'INACTIVO'):
             messages.error(request, 'El ciclo ya contiene programación o historial. Su estado se conserva.')
         elif ciclo.estado != nuevo_estado:
             ciclo.estado = nuevo_estado

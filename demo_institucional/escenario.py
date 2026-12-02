@@ -36,6 +36,13 @@ class EscenarioInstitucional(Escenario):
     def preparar_cursos(self):
         preparar_cursos(self)
 
+    def indice_nota(self, curso):
+        return self.cursos.index(curso) + 1
+
+    def tiene_nota_provisional(self, inscripcion):
+        alumno = int(inscripcion.matricula.numero_matricula[-3:])
+        return (alumno + self.indice_nota(inscripcion.curso)) % 3 == 0
+
     def crear_estudiante(self, indice, nombre, apellido):
         codigo = f'DEMO-2027-{indice + 1:03}'
         return Estudiante.objects.create(

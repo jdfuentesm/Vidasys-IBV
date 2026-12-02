@@ -1,4 +1,5 @@
 import csv
+from argparse import ArgumentTypeError
 from collections import Counter
 from contextlib import nullcontext
 from io import StringIO
@@ -12,6 +13,7 @@ from django.urls import reverse
 
 from academico.models import CicloAcademico, Curso, Maestro, Materia
 from core.models import Usuario
+from iniciar_demo_institucional import ip_lan
 
 from .catalogo import DOCENTES, MATERIAS, PERSONAL
 from .destino_pg import BASE, ROL, validar_configuracion, verificar_identidad_pg
@@ -59,6 +61,12 @@ class DestinoTests(SimpleTestCase):
                 conexion.connection.get_dsn_parameters.return_value = opciones | cambios
                 verificar_identidad_pg(conexion, host, digest)
         self.assertTrue(conexion.close.called)
+
+    def test_lan_solo_admite_ipv4_privada_explicita(self):
+        self.assertEqual(ip_lan('192.168.1.25'), '192.168.1.25')
+        for ip in ('0.0.0.0', '127.0.0.1', '8.8.8.8', '::1', 'equipo.local'):
+            with self.subTest(ip=ip), self.assertRaises(ArgumentTypeError):
+                ip_lan(ip)
 
     def test_catalogo_tiene_seis_materias_por_ciclo_y_referencias_validas(self):
         self.assertEqual(len({codigo for codigo, *_ in MATERIAS}), 24)

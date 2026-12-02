@@ -31,8 +31,8 @@
             {% include 'academico/docente/curso_contexto.html' %}
         {% endif %}
         {% for message in messages %}{% include 'core/componentes/aviso.html' with texto=message tipo=message.tags %}{% endfor %}
-        {% if demo_titulo and request.user.rol == 'DIRECTORA' %}
-            <p><a href="{% url 'demo_programacion' %}">Programación académica DEMO</a></p>
+        {% if request.user.rol == 'DIRECTORA' %}
+            <p><a href="{% url 'planes_academicos' %}">Programación académica</a></p>
         {% endif %}
         {% block content %}{% endblock %}
     </main>

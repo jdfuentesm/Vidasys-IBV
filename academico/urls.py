@@ -1,8 +1,10 @@
 from django.urls import path
 
-from . import views, flujo_views, estudiante_views, solicitudes_views
+from . import views, flujo_views, estudiante_views, solicitudes_views, planes_views
 
 urlpatterns = [
+    path('direccion/programacion/', planes_views.programacion, name='planes_academicos'),
+    path('direccion/programacion/<int:ciclo_id>/', planes_views.programacion, name='plan_periodo'),
     path('inscripciones/<int:inscripcion_id>/solicitar-correccion/', solicitudes_views.nueva_correccion, name='solicitar_correccion'),
     path('solicitudes-academicas/', solicitudes_views.bandeja, name='solicitudes_academicas'),
     path('solicitudes-academicas/<int:solicitud_id>/', solicitudes_views.detalle, name='solicitud_academica'),

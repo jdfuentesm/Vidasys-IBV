@@ -1,0 +1,43 @@
+{% extends 'core/aplicacion.html' %}
+{% block title %}Programación académica{% endblock %}
+{% block content %}
+<h1>Programación académica</h1>
+{% if ciclo %}
+<p><a href="{% url 'planes_academicos' %}">Volver a períodos</a></p>
+<h2>{{ ciclo }} · {{ ciclo.fecha_inicio|date:"d/m/Y" }} al {{ ciclo.fecha_fin|date:"d/m/Y" }}</h2>
+{% if plan and not plan.confirmado %}
+<p>Borrador, revisión {{ plan.revision }}. Guarde seis materias distintas y luego confirme para habilitar el ciclo.</p>
+<form method="post">{% csrf_token %}
+    {{ formset.management_form }}
+    {{ formset.non_form_errors }}
+    <input type="hidden" name="revision" value="{{ plan.revision }}">
+    {% for formulario in formset %}<fieldset><legend>Materia {{ forloop.counter }}</legend>{{ formulario.as_p }}</fieldset>{% endfor %}
+    <button name="accion" value="guardar">Guardar borrador</button>
+</form>
+<form method="post">{% csrf_token %}
+    <input type="hidden" name="revision" value="{{ plan.revision }}">
+    <button name="accion" value="confirmar">Confirmar programación guardada</button>
+</form>
+{% else %}
+<p>{% if plan %}Confirmada por {{ plan.confirmado_por }} · {{ plan.confirmado|date:"d/m/Y H:i" }}{% else %}Oferta existente. La confirmación conserva sus cursos e historial.{% endif %}</p>
+<ul>
+{% for curso in ciclo.cursos.all %}<li>{{ curso.materia.nombre }} · {{ curso.maestro }} · {{ curso.horario|default:"Horario pendiente" }}</li>{% empty %}<li>Sin cursos registrados.</li>{% endfor %}
+</ul>
+{% if not plan %}
+<form method="post">{% csrf_token %}<button name="accion" value="confirmar">Confirmar oferta existente</button></form>
+{% endif %}
+{% endif %}
+{% else %}
+<h2>Nuevo período</h2>
+<form method="post">{% csrf_token %}
+    {{ periodo_form.as_p }}
+    <button name="accion" value="abrir">Abrir borrador</button>
+</form>
+<h2>Períodos registrados</h2>
+<ul>
+{% for item in ciclos %}
+<li><a href="{% url 'plan_periodo' item.pk %}">{{ item }} · {{ item.fecha_inicio|date:"d/m/Y" }}</a>{% if item.plan.confirmado %} · Confirmada{% elif item.plan %} · Borrador{% endif %}</li>
+{% empty %}<li>Sin períodos registrados.</li>{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

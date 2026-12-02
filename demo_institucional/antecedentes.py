@@ -23,6 +23,10 @@ def completar_escenarios_locales(escenario):
     from simulacion.generador import verificar_memoria
 
     verificar_memoria()
+    return _completar_escenarios(escenario)
+
+
+def _completar_escenarios(escenario):
     reloj_original = escenario.reloj
     inicio, fin = date(2026, 7, 1), date(2026, 12, 31)
 

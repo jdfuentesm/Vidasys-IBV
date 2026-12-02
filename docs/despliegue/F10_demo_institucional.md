@@ -87,19 +87,19 @@ resuelven a la nómina privada.
 | NT-II | Nuevo Testamento II | demo-doc-04 | 4 |
 | ROM | Romanos | demo-doc-08 | 4 |
 
-1. Inicie sesión como Dirección y abra **Programación académica DEMO**.
-2. Cree el ciclo con el año, intervalo y estado. Puede habilitar o deshabilitar un ciclo vacío. Programe los seis cursos con
-   las materias compatibles, el docente y los horarios. La creación queda
-   atribuida a la cuenta de Dirección en el registro de administración.
-3. Configure el calendario financiero con el módulo existente antes de
-   matricular. La cuenta docente programa las sesiones ordinarias desde
-   **Mis cursos**. Dirección conserva la autorización de extraordinarias.
-4. Use una cohorte nueva para practicar cambios. Las matrículas del escenario
-   inicial conservan sus cursos, docentes y eventos. Actualmente el ciclo
-   formativo pertenece a la materia y la oferta académica es única por ciclo
-   y año. Cambiar el plan de materias entre períodos del mismo ciclo sin
-   afectar el histórico requiere versionar el plan y la clave de período.
-   Ese cambio estructural está pendiente de autorización.
+1. Inicie sesión como Dirección y abra **Programación académica**.
+2. Abra un borrador con el ciclo, el año y el intervalo. Guarde hasta seis
+   materias activas del catálogo y asigne docente, modalidad y horario.
+3. Confirme las seis materias distintas para habilitar la oferta y crear los
+   cursos. La apertura, los cambios de revisión y la confirmación se registran
+   bajo la cuenta de Dirección.
+4. Configure el calendario financiero con el módulo existente antes de
+   matricular. La cuenta docente prepara las sesiones desde **Mis cursos**.
+5. Cree otro período con fecha de inicio distinta para modificar la oferta.
+   Dirección puede confirmar una oferta provisional ya operativa conservando
+   sus cursos tal como están. Una nueva oferta omite materias que el alumno
+   ya aprobó y permite cursar las reprobadas que estén en la nueva oferta.
+   Se mantiene la emisión habitual de obligaciones por matrícula.
 
 ### Prácticas sugeridas
 
@@ -177,13 +177,13 @@ PostgreSQL 17 local descartable.
    comprueba el destino y la carga antes de iniciar Gunicorn. Despliegue
    manualmente y valide persistencia y los seis roles.
 
-La carga PostgreSQL incluye el catálogo, el personal, los 40 estudiantes,
-los cursos, las matrículas, las sesiones planificadas y las obligaciones
-emitidas por matrícula. Los antecedentes y las transacciones históricas
-del escenario local quedan pendientes para la web. Antes de la aceptación
-de F10.3, defina el guion web según la fecha de práctica y ejecútelo con
-los servicios y las cuentas autorizadas. PostgreSQL calcula fechas y
-solvencia en el motor y usa la fecha real.
+La carga PostgreSQL incluye los antecedentes de 2026 y el guion completo
+de 2027. Aplica fechas simuladas solo en el proceso de inicialización.
+La comparación de ambos motores se hace al 25 de marzo de 2027, fecha
+explícita que consume la consulta de solvencia. Las solicitudes web en
+PostgreSQL usan el calendario real, que determina qué obligaciones y
+compromisos están vencidos. La demo local de SQLite mantiene la fecha de
+práctica durante su ejecución.
 
 ### Reinicio privado
 
