@@ -30,12 +30,21 @@ def preparar_personal(escenario):
         )
 
 
-def preparar_cursos(escenario):
+def preparar_conceptos():
     matricula = ConceptoCobro.objects.create(nombre='MATRICULA', estado='ACTIVO', permite_abonos=False)
     mensualidad = ConceptoCobro.objects.create(nombre='MENSUALIDAD', estado='ACTIVO', permite_abonos=True)
-    materias = {codigo: Materia.objects.create(
+    return matricula, mensualidad
+
+
+def preparar_materias():
+    return {codigo: Materia.objects.create(
         codigo_materia=codigo, nombre=nombre, numero_ciclo_formativo=numero, estado='ACTIVA',
     ) for codigo, nombre, _, numero in MATERIAS}
+
+
+def preparar_cursos(escenario):
+    matricula, mensualidad = preparar_conceptos()
+    materias = preparar_materias()
     escenario.ciclos, escenario.cursos = [], []
     for nivel, numero in enumerate((2, 4), 1):
         ciclo = CicloAcademico.objects.create(

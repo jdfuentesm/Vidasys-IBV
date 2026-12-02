@@ -114,3 +114,30 @@ de terminación abrupta, borre manualmente el archivo de claves correspondiente.
 4. Cierre el acceso con `Ctrl+C` y retire cualquier regla temporal de firewall.
    El servidor local usa HTTP. Limite este modo a una red controlada, sin
    reenvío del puerto hacia Internet, y use solo las claves de esa sesión DEMO.
+
+## Elegir la modalidad local
+
+Con el entorno virtual y `F10_NOMINA_ARCHIVO` ya configurados:
+
+```powershell
+# Completa, con el escenario y la fecha simulada de 2027
+& $python .\iniciar_demo_institucional.py
+
+# Limpia, con personal, catálogo de materias y conceptos de cobro
+& $python .\iniciar_demo_institucional.py --limpia
+
+# Verificación sin abrir el servidor
+& $python .\iniciar_demo_institucional.py --comprobar
+& $python .\iniciar_demo_institucional.py --limpia --comprobar
+```
+
+Detenga la modalidad anterior con `Ctrl+C` antes de iniciar otra. Ambas
+comparten la nómina privada, la franja DEMO, las credenciales individuales
+temporales y SQLite en memoria. La modalidad limpia usa la fecha real y
+parte sin estudiantes, períodos, programación ni operaciones. Para usarla
+en LAN privada, combine `--limpia --lan 192.168.1.25` con la IP del equipo.
+
+Para configurar desde cero, abra **Programación académica** como Dirección,
+cree un período y confirme su oferta. Después, use **Calendario financiero**
+y **Estudiantes** con una cuenta autorizada. Los conceptos Matrícula y
+Mensualidad ya están disponibles para seleccionar.

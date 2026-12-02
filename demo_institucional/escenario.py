@@ -3,11 +3,13 @@
 import secrets
 from datetime import date
 
+from django.db import transaction
+
 from academico.models import Estudiante
 from core.models import Usuario
-from simulacion.generador import Escenario, generar_en_memoria
+from simulacion.generador import Escenario, generar_en_memoria, verificar_memoria
 
-from .semilla import preparar_cursos, preparar_personal
+from .semilla import preparar_conceptos, preparar_cursos, preparar_materias, preparar_personal
 
 REFERENCIA = date(2027, 3, 25)
 
@@ -54,3 +56,19 @@ class EscenarioInstitucional(Escenario):
 
 def generar_demo_local():
     return generar_en_memoria(EscenarioInstitucional())
+
+
+def generar_demo_limpia():
+    verificar_memoria()
+    escenario = EscenarioInstitucional()
+    with transaction.atomic():
+        escenario.preparar_personal()
+        materias = preparar_materias()
+        conceptos = preparar_conceptos()
+    escenario.resumen = {
+        'cuentas_administrativas': len(escenario.claves) - len(escenario.maestros),
+        'docentes': len(escenario.maestros),
+        'materias': len(materias),
+        'conceptos_cobro': len(conceptos),
+    }
+    return escenario

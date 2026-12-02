@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from contextlib import nullcontext
 from ipaddress import IPv4Address, IPv4Network
 import os
 from pathlib import Path
@@ -21,6 +22,7 @@ def ip_lan(valor):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--limpia', action='store_true', help='Inicia solo con personal y catálogos.')
     parser.add_argument('--comprobar', action='store_true', help='Genera y valida sin iniciar el servidor.')
     parser.add_argument('--lan', type=ip_lan, metavar='IP', help='Escuchar solo en esta IPv4 privada del equipo.')
     args = parser.parse_args()
@@ -34,7 +36,7 @@ def main():
     from django.db import connection
 
     from demo_institucional.antecedentes import completar_escenarios_locales
-    from demo_institucional.escenario import generar_demo_local
+    from demo_institucional.escenario import generar_demo_limpia, generar_demo_local
     from demo_institucional.paridad import resumen_paridad
     from simulacion.entorno import preparar_tablas
     from simulacion.validacion import validar
@@ -44,20 +46,24 @@ def main():
         settings.ALLOWED_HOSTS = [*settings.ALLOWED_HOSTS, args.lan]
     try:
         preparar_tablas()
-        escenario = generar_demo_local()
-        resultado = validar(escenario)
-        adicionales = completar_escenarios_locales(escenario)
-        print(json.dumps({'escenario_2027': escenario.resumen, 'casos_adicionales': adicionales,
-                          'comprobaciones_2027': resultado['comprobaciones'],
-                          'paridad': resumen_paridad(escenario)},
-                         ensure_ascii=False), flush=True)
+        if args.limpia:
+            escenario = generar_demo_limpia()
+            informe = {'modalidad': 'limpia', 'catalogos': escenario.resumen}
+        else:
+            escenario = generar_demo_local()
+            resultado = validar(escenario)
+            adicionales = completar_escenarios_locales(escenario)
+            informe = {'escenario_2027': escenario.resumen, 'casos_adicionales': adicionales,
+                       'comprobaciones_2027': resultado['comprobaciones'],
+                       'paridad': resumen_paridad(escenario)}
+        print(json.dumps(informe, ensure_ascii=False), flush=True)
         if not args.comprobar:
             fd, ruta = tempfile.mkstemp(prefix='vidasys-demo-2027-', suffix='.json')
             try:
                 with os.fdopen(fd, 'w', encoding='utf-8') as archivo:
                     json.dump(escenario.claves, archivo, indent=2)
                 print(f'Credenciales en archivo privado temporal {ruta}', flush=True)
-                with escenario.reloj_acotado():
+                with nullcontext() if args.limpia else escenario.reloj_acotado():
                     call_command('runserver', f'{direccion}:8000',
                                  use_reloader=False, use_threading=False, insecure=True)
             finally:
