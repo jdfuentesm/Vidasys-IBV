@@ -7,8 +7,14 @@ from .calendario import validar
 from .models import ConceptoCobro
 
 
+class PeriodoCicloField(forms.ModelChoiceField):
+    def label_from_instance(self, ciclo):
+        return (f'{ciclo} · Ciclo {ciclo.numero_ciclo} · '
+                f'{ciclo.fecha_inicio:%d/%m/%Y} – {ciclo.fecha_fin:%d/%m/%Y}')
+
+
 class CalendarioForm(forms.Form):
-    ciclo = forms.ModelChoiceField(queryset=CicloAcademico.objects.all().order_by('-anio', 'numero_ciclo'))
+    ciclo = PeriodoCicloField(label='Período y ciclo académico', queryset=CicloAcademico.objects.all().order_by('-anio', 'numero_ciclo'))
     concepto_matricula = forms.ModelChoiceField(queryset=ConceptoCobro.objects.all(), label='Concepto de matrícula')
     concepto_mensualidad = forms.ModelChoiceField(queryset=ConceptoCobro.objects.all(), label='Concepto de mensualidad')
     emision = forms.DateField(label='Emisión de las seis obligaciones', widget=forms.DateInput(attrs={'type': 'date'}))

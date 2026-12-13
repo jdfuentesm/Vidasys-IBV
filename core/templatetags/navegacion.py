@@ -15,7 +15,7 @@ def construir_menu(usuario,nombre=''):
     rol=usuario.rol
     estudiantes=enlace('estudiantes','Estudiantes','estudiantes','Busque un estudiante y consulte su expediente.',nombres=('estudiante_expediente','estudiante_nuevo','estudiante_editar'))
     matricula=enlace('matricula_secretaria','Matrículas','matricula','Inscriba al estudiante en el ciclo.',nombres=('estudiante_matricular',))
-    cuentas=enlace('finanzas_panel','Cuentas y cobros','finanzas','Consulte saldos, registre cobros y encuentre recibos.',nombres=('finanzas_cuenta','finanzas_pago','finanzas_recibo','finanzas_calendario','finanzas_concepto'))
+    cuentas=enlace('finanzas_panel','Cuentas y cobros','finanzas','Consulte saldos, registre cobros y encuentre recibos.',nombres=('finanzas_cuenta','finanzas_pago','finanzas_recibo'))
     generales=enlace('reportes','Reportes académicos' if rol=='MAESTRO' else 'Reportes institucionales','reportes','Consulte y exporte la información disponible para su rol.',nombres=('reportes_consultar',))
     financieros=enlace('finanzas_centro','Reportes financieros','reportes','Revise ingresos, egresos y cuentas pendientes.',nombres=('finanzas_reporte',))
     solicitudes=enlace('solicitudes_academicas','Solicitudes académicas' if rol=='DIRECTORA' else 'Mis solicitudes','autorizar','Revise solicitudes y consulte sus resoluciones.',nombres=('solicitud_academica',))
@@ -33,8 +33,11 @@ def construir_menu(usuario,nombre=''):
             enlace('convenios_listado','Convenios de pago','cuenta',prefijo='convenios_'),
             enlace('aportes_panel','Donaciones y padrinazgos','estudiantes',prefijo='aportes_'),
             enlace('anulaciones_listado','Anulaciones de pagos','cuenta',prefijo='anulaciones_')]
-        if rol=='DIRECTORA':menu['grupos'].append(dict(id='academico',titulo='Dirección académica',icono='autorizar',enlaces=[bandeja,solicitudes,extras]))
+        if rol=='DIRECTORA':menu['grupos'].append(dict(id='academico',titulo='Dirección académica',icono='autorizar',enlaces=[enlace("planes_academicos","Programación académica","cursos",nombres=("plan_periodo",)),bandeja,solicitudes,extras]))
         menu['grupos'].append(dict(id='finanzas',titulo='Finanzas',icono='finanzas',enlaces=finanzas))
+        menu['grupos'].append(dict(id='configuracion', titulo='Configuración financiera', icono='finanzas',
+            enlaces=[enlace('finanzas_calendario', 'Calendario financiero', 'finanzas', nombres=('finanzas_concepto',)),
+                     enlace('finanzas_tarifas', 'Tarifas institucionales', 'finanzas')]))
         menu['grupos'].append(dict(id='reportes',titulo='Reportes',icono='reportes',enlaces=[generales,financieros] if rol!='SECRETARIA' else [generales]))
         if rol=='ADMINISTRADOR':menu['principales'].append(usuarios)
     elif rol=='MAESTRO':

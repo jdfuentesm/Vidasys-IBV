@@ -2,6 +2,7 @@ from django.urls import path
 from . import views, becas_views, convenios_views, caja_views, operaciones_views, aportes_views
 
 urlpatterns = [
+    path("tarifas/", views.tarifas, name="finanzas_tarifas"),
     path('aportes/', aportes_views.panel, name='aportes_panel'),
     path('aportes/donantes/nuevo/', aportes_views.donante_form, name='aportes_donante_nuevo'),
     path('aportes/donantes/<int:donante_id>/', aportes_views.donante, name='aportes_donante'),

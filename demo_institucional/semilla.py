@@ -44,6 +44,8 @@ def preparar_materias():
 
 def preparar_cursos(escenario):
     matricula, mensualidad = preparar_conceptos()
+    from simulacion.tarifas import historicas
+    historicas([matricula, mensualidad], escenario.usuarios["DIRECTORA"], date(2026, 7, 1))
     materias = preparar_materias()
     escenario.ciclos, escenario.cursos = [], []
     for nivel, numero in enumerate((2, 4), 1):

@@ -1,6 +1,7 @@
 """Vista previa de configuración existente; no valida ni ejecuta matrículas."""
 from django.core.exceptions import ValidationError
 from financiero.calendario import leer
+from financiero.tarifas import resumen
 from .models import Curso
 
 
@@ -13,6 +14,7 @@ def ciclos_para_matricula(form):
     for ciclo in ciclos:
         try:
             calendario = leer(ciclo)
+            calendario["resumen"] = resumen(ciclo, calendario)
             aviso = ''
         except ValidationError as error:
             calendario = None

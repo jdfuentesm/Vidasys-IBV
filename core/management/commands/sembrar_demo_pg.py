@@ -66,6 +66,9 @@ class Command(BaseCommand):
                     conceptos=[]
                     for nombre,opcion in [('MATRICULA','abonos_matricula'),('MENSUALIDAD','abonos_mensualidad')]:
                         conceptos.append(ConceptoCobro.objects.create(nombre=nombre,estado='ACTIVO',permite_abonos=options[opcion]=='si'))
+                    from financiero.tarifas import programar
+                    for concepto in conceptos:
+                        programar(usuarios["DIRECTORA"], concepto, 10, ciclo.fecha_inicio, "Activación DEMO")
                     guardar(ciclo,{'emision':f'{anio}-01-01','matricula':f'{anio}-01-10','meses':[f'{anio}-{m:02}' for m in range(2,7)],
                         'concepto_matricula':conceptos[0].pk,'concepto_mensualidad':conceptos[1].pk})
                     for n in range(1,7):

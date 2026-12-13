@@ -1379,3 +1379,40 @@ from .operaciones_models import (ComprobantePrivado, RegistroIngreso, SolicitudE
                                 DesembolsoEgreso, SolicitudAnulacionOperacion)  # noqa: E402,F401
 from .aportes_models import (HistorialDonante, SolicitudPadrinazgo, CoberturaPadrinazgo,
     RecepcionDonacion, LineaDonacion, RevisionPadrinazgo, AnulacionDonacion)  # noqa: E402,F401
+
+
+class HistorialTarifa(models.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError('Registre una nueva vigencia.')
+
+    def delete(self):
+        raise ValidationError('El historial de tarifas es permanente.')
+
+
+class Tarifa(models.Model):
+    concepto = models.ForeignKey(ConceptoCobro, on_delete=models.PROTECT)
+    importe = models.DecimalField(max_digits=10, decimal_places=2)
+    vigencia = models.DateField()
+    responsable = models.ForeignKey('core.Usuario', on_delete=models.PROTECT)
+    registrada = models.DateTimeField(auto_now_add=True)
+    motivo = models.CharField(max_length=300)
+    objects = HistorialTarifa.as_manager()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['concepto', 'vigencia'], name='tarifa_unica_fecha'),
+            models.CheckConstraint(condition=models.Q(importe__gt=0), name='tarifa_positiva'),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding or self.pk is not None:
+            raise ValidationError('Registre una nueva vigencia.')
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError('El historial de tarifas es permanente.')
+
+
+class TarifaAplicada(models.Model):
+    obligacion = models.OneToOneField(Obligacion, primary_key=True, on_delete=models.PROTECT)
+    tarifa = models.ForeignKey(Tarifa, on_delete=models.PROTECT)

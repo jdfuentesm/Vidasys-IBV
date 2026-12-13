@@ -89,6 +89,8 @@ class Escenario:
 
     def preparar_cursos(self):
         conceptos=[ConceptoCobro.objects.create(nombre=n,estado='ACTIVO',permite_abonos=n=='MENSUALIDAD') for n in ('MATRICULA','MENSUALIDAD')]
+        from simulacion.tarifas import historicas
+        historicas(conceptos, self.directora, self.inicio)
         self.ciclos=[];self.cursos=[]
         nombres=['Panorama bíblico','Hermenéutica','Historia de la iglesia','Vida comunitaria','Ética ministerial','Práctica formativa']
         for nivel,numero in enumerate((1,3),1):

@@ -106,6 +106,8 @@ class PlanAcademicoTests(TestCase):
                                            fecha_cierre=date(2027, 6, 1))
         conceptos = [ConceptoCobro.objects.create(nombre=n, estado='ACTIVO')
                      for n in ('MATRICULA', 'MENSUALIDAD')]
+        from simulacion.tarifas import historicas
+        historicas(conceptos, self.directora, nuevo.ciclo.fecha_inicio)
         calendario.guardar(nuevo.ciclo, {
             'emision': '2027-07-01', 'matricula': '2027-07-10',
             'meses': [f'2027-{m:02}' for m in range(8, 13)],

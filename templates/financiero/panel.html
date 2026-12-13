@@ -2,10 +2,13 @@
 {% block content %}
 {% if request.user.rol == 'DIRECTORA' or request.user.rol == 'ADMINISTRADOR' %}<p><a class="est-boton" href="{% url 'finanzas_centro' %}">Centro de reportes financieros →</a></p>{% endif %}
 
-<div class="est-cabecera"><div><p class="seccion">GESTIÓN FINANCIERA · USD</p><h1>Estado de cuenta y pagos</h1><p>Busque al estudiante para consultar sus obligaciones, pagos y solvencia.</p></div>{% if puede_cobrar %}<a class="est-boton" href="{% url 'finanzas_calendario' %}">Configurar calendario de ciclo</a>{% endif %}</div>
+<div class="est-cabecera"><div><p class="seccion">GESTIÓN FINANCIERA · USD</p><h1>Estado de cuenta y pagos</h1><p>Busque al estudiante para consultar sus obligaciones, pagos y solvencia.</p></div></div>
+<section class="panel-curso"><h2>Configuración financiera</h2>
+<nav class="est-acciones"><a href="{% url 'finanzas_calendario' %}">Calendario financiero</a>
+<a href="{% url 'finanzas_tarifas' %}">Tarifas institucionales</a></nav></section>
 <form method="get" class="panel-curso est-filtros" role="search"><div><label for="q">Nombre, apellido o código</label><input type="search" id="q" name="q" maxlength="150" value="{{ q }}"></div><button type="submit">Buscar</button><a href="{% url 'finanzas_panel' %}">Limpiar</a></form>
 <p>{{ pagina.paginator.count }} estudiante{{ pagina.paginator.count|pluralize:'s' }}.</p>
 {% for estudiante in pagina %}<article class="panel-curso est-fila"><div><small>{{ estudiante.codigo_estudiante }}</small><h2>{{ estudiante.apellidos }}, {{ estudiante.nombres }}</h2></div><a href="{% url 'finanzas_cuenta' estudiante.pk %}" aria-label="Estado de cuenta de {{ estudiante.nombres }} {{ estudiante.apellidos }}">Estado de cuenta →</a></article>{% empty %}<p class="estado-vacio">No se encontraron estudiantes con esta búsqueda.</p>{% endfor %}
 {% if pagina.has_other_pages %}<nav class="est-acciones" aria-label="Páginas">{% if pagina.has_previous %}<a href="?q={{ q|urlencode }}&amp;page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}<span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>{% if pagina.has_next %}<a href="?q={{ q|urlencode }}&amp;page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}</nav>{% endif %}
-<details class="ui-ayuda"><summary>Calendarios financieros de los ciclos</summary><section class="panel-curso"><h2>Calendarios financieros</h2><p>Matrícula USD 20.00 + cinco mensualidades de USD 20.00. Total ordinario: USD 120.00 por ciclo.</p>{% for ciclo, detalle in ciclos %}<article class="fin-calendario"><h3>{{ ciclo }}</h3><p>{{ detalle }}</p></article>{% empty %}<p>No hay ciclos académicos configurados.</p>{% endfor %}</section></details>
+<details class="ui-ayuda"><summary>Calendarios financieros de los ciclos</summary><section class="panel-curso"><h2>Calendarios financieros</h2>{% for ciclo, detalle in ciclos %}<article class="fin-calendario"><h3>{{ ciclo }}</h3><p>{{ detalle }}</p></article>{% empty %}<p>No hay ciclos académicos configurados.</p>{% endfor %}</section></details>
 {% endblock %}

@@ -1,4 +1,8 @@
 import json
+from django.core import signing
+from django.utils import timezone
+from .tarifas import TarifaForm, programar, resumen
+from .models import Tarifa
 from functools import wraps
 
 from django.contrib import messages
@@ -45,36 +49,110 @@ def panel(request):
     estudiantes = Estudiante.objects.order_by('apellidos', 'nombres', 'pk')
     for palabra in q.split():
         estudiantes = estudiantes.filter(Q(nombres__icontains=palabra) | Q(apellidos__icontains=palabra) | Q(codigo_estudiante__icontains=palabra))
-    ciclos = []
-    for ciclo in CicloAcademico.objects.order_by('-anio', 'numero_ciclo'):
-        try:
-            configuracion = leer(ciclo)
-            detalle = f"USD 120.00 · Emisión {configuracion['emision']} · Matrícula {configuracion['matricula']} · Mensualidades: " + ', '.join(configuracion['meses'])
-        except ValidationError as error:
-            detalle = ' '.join(error.messages)
-        ciclos.append((ciclo, detalle))
+    ciclos = listado_calendarios()
     return render(request, 'financiero/panel.html', {'pagina': Paginator(estudiantes, 20).get_page(request.GET.get('page')), 'q': q,
         'ciclos': ciclos, 'puede_cobrar': puede_cobrar(request.user)})
 
 
-@financiero(escritura=True)
+def listado_calendarios():
+    ciclos = []
+    for ciclo in CicloAcademico.objects.order_by('-anio', 'numero_ciclo'):
+        try:
+            datos = leer(ciclo)
+            detalle = (f"Emisión {datos['emision']} · Matrícula {datos['matricula']} · "
+                       + ', '.join(datos['meses']) + ' · ')
+            try:
+                detalle += resumen(ciclo, datos)
+            except ValidationError as error:
+                detalle += ' '.join(error.messages)
+        except ValidationError as error:
+            detalle = 'Pendiente · ' + ' '.join(error.messages)
+        ciclos.append((ciclo, detalle))
+    return ciclos
+
+
+def revisar(request, form, detalle):
+    # Confirmar solo los mismos valores revisados por la misma cuenta.
+    datos = [request.user.pk, request.path, detalle,
+             [[campo.name, str(campo.value())] for campo in form]]
+    firma = request.POST.get('firma')
+    if firma:
+        try:
+            if signing.loads(firma, max_age=900) == datos:
+                return True
+        except signing.BadSignature:
+            pass
+        form.add_error(None, 'Revisión caducada o modificada. Confirme los datos actuales.')
+    form.firma = signing.dumps(datos)
+    form.detalle = detalle
+    return False
+
+
+@financiero()
+@require_http_methods(['GET', 'POST'])
+def tarifas(request):
+    autoriza = request.user.rol == 'DIRECTORA'
+    if request.method == 'POST' and not autoriza:
+        return HttpResponseForbidden()
+    form = TarifaForm(request.POST if request.method == 'POST' else None)
+    if form.is_valid():
+        d = form.cleaned_data
+        detalle = f"{d['concepto']} · USD {d['importe']:.2f} desde {d['vigencia']} · {d['motivo']}"
+        if revisar(request, form, detalle):
+            try:
+                programar(request.user, **d)
+                messages.success(request, 'Tarifa registrada. Las obligaciones existentes se conservan.')
+                return redirect('finanzas_tarifas')
+            except (ValidationError, DatabaseError) as error:
+                error_formulario(form, error)
+    vigentes = set()
+    historial = Tarifa.objects.select_related('concepto', 'responsable').order_by('concepto_id', '-vigencia')
+    for tarifa in historial:
+        if tarifa.vigencia > timezone.localdate():
+            tarifa.estado = 'Programada'
+        elif tarifa.concepto_id in vigentes:
+            tarifa.estado = 'Histórica'
+        else:
+            tarifa.estado = 'Vigente'
+            vigentes.add(tarifa.concepto_id)
+    return render(request, 'financiero/tarifas.html', {
+        'form': form if autoriza else None, 'historial': historial})
+
+
+@financiero()
 @require_http_methods(['GET', 'POST'])
 def calendario(request):
-    form = CalendarioForm(request.POST if request.method == 'POST' else None)
-    conceptos = ConceptoForm()
-    if request.method == 'POST' and form.is_valid():
+    configura = request.user.rol in ('DIRECTORA', 'ADMINISTRADOR')
+    if request.method == 'POST' and not configura:
+        return HttpResponseForbidden()
+    form = CalendarioForm(request.POST if request.method == 'POST' else None,
+                          initial={'ciclo': request.GET.get('ciclo')})
+    if form.is_valid():
+        ciclo = form.cleaned_data['ciclo']
+        datos = form.configuracion()
         try:
-            guardar(form.cleaned_data['ciclo'], form.configuracion())
-            messages.success(request, 'Calendario financiero guardado. Ya puede matricular estudiantes en ese ciclo.')
-            return redirect('finanzas_panel')
+            try:
+                detalle = resumen(ciclo, datos)
+            except ValidationError as error:
+                detalle = ' '.join(error.messages)
+            detalle = (f"{ciclo} · Emisión {datos['emision']} · Vence matrícula {datos['matricula']} · "
+                       f"Meses {', '.join(datos['meses'])} · {detalle}")
+            if revisar(request, form, detalle):
+                datos.update(responsable=request.user.pk, registro=timezone.now().isoformat())
+                guardar(ciclo, datos)
+                messages.success(request, 'Calendario financiero guardado.')
+                return redirect('finanzas_calendario')
         except (ValidationError, OSError, DatabaseError) as error:
             error_formulario(form, error)
-    return render(request, 'financiero/calendario.html', {'form': form, 'conceptos': conceptos})
+    return render(request, 'financiero/calendario.html', {
+        'form': form if configura else None, 'conceptos': ConceptoForm(), 'ciclos': listado_calendarios()})
 
 
-@financiero(escritura=True)
+@financiero()
 @require_http_methods(['POST'])
 def concepto(request):
+    if request.user.rol not in ('DIRECTORA', 'ADMINISTRADOR'):
+        return HttpResponseForbidden()
     form = ConceptoForm(request.POST)
     if form.is_valid():
         try:
@@ -88,7 +166,7 @@ def concepto(request):
             return redirect('finanzas_calendario')
         except (ValidationError, DatabaseError) as error:
             error_formulario(form, error)
-    return render(request, 'financiero/calendario.html', {'form': CalendarioForm(), 'conceptos': form})
+    return render(request, 'financiero/calendario.html', {'form': CalendarioForm(), 'conceptos': form, 'ciclos': listado_calendarios()})
 
 
 @financiero()

@@ -102,6 +102,8 @@ class Command(BaseCommand):
         calendario = {'emision': str(inicio), 'matricula': str(inicio),
                       'meses': [f'{hoy.year}-{mes:02}' for mes in range(2, 7)],
                       'concepto_matricula': conceptos[0].pk, 'concepto_mensualidad': conceptos[1].pk}
+        from simulacion.tarifas import historicas
+        historicas(conceptos, usuarios["DIRECTORA"], inicio)
         guardar(ciclo, calendario)
         self.exigir(leer(ciclo)['meses'] == calendario['meses'], 'Calendario compartido no persistido.')
         for n in range(1, 7):

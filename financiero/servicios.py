@@ -26,15 +26,19 @@ def generar_obligaciones(matricula):
     if not connection.in_atomic_block:
         raise RuntimeError('La generación debe pertenecer a la transacción de matrícula.')
     emision, vencimiento, meses, conceptos = validar(matricula.ciclo, leer(matricula.ciclo))
+    from .tarifas import resolver
+    from .models import TarifaAplicada
+    tarifas = resolver(conceptos, emision, bloquear=True)
     for concepto, fecha, descripcion in [(conceptos[0], vencimiento, 'Matrícula de ciclo')] + [
             (conceptos[1], fecha, f'Mensualidad {fecha:%Y-%m}') for fecha in meses]:
         if Obligacion.objects.filter(matricula=matricula, concepto=concepto, fecha_vencimiento=fecha).exists():
             raise ValidationError('Existen obligaciones para la matrícula nueva. No se sobrescribieron registros.')
         obligacion = Obligacion(matricula=matricula, concepto=concepto, descripcion=descripcion,
-            fecha_emision=emision, fecha_vencimiento=fecha, monto_original=Decimal('20.00'),
+            fecha_emision=emision, fecha_vencimiento=fecha, monto_original=tarifas[concepto.pk].importe,
             monto_descuento=Decimal('0.00'), estado='PENDIENTE')
         obligacion.full_clean()
         obligacion.save()
+        TarifaAplicada.objects.create(obligacion=obligacion, tarifa=tarifas[concepto.pk])
 
 
 def reservar_recibo(usuario, estudiante):

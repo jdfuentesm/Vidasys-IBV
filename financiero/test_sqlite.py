@@ -25,11 +25,13 @@ def registrar_solvencia(connection):
     connection.connection.create_function('estudiante_esta_solvente', 2, solvente)
 
 
-def calendario_ficticio(ciclo):
+def calendario_ficticio(ciclo, responsable):
     from .calendario import guardar
     from .models import ConceptoCobro
     matricula, _ = ConceptoCobro.objects.get_or_create(nombre='MATRICULA', defaults={'estado': 'ACTIVO', 'permite_abonos': False})
     mensualidad, _ = ConceptoCobro.objects.get_or_create(nombre='MENSUALIDAD', defaults={'estado': 'ACTIVO', 'permite_abonos': True})
+    from simulacion.tarifas import historicas
+    historicas([matricula, mensualidad], responsable, "2026-01-01")
     guardar(ciclo, {'emision': '2026-01-01', 'matricula': '2026-01-10',
         'meses': ['2026-02', '2026-03', '2026-04', '2026-05', '2026-06'],
         'concepto_matricula': matricula.pk, 'concepto_mensualidad': mensualidad.pk})

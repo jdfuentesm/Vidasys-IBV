@@ -1,0 +1,5 @@
+{% if form.firma %}
+<p role="status">{{ form.detalle }}</p>
+<input type="hidden" name="firma" value="{{ form.firma }}">
+<button type="submit">Confirmar y guardar</button>
+{% else %}<button type="submit">Revisar antes de guardar</button>{% endif %}

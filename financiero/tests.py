@@ -208,9 +208,10 @@ class FinancieroTests(TestCase):
                 self.assertEqual(self.client.post(url,{}).status_code,403)
         self.client.force_login(self.directora)
         for url in lectura:self.assertEqual(self.client.get(url).status_code,200)
-        for url in escritura:
-            self.assertEqual(self.client.get(url).status_code,403)
-            self.assertEqual(self.client.post(url,{}).status_code,403)
+        cobro, calendario = escritura
+        self.assertEqual(self.client.get(calendario).status_code, 200)
+        self.assertEqual(self.client.get(cobro).status_code, 403)
+        self.assertEqual(self.client.post(cobro, {}).status_code, 403)
         with self.assertRaises(PermissionDenied): self.pagar(o,usuario=self.directora)
         for usuario in (self.secretaria,self.admin):
             self.client.force_login(usuario)
@@ -239,11 +240,13 @@ class FinancieroTests(TestCase):
         self.assertContains(self.client.get(reverse('finanzas_cuenta',args=[self.estudiante.pk])),Pago.objects.get().numero_recibo)
 
     def test_interfaz_configura_calendario_y_conceptos_sin_inventar_fechas(self):
-        self.client.force_login(self.secretaria)
+        self.client.force_login(self.admin)
         datos=leer(self.ciclo)
         payload={k:v for k,v in datos.items() if k not in ('periodo','meses')}
         payload['ciclo']=self.ciclo.pk
         payload.update({f'mes_{n}': mes for n,mes in enumerate(datos['meses'],1)})
+        respuesta=self.client.post(reverse('finanzas_calendario'),payload,follow=True)
+        payload['firma'] = respuesta.context['form'].firma
         respuesta=self.client.post(reverse('finanzas_calendario'),payload,follow=True)
         self.assertContains(respuesta,'Calendario financiero guardado')
         respuesta=self.client.post(reverse('finanzas_concepto'),{'nombre':'MATRICULA','abonos':'SI'})
