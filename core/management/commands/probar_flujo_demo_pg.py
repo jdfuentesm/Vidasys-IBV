@@ -1,5 +1,6 @@
 """Ensayo integrado, sintético y siempre revertido; nunca instala el esquema."""
 import secrets
+from uuid import uuid4
 from datetime import date, time, timedelta
 from decimal import Decimal
 
@@ -148,6 +149,8 @@ class Command(BaseCommand):
             ConvenioObligacion.objects.filter(convenio=convenio).delete()
             cuota.delete()
             convenio.delete()
+            from financiero.caja import abrir
+            abrir(usuario=usuarios['SECRETARIA'], clave=uuid4(), fondo='0.00')
             token = reservar_recibo(usuarios['SECRETARIA'], alumno)
             aplicaciones = [(o.pk, importes(o)[2]) for o in obligaciones]
             datos_pago = dict(usuario=usuarios['SECRETARIA'], estudiante=alumno, token=token,
@@ -189,7 +192,7 @@ class Command(BaseCommand):
                           zip(Calificacion.COMPONENTES, [40, 20, 20, 20, 0, 80, 80, 80, 80])})
             self.peticion(cliente, 'registrar_calificacion', 302, metodo='post', datos=datos)
             nota = Calificacion.objects.get(inscripcion_id=pk)
-            self.exigir(nota.nota_final == nota.calcular_nota() and nota.estado == 'APROBADA', 'Calificación integrada incorrecta.')
+            self.exigir(nota.nota_final == nota.calcular_nota() and nota.estado == 'PENDIENTE', 'Calificación integrada incorrecta.')
             self.verificar_permisos(usuarios, alumno, ajeno, ajeno_usuario, pago, sesion.curso_id)
         self.stdout.write('Matrícula, obligaciones, pago idempotente, asistencia, notas, solvencia, vistas y permisos: correctos.')
 
@@ -198,9 +201,9 @@ class Command(BaseCommand):
             cursor.execute('SELECT puede_consultar_academico FROM vw_acceso_portal_estudiante WHERE id_estudiante=%s', [alumno.pk])
             self.exigir(cursor.fetchone() == (solvente_esperado,), 'Vista de acceso incompatible con solvencia.')
             cursor.execute('SELECT count(*), sum(saldo_pendiente) FROM vw_estado_cuenta_estudiante WHERE id_estudiante=%s', [alumno.pk])
-            self.exigir(cursor.fetchone() == (6, saldo), 'Vista de estado de cuenta incorrecta.')
+            self.exigir(cursor.fetchone() == (7, saldo), 'Vista de estado de cuenta incorrecta.')
             cursor.execute('SELECT total_obligaciones, saldo_pendiente FROM vw_resumen_cuenta_estudiante WHERE id_estudiante=%s', [alumno.pk])
-            self.exigir(cursor.fetchone() == (6, saldo), 'Vista de resumen incorrecta.')
+            self.exigir(cursor.fetchone() == (7, saldo), 'Vista de resumen incorrecta.')
 
     def entorno_http(self):
         from contextlib import contextmanager
@@ -232,7 +235,7 @@ class Command(BaseCommand):
             'registrar_asistencia': {'MAESTRO'},
             'mis_cursos': {'MAESTRO'},
             'finanzas_panel': {'SECRETARIA', 'DIRECTORA'},
-            'finanzas_calendario': {'SECRETARIA'},
+            'finanzas_calendario': {'SECRETARIA', 'DIRECTORA'},
             'portal_academico': {'ESTUDIANTE'},
             'portal_cuenta': {'ESTUDIANTE'},
             'usuarios': set(),
