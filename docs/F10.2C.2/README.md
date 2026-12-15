@@ -68,3 +68,18 @@ El motor añade su sobrecarga normal de almacenamiento. PostgreSQL guarda los by
 - Las pruebas PostgreSQL usan infraestructura local descartable. El arranque de práctica en Windows se realiza con SQLite y conserva la nómina privada.
 
 El [manual de Windows](../despliegue/F102B_Windows.md) describe la rama, el entorno virtual y la recuperación privada de las claves después de reiniciar. Las [evidencias del recorrido](../evidencias/F102C2/) se obtuvieron con la aplicación en ejecución y datos ficticios.
+
+## Resultado de la verificación
+
+- SQLite en memoria. **861 pruebas aprobadas**, con cero fallos, errores u
+  omisiones reportadas por el runner Django. La comprobación de arranque
+  incluida en esa batería informó que el lanzador de PostgreSQL por socket
+  no tenía los binarios nativos requeridos en el host.
+- PostgreSQL 17.12 en Docker local. Pasaron las comprobaciones dirigidas
+  de instalación, actualización, rol limitado, 12 registros concurrentes,
+  revocación de sesión, respaldo y restauración, paridad y el comando
+  integrado de matrícula, pago idempotente, asistencia, calificación
+  provisional, solvencia y permisos. La batería privada completa por
+  socket Unix queda fuera de la cobertura comprobada.
+- La aceptación manual institucional y la ejecución del manual en Windows 11
+  quedan a cargo del responsable. El ensayo automatizado usó Linux.
