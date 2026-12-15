@@ -67,13 +67,17 @@ class Command(BaseCommand):
                     for nombre,opcion in [('MATRICULA','abonos_matricula'),('MENSUALIDAD','abonos_mensualidad')]:
                         conceptos.append(ConceptoCobro.objects.create(nombre=nombre,estado='ACTIVO',permite_abonos=options[opcion]=='si'))
                     from financiero.tarifas import programar
+                    from financiero.models import ReferenciaConcepto
+                    from academico.planes import confirmar
                     for concepto in conceptos:
+                        ReferenciaConcepto.objects.create(clave=concepto.nombre, concepto=concepto)
                         programar(usuarios["DIRECTORA"], concepto, 10, ciclo.fecha_inicio, "Activación DEMO")
-                    guardar(ciclo,{'emision':f'{anio}-01-01','matricula':f'{anio}-01-10','meses':[f'{anio}-{m:02}' for m in range(2,7)],
+                    guardar(ciclo,{'version':2,'emision':f'{anio}-01-01','matricula':f'{anio}-01-10','meses':[f'{anio}-{m:02}' for m in range(1,7)],
                         'concepto_matricula':conceptos[0].pk,'concepto_mensualidad':conceptos[1].pk})
                     for n in range(1,7):
                         materia=Materia.objects.create(codigo_materia=f'DEMO-M{n:02}',nombre=f'Materia FICTICIA {n}',numero_ciclo_formativo=1,estado='ACTIVA')
                         Curso.objects.create(materia=materia,maestro=docente,ciclo=ciclo,fecha_inicio=ciclo.fecha_inicio,fecha_fin=ciclo.fecha_fin,modalidad='PRESENCIAL',estado='ACTIVO')
+                    confirmar(actor=usuarios["DIRECTORA"], ciclo_id=ciclo.pk)
                     matricula,inscripciones,_=matricular(estudiante=alumno,ciclo=ciclo,numero_matricula='DEMO-MATRICULA-001',fecha_matricula=date(anio,1,2))
                     sesion=SesionClase.objects.create(curso=inscripciones[0].curso,numero_clase=1,fecha=date(anio,2,1),hora_inicio=time(8),hora_fin=time(9),estado='IMPARTIDA')
                     Asistencia.objects.create(inscripcion=inscripciones[0],sesion=sesion,estado_asistencia='PRESENTE')

@@ -122,7 +122,7 @@ class Escenario:
             e = self.crear_estudiante(n, nombres[n%20], apellidos[n%8])
             m,_,_=flujo.matricular(estudiante=e,ciclo=self.ciclos[n//20],numero_matricula=f'SIM-M{n+1:03}',fecha_matricula=self.inicio)
             obs=list(m.obligaciones.order_by('pk'));self.estudiantes.append(e);self.matriculas.append(m);self.obligaciones.append(obs)
-            for o in obs:self.cargos[o.pk]=dict(estudiante=n,original=D('20'),descuento=CERO,vencimiento=o.fecha_vencimiento)
+            for o in obs:self.cargos[o.pk]=dict(estudiante=n,original=o.monto_original,descuento=CERO,vencimiento=o.fecha_vencimiento)
     def preparar_finanzas(self):
         self.donantes=[]
         for n in range(5):
@@ -137,7 +137,7 @@ class Escenario:
         self.dinero.append(r);return r
 
     def pago(self,n,k,importe,anular=False):
-        o=self.obligaciones[n][k];importe=D(importe);metodo='TRANSFERENCIA' if (n+k)%3==0 else 'EFECTIVO'
+        o=self.obligaciones[n][k];importe=D(importe)*o.monto_original/D('20');metodo='TRANSFERENCIA' if (n+k)%3==0 else 'EFECTIVO'
         p,_=registrar_pago(usuario=self.secretaria,estudiante=self.estudiantes[n],token=reservar_recibo(self.secretaria,self.estudiantes[n]),
             metodo=metodo,referencia=str(self.clave()),aplicaciones=[(o.pk,importe)])
         r=self.efectivo('PAGO',importe,metodo,'MATRICULA' if k==0 else 'MENSUALIDAD',[(o.pk,importe)],pk=p.pk)
@@ -154,11 +154,11 @@ class Escenario:
             alcance='AMBAS',justificacion='Apoyo ficticio para simulación',clave=self.clave())
         d=dict(usuario=self.directora,solicitud_id=s.pk,porcentaje=porcentaje,conceptos=conceptos,alcance='AMBAS',obligaciones=ids,observaciones='Autorización ficticia')
         _,rev=becas.previsualizar(**d);becas.resolver(**d,decision='APROBADA',revision=rev)
-        for pk in ids:self.cargos[pk]['descuento']=D('20')*D(porcentaje)/100
+        for pk in ids:self.cargos[pk]['descuento']=self.cargos[pk]['original']*D(porcentaje)/100
 
     def padrinazgo(self,n):
         obs=self.obligaciones[n][1:] if n in (20,22) else self.obligaciones[n]
-        monto=D('10') if n in (22,29,34) else D('20')
+        monto=obs[0].monto_original / 2 if n in (22,29,34) else obs[0].monto_original
         inicio=self.inicio+timedelta(days=2) if n!=35 else self.referencia+timedelta(days=7)
         limite=self.inicio+timedelta(days=35) if n==32 else self.fin
         s=aportes.solicitar(usuario=self.secretaria,clave=self.clave(),donante_id=self.donantes[n%5].pk,
@@ -191,17 +191,21 @@ class Escenario:
     def convenio(self,n):
         ids=[o.pk for o in self.obligaciones[n]]
         dias=[20,60,100] if n!=39 else [(self.referencia-self.inicio).days+10,120,150]
-        cuotas=[dict(fecha=str(self.inicio+timedelta(days=d)),monto='40') for d in dias]
+        obligaciones = self.obligaciones[n]
+        grupos = (obligaciones[:2], obligaciones[2:4], obligaciones[4:])
+        importes = [sum(o.monto_original for o in grupo) for grupo in grupos]
+        cuotas=[dict(fecha=str(self.inicio+timedelta(days=d)), monto=str(monto))
+                for d, monto in zip(dias, importes)]
         s=convenios.solicitar(usuario=self.secretaria,estudiante_id=self.estudiantes[n].pk,obligaciones=ids,
             cuotas=cuotas,justificacion='Plan ficticio',clave=self.clave())
         d=dict(usuario=self.directora,solicitud_id=s.pk,obligaciones=ids,cuotas=cuotas)
         _,rev=convenios.previsualizar(**d);s=convenios.resolver(**d,decision='APROBADA',revision=rev)
-        self.contratos.append(dict(n=n,modelo=s.convenio,fechas=[self.inicio+timedelta(days=d) for d in dias],abonado=CERO))
+        self.contratos.append(dict(n=n,modelo=s.convenio,fechas=[self.inicio+timedelta(days=d) for d in dias],importes=importes,abonado=CERO))
 
     def abono(self,n):
         c=next(c for c in self.contratos if c['n']==n);q=list(c['modelo'].cuotas.order_by('numero_cuota'))
-        apps=[(o.pk,D('20')) for o in (self.obligaciones[n] if n==37 else self.obligaciones[n][:2])]
-        cuotas=[(x.pk,D('40')) for x in (q if n==37 else q[:1])]
+        apps=[(o.pk,o.monto_original) for o in (self.obligaciones[n] if n==37 else self.obligaciones[n][:2])]
+        cuotas=[(x.pk,x.monto_cuota) for x in (q if n==37 else q[:1])]
         metodo='EFECTIVO' if n==37 else 'TRANSFERENCIA'
         p,_=convenios.registrar_abono(usuario=self.secretaria,convenio_id=c['modelo'].pk,token=reservar_recibo(self.secretaria,self.estudiantes[n]),
             metodo=metodo,referencia=str(self.clave()),cuotas=cuotas,obligaciones=apps)
@@ -297,10 +301,11 @@ class Escenario:
         obs=self.obligaciones[16][-2:]
         aportes.solicitar(usuario=self.secretaria,clave=self.clave(),donante_id=self.donantes[0].pk,
             matricula_id=self.matriculas[16].pk,inicio=timezone.localdate(),limite=self.fin,modalidad='FIJO',
-            asignaciones=[(o.pk,D('10')) for o in obs],observaciones='Pendiente: no protege ni ingresa dinero')
+            asignaciones=[(o.pk,o.monto_original / 2) for o in obs],observaciones='Pendiente: no protege ni ingresa dinero')
         convenios.solicitar(usuario=self.secretaria,estudiante_id=self.estudiantes[14].pk,
             obligaciones=[o.pk for o in self.obligaciones[14][3:]],
-            cuotas=[dict(fecha=str(self.referencia+timedelta(days=15)),monto='60')],
+            cuotas=[dict(fecha=str(self.referencia+timedelta(days=15)),
+                         monto=str(sum(o.monto_original for o in self.obligaciones[14][3:])))],
             justificacion='Convenio pendiente ficticio',clave=self.clave())
         self.correccion(aprobar=False)
 
@@ -317,7 +322,7 @@ class Escenario:
         for n in range(36,40):self.agendar(4,lambda n=n:self.convenio(n))
         for n in range(20):
             if n<8:
-                for k in range(6):self.agendar(5+k*12,lambda n=n,k=k:self.pago(n,k,'20'))
+                for k in range(len(self.obligaciones[n])):self.agendar(5+k*12,lambda n=n,k=k:self.pago(n,k,'20'))
             elif n<16:
                 for k in range(3):self.agendar(5+k*12,lambda n=n,k=k:self.pago(n,k,'20'))
             else:
@@ -325,8 +330,8 @@ class Escenario:
                 for k in range(1,4):
                     for parte in range(2):self.agendar(5+k*12+parte,lambda n=n,k=k,parte=parte:self.pago(n,k,'5',anular=n>=18 and k==1 and parte==0))
         for n in (21,23,25,27):
-            for k in range(6):self.agendar(6+k*12,lambda n=n,k=k:self.pago(n,k,'10'))
-        for k in range(6):self.agendar(7+k*12,lambda k=k:self.pago(29,k,'10'))
+            for k in range(len(self.obligaciones[n])):self.agendar(6+k*12,lambda n=n,k=k:self.pago(n,k,'10'))
+        for k in range(len(self.obligaciones[29])):self.agendar(7+k*12,lambda k=k:self.pago(29,k,'10'))
         for n in (37,38):self.agendar(18,lambda n=n:self.abono(n))
         for n in (30,31,33,34):self.agendar(22,lambda n=n:self.donacion(n))
         for n in range(9):self.agendar(8+n*7,lambda n=n:self.donacion(importe=str(10+n),anular=n==1))
@@ -384,7 +389,7 @@ class Escenario:
         conv_ids={o.pk for c in self.contratos for o in self.obligaciones[c['n']]}
         en_convenio=sum((saldos[pk]-cobertura[pk] for pk in conv_ids),CERO)
         saldo=sum(saldos.values(),CERO);proteccion=sum(cobertura.values(),CERO)
-        return dict(ingresos=ingresos,egresos=egresos,resultado=ingresos-egresos,original=D('4800'),
+        return dict(ingresos=ingresos,egresos=egresos,resultado=ingresos-egresos,original=sum(c['original'] for c in self.cargos.values()),
             descuentos=sum((c['descuento'] for c in self.cargos.values()),CERO),saldo=saldo,cobertura=proteccion,
             cargo_estudiantes=saldo-proteccion,en_convenio=en_convenio,directo=saldo-proteccion-en_convenio,
             compromisos_pendientes=sum(reservas.values(),CERO),becas=sum((c['descuento'] for c in self.cargos.values()),CERO),
@@ -393,7 +398,8 @@ class Escenario:
 
 
 def generar(*,semilla=711,referencia=None):
-    return generar_en_memoria(Escenario(semilla, referencia or timezone.localdate()))
+    with calendario.legado_sintetico():
+        return generar_en_memoria(Escenario(semilla, referencia or timezone.localdate()))
 
 
 def generar_en_memoria(e):

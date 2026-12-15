@@ -1,11 +1,15 @@
 {% extends 'academico/estudiantes/base.html' %}
+{% load static %}
 {% block title %}{% if estudiante %}Editar estudiante{% else %}Registrar estudiante{% endif %}{% endblock %}
 {% block content %}
 <nav aria-label="Ruta de navegación"><a href="{% url 'estudiantes' %}">Estudiantes</a>{% if estudiante %} / <a href="{% url 'estudiante_expediente' estudiante.pk %}">Expediente</a>{% endif %}</nav>
 <h1>{% if estudiante %}Editar estudiante{% else %}Registrar estudiante{% endif %}</h1>
 <p>Los campos marcados con * son obligatorios. Esta pantalla administra información personal; la matrícula se realiza desde el expediente.</p>
-<form method="post" class="panel-curso est-formulario f83-form">{% csrf_token %}
+{% if estudiante %}<p>Código de estudiante: {{ estudiante.codigo_estudiante }}</p>{% else %}<p>Código de estudiante: se generará automáticamente al guardar.</p>{% endif %}
+<form method="post" enctype="multipart/form-data" class="panel-curso est-formulario f83-form">{% csrf_token %}
 {% include 'core/operativa/formulario.html' with tipo='estudiante' %}
+<img class="est-fotografia" data-foto-previa alt="Vista previa de la fotografía" hidden>
+<script src="{% static 'js/foto_estudiante.js' %}" defer></script>
 <div class="est-acciones"><button type="submit">{% if estudiante %}Guardar cambios{% else %}Registrar estudiante{% endif %}</button>{% if estudiante %}<a href="{% url 'estudiante_expediente' estudiante.pk %}">Cancelar</a>{% else %}<a href="{% url 'estudiantes' %}">Cancelar</a>{% endif %}</div>
 </form>
 {% endblock %}

@@ -1,6 +1,8 @@
 """Único servicio institucional de becas; nunca modifica pagos, donaciones o recibos."""
 from decimal import Decimal, InvalidOperation
 
+from core.auditoria import registrar
+
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -201,4 +203,5 @@ def resolver(*,usuario,solicitud_id,decision,revision='',**datos):
         solicitud.fecha_resolucion=timezone.now()
         solicitud.resolucion=resolucion
         solicitud.save(update_fields=['estado','directora','fecha_resolucion','resolucion','aplicados','beca'])
+        registrar(actor, 'Finanzas', 'Resolver', 'Beca', solicitud.pk, despues={'estado': decision})
         return solicitud

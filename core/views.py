@@ -10,9 +10,13 @@ Contiene:
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.shortcuts import redirect, render
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST
+
+
+from .auditoria import registrar
 
 
 @sensitive_post_parameters('password')
@@ -71,7 +75,9 @@ def login_view(request):
         if usuario is not None:
             # Verificar que la cuenta esté activa
             if usuario.is_active:
-                login(request, usuario)
+                with transaction.atomic():
+                    login(request, usuario)
+                    registrar(usuario, 'Acceso', 'Iniciar sesión', 'Cuenta', usuario.pk)
                 numero_usuario = getattr(
                     usuario, "numero_usuario", usuario.get_username()
                 )
@@ -101,7 +107,12 @@ def logout_view(request):
     """
     Vista para cerrar sesión.
     """
-    logout(request)
+    if request.user.is_authenticated:
+        with transaction.atomic():
+            registrar(request.user, 'Acceso', 'Cerrar sesión', 'Cuenta', request.user.pk)
+            logout(request)
+    else:
+        logout(request)
     return redirect("login")
 
 

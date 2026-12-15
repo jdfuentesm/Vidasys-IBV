@@ -1,0 +1,15 @@
+{% extends 'core/aplicacion.html' %}
+{% block title %}Catálogo de materias{% endblock %}
+{% block content %}
+<h1>Catálogo de materias</h1>
+<p><a href="{% url 'configuracion_institucional' %}">Volver a configuración</a></p>
+{% if formulario %}
+<form method="post" class="panel-curso est-formulario">
+{% csrf_token %}{{ formulario.as_p }}<button>Registrar materia</button>
+</form>
+<a href="{% url 'registros_institucionales' 'materias' %}">Administrar estado de materias</a>
+{% endif %}
+<ul>
+{% for materia in materias %}<li>{{ materia.codigo_materia }} · {{ materia.nombre }} · {{ materia.estado }}</li>{% empty %}<li>Sin materias registradas.</li>{% endfor %}
+</ul>
+{% endblock %}

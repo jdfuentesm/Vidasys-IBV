@@ -2,6 +2,8 @@
 from datetime import date, time
 from unittest.mock import patch
 
+from financiero.calendario import legado_sintetico
+
 from django.db import DatabaseError
 from django.test import TestCase
 from django.urls import reverse
@@ -16,8 +18,9 @@ from financiero.models import ConvenioPago, ConvenioObligacion, DetallePago, Obl
 
 class PortalEstudianteTests(TestCase):
     @classmethod
+    @legado_sintetico()
     def setUpTestData(cls):
-        fixtures.FlujoAcademicoTests.setUpTestData()
+        fixtures.FlujoAcademicoTests.setUpTestData(historico=True)
         base = fixtures.FlujoAcademicoTests
         cls.usuario = Usuario.objects.create_user('portal-propio', 'propio@example.test', 'ficticia', rol='ESTUDIANTE')
         cls.ajeno = Usuario.objects.create_user('portal-ajeno', 'ajeno@example.test', 'ficticia', rol='ESTUDIANTE')

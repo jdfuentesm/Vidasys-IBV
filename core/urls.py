@@ -4,9 +4,16 @@ URLs del módulo core de VidaSys-IBV.
 
 from django.urls import include, path
 
-from . import views, portal, usuarios_views, paneles_views, pastor_views
+from . import views, portal, usuarios_views, paneles_views, pastor_views, configuracion, auditoria_views, ciclo_vida_views
 
 urlpatterns = [
+    path('configuracion/registros/<slug:entidad>/', ciclo_vida_views.registros,
+         name='registros_institucionales'),
+    path('configuracion/registros/<slug:entidad>/<int:identificador>/<slug:accion>/',
+         ciclo_vida_views.operacion, name='operacion_institucional'),
+    path('auditoria/', auditoria_views.bitacora, name='auditoria_institucional'),
+    path('auditoria/<int:evento_id>/', auditoria_views.bitacora, name='auditoria_evento'),
+    path('configuracion/', configuracion.centro, name='configuracion_institucional'),
     path('supervision/',pastor_views.panel,name='pastor_panel'),
     path('direccion/pendientes/',paneles_views.pendientes,name='direccion_pendientes'),
     path("reportes/", include("reportes.urls")),

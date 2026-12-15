@@ -2,7 +2,7 @@
 from financiero.models import Tarifa
 
 
-def historicas(conceptos, responsable, inicio):
+def historicas(conceptos, responsable, inicio, importe="20.00"):
     for concepto in conceptos:
         Tarifa.objects.get_or_create(concepto=concepto, vigencia=inicio, defaults={
-            'importe': '20.00', 'responsable': responsable, 'motivo': 'Simulación histórica ficticia'})
+            'importe': importe, 'responsable': responsable, 'motivo': 'Simulación histórica ficticia'})

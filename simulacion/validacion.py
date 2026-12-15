@@ -40,7 +40,7 @@ def validar(e):
         igual('Recibido padrinos',t_ben['Aportes recibidos aplicados'],sum((s['recibido'] for s in esperado['padrinazgos']),CERO))
         igual('Sin pendientes de conciliación',len(datos['resultados']['avisos']),0)
         igual('40 estudiantes',Estudiante.objects.count(),40)
-        igual('240 obligaciones',Obligacion.objects.count(),240)
+        igual('Obligaciones del escenario', Obligacion.objects.count(), len(e.cargos))
         for ciclo in e.ciclos:igual('20 matrículas '+str(ciclo.numero_ciclo),Matricula.objects.filter(ciclo=ciclo).count(),20)
         for fila in datos['cuentas']['filas']:
             c=fila['celdas'];igual('Distribución '+c[0]+': '+c[2],c[10]+c[11]+c[12],c[9])
@@ -71,9 +71,9 @@ def validar(e):
             mora_cuota=False
             if contrato:
                 abonado=contrato['abonado']
-                for fecha in contrato['fechas']:
-                    pagado=min(abonado,D('40'));abonado-=pagado
-                    if fecha<e.referencia and pagado<D('40'):mora_cuota=True
+                for fecha, importe in zip(contrato['fechas'], contrato['importes']):
+                    pagado=min(abonado,importe);abonado-=pagado
+                    if fecha<e.referencia and pagado<importe:mora_cuota=True
             es_solvente=vencido==0 and not mora_cuota
             igual(f'Solvencia {alumno.codigo_estudiante}',solvente(alumno),es_solvente)
             solventes+=int(es_solvente)
@@ -106,7 +106,7 @@ def validar(e):
         transferencia=sum((r['importe'] for r in e.dinero if r['vigente'] and r['tipo']!='EGRESO' and r['metodo']=='TRANSFERENCIA'),CERO)
         igual('Filtro método',dict(generar('resultados',{'metodo':'TRANSFERENCIA'})['totales'])['Ingresos vigentes verificados'],transferencia)
         igual('Filtro estudiante',len(generar('solvencia',{'estudiante':e.estudiantes[0]})['filas']),1)
-        igual('Filtro ciclo',len(generar('cuentas',{'ciclo':e.ciclos[0]})['filas']),120)
+        igual('Filtro ciclo',len(generar('cuentas',{'ciclo':e.ciclos[0]})['filas']),sum(len(obs) for obs in e.obligaciones[:20]))
         ingreso_mes=sum((r['importe'] for r in e.dinero if r['vigente'] and r['tipo']!='EGRESO' and r['fecha'].month==e.referencia.month),CERO)
         igual('Filtro período',dict(generar('resultados',{'desde':e.referencia.replace(day=1),'hasta':e.referencia})['totales'])['Ingresos vigentes verificados'],ingreso_mes)
         for n in (0,8,28,35,36,37):

@@ -1,16 +1,28 @@
 """Datos personales; no administra cuentas, docentes ni historial académico."""
+from uuid import uuid4
+
 from django import forms
 from django.utils import timezone
 
+from .fotografias import optimizar
 from .models import Estudiante
 
 
 class EstudianteForm(forms.ModelForm):
+    solicitud = forms.UUIDField(required=False, widget=forms.HiddenInput, initial=uuid4)
+    fotografia = forms.FileField(
+        label='Fotografía', required=False,
+        help_text='Opcional. JPEG, PNG o WebP de hasta 5 MB.',
+        widget=forms.ClearableFileInput(attrs={'accept': 'image/jpeg,image/png,image/webp',
+                                               'data-foto-entrada': ''}),
+    )
+    retirar_fotografia = forms.BooleanField(label='Retirar fotografía actual', required=False)
+
     class Meta:
         model = Estudiante
-        fields = ('codigo_estudiante', 'nombres', 'apellidos', 'fecha_nacimiento',
+        fields = ('nombres', 'apellidos', 'fecha_nacimiento',
                   'telefono', 'correo', 'direccion', 'fecha_ingreso', 'estado')
-        labels = {'codigo_estudiante': 'Código de estudiante', 'fecha_nacimiento': 'Fecha de nacimiento',
+        labels = {'fecha_nacimiento': 'Fecha de nacimiento',
                   'telefono': 'Teléfono', 'correo': 'Correo electrónico', 'direccion': 'Dirección',
                   'fecha_ingreso': 'Fecha de ingreso'}
         widgets = {
@@ -18,27 +30,29 @@ class EstudianteForm(forms.ModelForm):
             'fecha_ingreso': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
             'direccion': forms.Textarea(attrs={'rows': 3}),
         }
-        error_messages = {'codigo_estudiante': {'unique': 'Ya existe un estudiante con este código.'}}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['estado'].help_text = 'Estado del registro personal; no cambia matrículas ni inscripciones.'
+        self.fields['estado'].disabled = True
+        self.fields['estado'].help_text = 'Use el cambio de estado institucional desde el expediente.'
+        if not self.instance.pk or not hasattr(self.instance, 'foto'):
+            self.fields.pop('retirar_fotografia')
         if self.instance.pk:
-            for name in ('codigo_estudiante', 'fecha_ingreso'):
-                self.fields[name].disabled = True
-                self.fields[name].help_text = 'Se conserva para proteger la identificación y el historial.'
+            self.fields['fecha_ingreso'].disabled = True
+            self.fields['fecha_ingreso'].help_text = 'Se conserva para proteger el historial.'
         else:
             self.initial.setdefault('fecha_ingreso', timezone.localdate())
             self.initial.setdefault('estado', 'ACTIVO')
 
-    def clean_codigo_estudiante(self):
-        codigo = self.cleaned_data['codigo_estudiante'].strip()
-        if Estudiante.objects.filter(codigo_estudiante__iexact=codigo).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError('Ya existe un estudiante con este código. Busque su expediente antes de registrar otro.')
-        return codigo
+    def clean_fotografia(self):
+        archivo = self.cleaned_data['fotografia']
+        return optimizar(archivo) if archivo else None
 
     def clean(self):
         datos = super().clean()
+        if datos.get('fotografia') and datos.get('retirar_fotografia'):
+            self.add_error('retirar_fotografia', 'Elija retirar o reemplazar la fotografía.')
+
         nacimiento, ingreso = datos.get('fecha_nacimiento'), datos.get('fecha_ingreso')
         if nacimiento and nacimiento > timezone.localdate():
             self.add_error('fecha_nacimiento', 'La fecha de nacimiento no puede ser futura.')

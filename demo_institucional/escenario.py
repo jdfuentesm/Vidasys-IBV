@@ -7,6 +7,7 @@ from django.db import transaction
 
 from academico.models import Estudiante
 from core.models import Usuario
+from financiero.calendario import legado_sintetico
 from simulacion.generador import Escenario, generar_en_memoria, verificar_memoria
 
 from .semilla import preparar_conceptos, preparar_cursos, preparar_materias, preparar_personal
@@ -55,7 +56,8 @@ class EscenarioInstitucional(Escenario):
 
 
 def generar_demo_local():
-    return generar_en_memoria(EscenarioInstitucional())
+    with legado_sintetico():
+        return generar_en_memoria(EscenarioInstitucional())
 
 
 def generar_demo_limpia():

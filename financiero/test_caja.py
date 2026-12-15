@@ -6,6 +6,8 @@ import uuid
 from datetime import date, timedelta
 from decimal import Decimal
 from unittest.mock import patch
+from financiero.calendario import legado_sintetico
+
 from django.contrib import admin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, IntegrityError, connection, transaction
@@ -26,11 +28,12 @@ class CajaTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         from academico.test_flujo import FlujoAcademicoTests
-        FlujoAcademicoTests.setUpTestData.__func__(cls)
+        FlujoAcademicoTests.setUpTestData.__func__(cls, historico=True)
         cls.admin = Usuario.objects.create_user('caja-admin', 'caja-admin@example.test', 'ficticia',
             rol='ADMINISTRADOR', is_staff=True, is_superuser=True)
         cls.otra = Usuario.objects.create_user('caja-otra', 'caja-otra@example.test', 'ficticia', rol='SECRETARIA')
 
+    @legado_sintetico()
     def setUp(self):
         self.matricula = matricular(estudiante=self.estudiante, ciclo=self.ciclo,
             numero_matricula='CAJA-1', fecha_matricula=date(2026, 1, 2))[0]

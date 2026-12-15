@@ -99,8 +99,8 @@ class Command(BaseCommand):
                                               fecha_inicio=inicio, fecha_fin=fin, estado='ACTIVO')
         conceptos = [ConceptoCobro.objects.create(nombre=n, estado='ACTIVO', permite_abonos=False)
                      for n in ('MATRICULA', 'MENSUALIDAD')]
-        calendario = {'emision': str(inicio), 'matricula': str(inicio),
-                      'meses': [f'{hoy.year}-{mes:02}' for mes in range(2, 7)],
+        calendario = {'version': 2, 'emision': str(inicio), 'matricula': str(inicio),
+                      'meses': [f'{hoy.year}-{mes:02}' for mes in range(1, 7)],
                       'concepto_matricula': conceptos[0].pk, 'concepto_mensualidad': conceptos[1].pk}
         from simulacion.tarifas import historicas
         historicas(conceptos, usuarios["DIRECTORA"], inicio)
@@ -111,12 +111,14 @@ class Command(BaseCommand):
                                              numero_ciclo_formativo=1, estado='ACTIVA')
             Curso.objects.create(materia=materia, maestro=maestro, ciclo=ciclo, fecha_inicio=inicio,
                                  fecha_fin=fin, modalidad='PRESENCIAL', estado='ACTIVO')
+        from academico.planes import confirmar
+        confirmar(actor=usuarios["DIRECTORA"], ciclo_id=ciclo.pk)
         argumentos = dict(estudiante=alumno, ciclo=ciclo, numero_matricula=prefijo + '-mat', fecha_matricula=inicio)
         matricula, inscripciones, creada = matricular(**argumentos)
         self.exigir(creada and len(inscripciones) == 6, 'La matrícula no generó seis inscripciones.')
         obligaciones = list(matricula.obligaciones.order_by('pk'))
-        self.exigir(len(obligaciones) == 6, 'La matrícula no generó seis obligaciones.')
-        self.exigir(not matricular(**argumentos)[2] and matricula.obligaciones.count() == 6,
+        self.exigir(len(obligaciones) == 7, 'La matrícula no generó siete obligaciones.')
+        self.exigir(not matricular(**argumentos)[2] and matricula.obligaciones.count() == 7,
                     'La repetición duplicó la matrícula u obligaciones.')
         saldo_inicial = cuenta(alumno)['saldo_total']
         # Vence únicamente NUESTRA obligación de matrícula; preserva la unicidad de las mensualidades.

@@ -46,12 +46,13 @@ class FrontendInstitucionalTests(TestCase):
         # F8.1 reorganiza la presentación; las rutas operativas conservan sus permisos.
         finanzas=['finanzas_panel','caja_listado','operaciones_panel','becas_listado',
                   'convenios_listado','aportes_panel','anulaciones_listado']
+        configuracion = ['configuracion_institucional', 'finanzas_calendario', 'finanzas_tarifas']
         esperados={
             'MAESTRO':['dashboard','mis_cursos','solicitudes_academicas','reportes'],
-            'SECRETARIA':['dashboard','estudiantes','matricula_secretaria',*finanzas,'reportes'],
-            'DIRECTORA':['dashboard','estudiantes','matricula_secretaria','direccion_pendientes','solicitudes_academicas',
-                         'autorizar_clase_extraordinaria',*finanzas,'reportes','finanzas_centro'],
-            'ADMINISTRADOR':['dashboard','estudiantes','matricula_secretaria','usuarios',*finanzas,'reportes','finanzas_centro'],
+            'SECRETARIA':['dashboard','estudiantes','matricula_secretaria',*finanzas,*configuracion,'reportes'],
+            'DIRECTORA':['dashboard','estudiantes','matricula_secretaria','planes_academicos','direccion_pendientes','solicitudes_academicas',
+                         'autorizar_clase_extraordinaria',*finanzas,*configuracion,'reportes','finanzas_centro'],
+            'ADMINISTRADOR':['dashboard','estudiantes','matricula_secretaria','usuarios',*finanzas,*configuracion,'reportes','finanzas_centro'],
             'ESTUDIANTE':['dashboard','portal_academico','portal_cuenta'], 'PASTOR_PRINCIPAL':['dashboard'],
         }
         for rol,usuario in self.usuarios.items():

@@ -1,6 +1,8 @@
 """Único punto institucional de anulación. No borra aplicaciones ni devuelve fondos."""
 import json
 from decimal import Decimal
+from core.auditoria import registrar
+
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -176,4 +178,6 @@ def resolver(*, usuario, solicitud_id, decision, observaciones='', revision=''):
         s.fecha_resolucion = timezone.now()
         s.observaciones = observaciones
         s.save(update_fields=['estado', 'directora', 'fecha_resolucion', 'observaciones', 'aplicados'])
+        registrar(actor, 'Finanzas', 'Resolver anulación', 'Pago', pago.pk,
+                  despues={'estado': pago.estado}, motivo=observaciones)
         return s

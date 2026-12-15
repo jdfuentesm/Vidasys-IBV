@@ -154,7 +154,11 @@ class FinanzasConcurrentes(BaseConcurrente):
         from academico.flujo import matricular
         e=Estudiante.objects.create(codigo_estudiante='F94-NUEVO',nombres='Persona ficticia',apellidos='Ensayo',fecha_ingreso=date(2026,1,1),estado='ACTIVO')
         d=dict(estudiante=e,ciclo=self.ciclo,numero_matricula='F94-MAT',fecha_matricula=date(2026,1,2))
-        r=self.correr([lambda:matricular(**d)]*2,Estudiante,e.pk)
+        from financiero.calendario import legado_sintetico
+        def matricular_ensayo():
+            with legado_sintetico():
+                return matricular(**d)
+        r=self.correr([matricular_ensayo]*2,Estudiante,e.pk)
         self.assertTrue(all(x[0]=='ok' for x in r));m=Matricula.objects.get(estudiante=e)
         self.assertEqual(m.inscripciones.count(),6);self.assertEqual(m.obligaciones.count(),6)
 

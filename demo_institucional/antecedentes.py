@@ -34,7 +34,7 @@ def _completar_escenarios(escenario):
         escenario.reloj = timezone.make_aware(datetime.combine(fecha, time(12)))
 
     try:
-        with transaction.atomic(), escenario.reloj_acotado():
+        with transaction.atomic(), escenario.reloj_acotado(), calendario.legado_sintetico():
             oficio = Usuario.objects.get(numero_usuario='demo-secretaria-local')
             conceptos = {
                 concepto.nombre: concepto.pk for concepto in ConceptoCobro.objects.all()

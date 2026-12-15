@@ -5,6 +5,8 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from core.auditoria import registrar
+
 from .models import CicloAcademico, Curso, Maestro, Materia, PlanAcademico
 
 
@@ -32,6 +34,8 @@ def _validar_filas(filas, *, completas):
 def _registrar(actor, objeto, accion, descripcion):
     LogEntry.objects.log_actions(user_id=actor.pk, queryset=[objeto],
                                  action_flag=accion, change_message=descripcion)
+    registrar(actor, "Académico", "Confirmar" if objeto.confirmado else "Configurar",
+              "Plan académico", objeto.pk, despues={"revision": objeto.revision})
 
 
 @transaction.atomic

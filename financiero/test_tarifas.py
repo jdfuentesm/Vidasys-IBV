@@ -34,8 +34,10 @@ class TarifasTests(TestCase):
         for curso in Curso.objects.filter(ciclo=self.origen):
             Curso.objects.create(ciclo=ciclo, materia=curso.materia, maestro=curso.maestro,
                 fecha_inicio=inicio, fecha_fin=fin, modalidad='PRESENCIAL', estado='ACTIVO')
-        guardar(ciclo, dict(emision=str(inicio), matricula=f'{anio}-01-10',
-            meses=[f'{anio}-{n:02}' for n in range(2, 7)],
+        from academico.planes import confirmar
+        confirmar(actor=self.directora, ciclo_id=ciclo.pk)
+        guardar(ciclo, dict(version=2, emision=str(inicio), matricula=f'{anio}-01-10',
+            meses=[f'{anio}-{n:02}' for n in range(1, 7)],
             concepto_matricula=self.conceptos[0].pk, concepto_mensualidad=self.conceptos[1].pk))
         return dict(ciclo=ciclo, estudiante=self.estudiante, numero_matricula=f'M-{anio}',
                     fecha_matricula=inicio)
@@ -46,7 +48,7 @@ class TarifasTests(TestCase):
             programar(self.directora, concepto, 10, date(2027, 1, 1), 'Inicial de prueba')
         datos = self.periodo(2027)
         anterior = matricular(**datos)[0]
-        self.assertEqual(cuenta(self.estudiante)['saldo_total'], 60)
+        self.assertEqual(cuenta(self.estudiante)['saldo_total'], 70)
         base.FinancieroTests.pagar(self, anterior.obligaciones.order_by('pk').first(), '10')
         def historial():
             return [list(q.order_by('pk').values()) for q in
@@ -57,10 +59,10 @@ class TarifasTests(TestCase):
         self.assertFalse(matricular(**datos)[2])
         nueva = matricular(**self.periodo(2028))[0]
         self.assertEqual(list(nueva.obligaciones.order_by('pk').values_list('monto_original', flat=True)),
-                         [15, 12, 12, 12, 12, 12])
+                         [15, 12, 12, 12, 12, 12, 12])
         self.assertEqual(historial(), antes)
-        self.assertEqual(TarifaAplicada.objects.count(), 12)
-        self.assertEqual(cuenta(self.estudiante)['saldo_total'], 125)
+        self.assertEqual(TarifaAplicada.objects.count(), 14)
+        self.assertEqual(cuenta(self.estudiante)['saldo_total'], 147)
         self.assertTrue(solvente(self.estudiante))
         reloj.return_value = date(2027, 2, 11)
         self.assertFalse(solvente(self.estudiante))

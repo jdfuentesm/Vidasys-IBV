@@ -6,6 +6,8 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from core.auditoria import registrar
+
 from .calendario import validar
 from .models import ConceptoCobro, Tarifa
 
@@ -36,6 +38,8 @@ def programar(usuario, concepto, importe, vigencia, motivo):
                     responsable=usuario, motivo=motivo)
     tarifa.full_clean()
     tarifa.save()
+    registrar(usuario, 'Finanzas', 'Programar', 'Tarifa', tarifa.pk, motivo=motivo,
+              despues={'importe': str(tarifa.importe), 'vigencia': str(tarifa.vigencia)})
 
 
 def resolver(conceptos, fecha, bloquear=False):
@@ -55,7 +59,19 @@ def resolver(conceptos, fecha, bloquear=False):
 
 
 def resumen(ciclo, datos):
-    fecha, _, _, conceptos = validar(ciclo, datos)
-    tarifas = resolver(conceptos, fecha)
-    alta, mes = [tarifas[c.pk].importe for c in conceptos]
-    return f'Matrícula USD {alta:.2f} · Cinco mensualidades de USD {mes:.2f} · Total USD {alta + 5 * mes:.2f}'
+    filas = detalle_calendario(ciclo, datos)
+    total = sum(fila['importe'] for fila in filas)
+    return (f"Matrícula USD {filas[0]['importe']:.2f} · {len(filas) - 1} mensualidades "
+            f"de USD {filas[1]['importe']:.2f} · Total USD {total:.2f}")
+
+
+def detalle_calendario(ciclo, datos, *, bloquear=False):
+    emision, matricula, meses, conceptos = validar(ciclo, datos)
+    tarifas = resolver(conceptos, emision, bloquear=bloquear)
+    return [
+        {'concepto': 'Matrícula' if indice == 0 else 'Mensualidad',
+         'numero': indice or None, 'emision': emision, 'vencimiento': fecha,
+         'importe': tarifa.importe, 'vigencia': tarifa.vigencia}
+        for indice, fecha in enumerate([matricula, *meses])
+        for tarifa in [tarifas[conceptos[bool(indice)].pk]]
+    ]

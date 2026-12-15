@@ -7,6 +7,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.db import connection
 
 from core.models import Usuario
+from financiero.calendario import legado_sintetico
 from simulacion.generador import _generar_escenario
 
 from .antecedentes import _completar_escenarios
@@ -22,7 +23,8 @@ def cargar_escenario_pg():
         raise ImproperlyConfigured('La carga requiere una transacción en el perfil PostgreSQL de capacitación.')
     host, digest = validar_configuracion(os.environ)
     verificar_identidad_pg(connection, host, digest)
-    escenario = _generar_escenario(EscenarioInstitucional())
+    with legado_sintetico():
+        escenario = _generar_escenario(EscenarioInstitucional())
     _completar_escenarios(escenario)
     Usuario.objects.update(debe_cambiar_password=True)
     return escenario

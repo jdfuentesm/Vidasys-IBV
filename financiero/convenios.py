@@ -2,6 +2,8 @@
 import json
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from core.auditoria import registrar
+
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -138,6 +140,8 @@ def resolver(*,usuario,solicitud_id,decision,obligaciones=None,cuotas=None,motiv
             s.aplicados={'plan':plan,'solvente':solvente(estudiante)}
         s.estado=decision;s.directora=actor;s.fecha_resolucion=timezone.now();s.resolucion=resolucion
         s.save(update_fields=['estado','directora','fecha_resolucion','resolucion','aplicados','convenio'])
+        registrar(actor, 'Finanzas', 'Resolver', 'Convenio', s.pk,
+                  despues={'estado': decision}, motivo=motivo)
         return s
 
 
@@ -306,6 +310,8 @@ def registrar_abono(*,usuario,convenio_id,token,metodo,referencia,cuotas,obligac
         convenio.fecha_actualizacion=timezone.now()
         convenio.save(update_fields=['estado','fecha_actualizacion'])
         MovimientoCaja.objects.create(caja=caja,pago=pago,operador=actor,metodo=metodo,importe=total,referencia=referencia)
+        registrar(actor, 'Finanzas', 'Abonar', 'Convenio', convenio.pk,
+                  despues={'importe': str(total)})
         return pago,True
 
 
@@ -369,4 +375,7 @@ def declarar_incumplimiento(*,usuario,convenio_id,motivo,clave,revision='',confi
                        'convenio':json.loads(json.dumps(_version(convenio)['convenio'],default=str)),
                        'solvente':solvente(estudiante)})
         historial.full_clean();historial.save()
+        registrar(actor, 'Finanzas', 'Declarar incumplimiento', 'Convenio', convenio.pk,
+                  antes={'estado': 'ACTIVO'}, despues={'estado': 'INCUMPLIDO'}, motivo=motivo,
+                  correlacion=clave)
         return historial

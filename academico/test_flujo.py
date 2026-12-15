@@ -14,7 +14,7 @@ from .models import (Asistencia, Calificacion, CicloAcademico, Curso, Estudiante
 
 class FlujoAcademicoTests(TestCase):
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls, historico=False):
         cls.docente = Usuario.objects.create_user('doc-flujo','doc@example.test','clave',rol='MAESTRO')
         cls.secretaria = Usuario.objects.create_user('sec-flujo','sec@example.test','clave',rol='SECRETARIA')
         cls.directora = Usuario.objects.create_user('dir-flujo','dir@example.test','clave',rol='DIRECTORA')
@@ -24,12 +24,16 @@ class FlujoAcademicoTests(TestCase):
         cls.estudiante = Estudiante.objects.create(codigo_estudiante='FLUJO-E1',nombres='Estudiante ficticio',
             apellidos='Prueba',fecha_ingreso=date(2026,1,1),estado='ACTIVO')
         from financiero.test_sqlite import calendario_ficticio
-        calendario_ficticio(cls.ciclo, cls.directora)
+        calendario_ficticio(cls.ciclo, cls.directora, historico=historico)
         cls.cursos = []
         for i in range(6):
             materia = Materia.objects.create(codigo_materia=f'FLUJO-{i}',nombre=f'Materia {i}',numero_ciclo_formativo=1,estado='ACTIVA')
             cls.cursos.append(Curso.objects.create(materia=materia,maestro=cls.maestro,ciclo=cls.ciclo,
                 fecha_inicio=date(2026,1,1),fecha_fin=date(2026,12,31),modalidad='PRESENCIAL',estado='ACTIVO'))
+
+        if not historico:
+            from .planes import confirmar
+            confirmar(actor=cls.directora, ciclo_id=cls.ciclo.pk)
 
     def matricular(self):
         return matricular(estudiante=self.estudiante,ciclo=self.ciclo,numero_matricula='FLUJO-M1',fecha_matricula=date(2026,1,2))
@@ -72,8 +76,9 @@ class FlujoAcademicoTests(TestCase):
         self.assertFalse(Matricula.objects.exists())
         Curso.objects.filter(pk=self.cursos[-1].pk).update(estado='ACTIVO')
         Materia.objects.create(codigo_materia='EXTRA-FICTICIA',nombre='Extra',numero_ciclo_formativo=1,estado='ACTIVA')
-        with self.assertRaises(ValidationError): self.matricular()
-        self.assertFalse(Matricula.objects.exists())
+        matricula, inscripciones, _ = self.matricular()
+        self.assertEqual(len(inscripciones), 6)
+        self.assertEqual(matricula.inscripciones.count(), 6)
 
     def test_fallo_de_inscripcion_revierte_matricula_y_lote(self):
         guardar = InscripcionCurso.save
@@ -99,7 +104,7 @@ class FlujoAcademicoTests(TestCase):
         self.client.force_login(self.secretaria)
         datos={'estudiante':self.estudiante.pk,'ciclo':self.ciclo.pk,'numero_matricula':'FLUJO-M1','fecha_matricula':'2026-01-02'}
         respuesta=self.client.post(url,datos)
-        self.assertContains(respuesta,'Matrícula registrada con sus seis materias')
+        self.assertContains(respuesta,'Matrícula registrada con las materias que corresponden al estudiante')
         self.assertEqual(InscripcionCurso.objects.count(),6)
         self.client.post(url,datos)
         self.assertEqual(InscripcionCurso.objects.count(),6)

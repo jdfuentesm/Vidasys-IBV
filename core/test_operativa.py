@@ -42,7 +42,7 @@ class EstudiantesOperativosF83Tests(TestCase):
         r = self.client.get(reverse('estudiante_nuevo'))
         form = r.context['form']
         grupos = secciones_operativas(form, 'estudiante')
-        self.assertEqual({c.name for g in grupos for c in g['campos']}, set(form.fields))
+        self.assertEqual({c.name for g in grupos for c in g['campos']}, {campo.name for campo in form.visible_fields()})
         self.assertContains(r, '<legend>Contacto</legend>', html=True)
         self.assertContains(r, 'inputmode="tel"')
         self.assertContains(r, 'name="csrfmiddlewaretoken"')
@@ -56,12 +56,13 @@ class EstudiantesOperativosF83Tests(TestCase):
 
     def test_registro_edicion_y_retorno_al_expediente(self):
         r = self.client.post(reverse('estudiante_nuevo'), self.datos())
-        e = Estudiante.objects.get(codigo_estudiante='NUEVO-001')
+        e = Estudiante.objects.exclude(pk=self.estudiante.pk).get()
+        codigo = e.codigo_estudiante
         self.assertRedirects(r, reverse('estudiante_expediente', args=[e.pk]))
         r = self.client.post(reverse('estudiante_editar', args=[e.pk]), self.datos(codigo_estudiante='ALTERADO', nombres='Nombre corregido'))
         self.assertRedirects(r, reverse('estudiante_expediente', args=[e.pk]))
         e.refresh_from_db()
-        self.assertEqual(e.codigo_estudiante, 'NUEVO-001')
+        self.assertEqual(e.codigo_estudiante, codigo)
         self.assertEqual(e.nombres, 'Nombre corregido')
 
     def test_busqueda_codigo_nombre_y_paginacion_doble(self):
@@ -93,8 +94,8 @@ class EstudiantesOperativosF83Tests(TestCase):
             self.assertContains(r, 'Volver al expediente')
         self.assertEqual(Matricula.objects.count(), 1)
         self.assertEqual(InscripcionCurso.objects.count(), 6)
-        self.assertEqual(Obligacion.objects.count(), 6)
-        self.assertEqual(sum(Obligacion.objects.values_list('monto_original',flat=True)), Decimal('120'))
+        self.assertEqual(Obligacion.objects.count(), 7)
+        self.assertEqual(sum(Obligacion.objects.values_list('monto_original',flat=True)), Decimal('140'))
 
     def test_matricula_invalida_preserva_formulario_sin_cambios(self):
         Curso.objects.filter(pk=self.cursos[0].pk).update(estado='CANCELADO')

@@ -4,6 +4,8 @@ Una anulación administrativa no es una salida física de efectivo. No se regist
 ni se simulan devoluciones; los cierres guardan una fotografía de las entradas reales.
 """
 from decimal import Decimal, InvalidOperation
+from core.auditoria import registrar
+
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -47,7 +49,10 @@ def abrir(*, usuario, clave, fondo, observaciones=''):
             return previa
         if Caja.objects.filter(operador=actor, estado='ABIERTA').exists():
             raise ValidationError('Ya tiene una caja abierta. Consúltela antes de abrir otra.')
-        return Caja.objects.create(operador=actor, clave=clave, fondo_inicial=fondo, observaciones=observaciones)
+        caja = Caja.objects.create(operador=actor, clave=clave, fondo_inicial=fondo, observaciones=observaciones)
+        registrar(actor, 'Finanzas', 'Abrir', 'Caja', caja.pk, despues={'estado': caja.estado},
+                  correlacion=clave)
+        return caja
 
 
 def abierta_bloqueada(usuario, *, exigir=True):
@@ -153,4 +158,5 @@ def cerrar(*, usuario, caja_id, contado, observaciones='', revision):
         caja.cierre = foto
         caja.save(update_fields=['estado', 'fecha_cierre', 'efectivo_contado', 'efectivo_esperado',
                                  'diferencia', 'observaciones_cierre', 'cierre'])
+        registrar(actor, 'Finanzas', 'Cerrar', 'Caja', caja.pk, despues={'estado': caja.estado})
         return caja

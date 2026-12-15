@@ -3,6 +3,8 @@ import json
 import threading
 from decimal import Decimal
 
+from core.auditoria import registrar
+
 from django.core import signing
 from django.core.exceptions import ValidationError, PermissionDenied
 from django.db import connection, transaction
@@ -25,7 +27,7 @@ def generar_obligaciones(matricula):
     """Solo para una matrícula nueva; el llamador conserva el bloqueo y transacción."""
     if not connection.in_atomic_block:
         raise RuntimeError('La generación debe pertenecer a la transacción de matrícula.')
-    emision, vencimiento, meses, conceptos = validar(matricula.ciclo, leer(matricula.ciclo))
+    emision, vencimiento, meses, conceptos = validar(matricula.ciclo, leer(matricula.ciclo), para_emision=True)
     from .tarifas import resolver
     from .models import TarifaAplicada
     tarifas = resolver(conceptos, emision, bloquear=True)
@@ -143,4 +145,6 @@ def registrar_pago(*, usuario, estudiante, token, metodo, referencia, aplicacion
             detalle.full_clean()
             detalle.save()
         MovimientoCaja.objects.create(caja=caja, pago=pago, operador=usuario, metodo=metodo, importe=total, referencia=referencia)
+        registrar(usuario, 'Finanzas', 'Cobrar', 'Pago', pago.pk,
+                  despues={'importe': str(total), 'estado': pago.estado})
         return pago, True

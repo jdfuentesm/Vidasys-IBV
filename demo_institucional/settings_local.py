@@ -3,6 +3,7 @@
 from simulacion.settings import *
 
 DEBUG = False
+FINANCIERO_CALENDARIO_BACKEND = 'sqlite'
 SESSION_COOKIE_NAME = 'vidasys_demo_2027_session'
 CSRF_COOKIE_NAME = 'vidasys_demo_2027_csrf'
 MIDDLEWARE = [*MIDDLEWARE, 'demo_institucional.presentacion.IdentificarExportacionDemo']

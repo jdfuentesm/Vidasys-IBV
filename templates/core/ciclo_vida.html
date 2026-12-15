@@ -1,0 +1,25 @@
+{% extends 'core/aplicacion.html' %}
+{% block title %}Registros institucionales{% endblock %}
+{% block content %}
+<h1>{{ entidad|capfirst }}</h1>
+{% if registro %}
+<p><a href="{% url 'registros_institucionales' entidad %}">Volver a los registros</a></p>
+<h2>{{ accion|capfirst }} · {{ registro }}</h2>
+{% if accion == 'eliminar' %}<p>La eliminación es definitiva y requiere un registro sin dependencias.</p>{% else %}
+<p>La baja o reactivación conserva las obligaciones, resultados y operaciones anteriores.</p>{% endif %}
+<form method="post">{% csrf_token %}{{ form.as_p }}<button>Confirmar {{ accion }}</button></form>
+{% else %}
+<p><a href="{% url 'configuracion_institucional' %}">Volver a configuración</a></p>
+<ul>
+{% for item in pagina %}
+<li>{{ item }} · {% firstof item.estado item.estado_cuenta %}
+<a href="{% url 'operacion_institucional' entidad item.pk 'baja' %}">Dar de baja</a>
+<a href="{% url 'operacion_institucional' entidad item.pk 'reactivar' %}">Reactivar</a>
+{% if elimina %}<a href="{% url 'operacion_institucional' entidad item.pk 'eliminar' %}">Eliminar</a>{% endif %}
+</li>
+{% empty %}<li>Sin registros.</li>{% endfor %}
+</ul>
+{% if pagina.has_previous %}<a href="?page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+{% if pagina.has_next %}<a href="?page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+{% endif %}
+{% endblock %}

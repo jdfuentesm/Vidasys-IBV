@@ -7,6 +7,23 @@ from .models import Usuario
 
 class CuentaForm(forms.ModelForm):
     correo_acceso = forms.EmailField(max_length=150, label='Correo de acceso')
+    motivo_estado = forms.CharField(label='Motivo del cambio de estado', max_length=300, required=False)
+    confirmar_estado = forms.BooleanField(label='Confirmo el cambio de estado de la cuenta', required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.instance.pk:
+            self.fields.pop('motivo_estado')
+            self.fields.pop('confirmar_estado')
+
+    def clean(self):
+        datos = super().clean()
+        if self.instance.pk and 'estado_cuenta' in self.changed_data:
+            if not datos.get('motivo_estado'):
+                self.add_error('motivo_estado', 'Explique el cambio de estado.')
+            if not datos.get('confirmar_estado'):
+                self.add_error('confirmar_estado', 'Confirme el cambio de estado.')
+        return datos
 
     class Meta:
         model = Usuario

@@ -75,6 +75,18 @@ class DestinoTests(SimpleTestCase):
         self.assertEqual(len([cuenta for cuenta, rol in PERSONAL if rol == 'SECRETARIA']), 2)
 
 
+@override_settings(
+    ROOT_URLCONF='demo_institucional.urls',
+    TEMPLATES=[config | {'OPTIONS': config['OPTIONS'] | {'context_processors': [
+        *[procesador for procesador in config['OPTIONS']['context_processors']
+          if not procesador.startswith('demo_institucional.')],
+        'demo_institucional.presentacion.contexto_demo',
+    ]}} for config in settings.TEMPLATES],
+    MIDDLEWARE=[middleware for middleware in settings.MIDDLEWARE
+                if not middleware.startswith('demo_institucional.')]+[
+                    'demo_institucional.presentacion.IdentificarExportacionDemo',
+                ],
+)
 class InterfazDemoTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -95,7 +107,7 @@ class InterfazDemoTests(TestCase):
         ]):
             self.assertNotContains(self.client.get(reverse('login')), TITULO)
 
-    def test_directora_programa_un_ciclo_y_solo_materias_compatibles(self):
+    def test_directora_programa_un_ciclo_sin_clasificacion_fija(self):
         enlace = reverse('demo_programacion')
         self.client.force_login(self.actor_docente)
         self.assertEqual(self.client.get(enlace).status_code, 403)
@@ -117,11 +129,9 @@ class InterfazDemoTests(TestCase):
         datos = {'accion': 'curso', 'curso-ciclo': ciclo.pk, 'curso-maestro': self.maestro.pk,
                  'curso-fecha_inicio': '2028-01-01', 'curso-fecha_fin': '2028-06-30',
                  'curso-modalidad': 'PRESENCIAL', 'curso-horario': 'Jueves 09:00'}
-        incompatible = self.client.post(enlace, datos | {'curso-materia': otra.pk})
-        self.assertContains(incompatible, 'pertenece al ciclo formativo 4')
-        self.assertFalse(Curso.objects.exists())
-        self.assertEqual(self.client.post(enlace, datos | {'curso-materia': materia.pk}).status_code, 302)
+        self.assertEqual(self.client.post(enlace, datos | {'curso-materia': otra.pk}).status_code, 302)
         self.assertEqual(Curso.objects.get().estado, 'PROGRAMADO')
+        self.assertEqual(Curso.objects.get().materia_id, otra.pk)
         self.assertEqual(LogEntry.objects.filter(user=self.directora).count(), 3)
         self.client.post(enlace, {'accion': 'estado', 'ciclo': ciclo.pk, 'estado': 'INACTIVO'})
         ciclo.refresh_from_db()

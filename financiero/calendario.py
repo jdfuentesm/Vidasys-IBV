@@ -2,6 +2,8 @@
 import json
 import os
 import tempfile
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import date
 from pathlib import Path
 
@@ -10,46 +12,109 @@ from django.core.exceptions import ValidationError, ImproperlyConfigured
 from django.db import transaction, connection
 
 from academico.models import CicloAcademico
-from .models import ConceptoCobro, CalendarioFinanciero
+from .models import ConceptoCobro, CalendarioFinanciero, ReferenciaConcepto
+
+
+_legado_ensayo = ContextVar('calendario_legado_ensayo', default=False)
+
+
+@contextmanager
+def legado_sintetico():
+    perfiles = ('academico.test_settings', 'config.settings_ensayo', 'simulacion.settings',
+                'demo_institucional.settings_local',
+                'config.settings_demo_institucional_pg')
+    if settings.SETTINGS_MODULE not in perfiles:
+        raise ImproperlyConfigured('El calendario sintético histórico requiere un perfil de ensayo.')
+    token = _legado_ensayo.set(True)
+    try:
+        yield
+    finally:
+        _legado_ensayo.reset(token)
+
+
+def permite_legado_sintetico():
+    return _legado_ensayo.get()
+
+
+def meses_consecutivos(primero):
+    inicio = date.fromisoformat(f'{primero}-01')
+    meses = []
+    for desplazamiento in range(6):
+        anio, mes = divmod(inicio.year * 12 + inicio.month - 1 + desplazamiento, 12)
+        meses.append(date(anio, mes + 1, 1).strftime('%Y-%m'))
+    return meses
+
+
+def conceptos_institucionales():
+    claves = ('MATRICULA', 'MENSUALIDAD')
+    referencias = ReferenciaConcepto.objects.select_related('concepto').in_bulk(claves)
+    if len(referencias) != len(claves) or any(
+        ref.concepto.estado not in ('ACTIVO', 'ACTIVA') for ref in referencias.values()
+    ):
+        raise ValidationError('Vincule o reactive los conceptos institucionales de matrícula y mensualidad.')
+    return [referencias[clave].concepto for clave in claves]
 
 
 def ruta(ciclo):
     return Path(getattr(settings, 'FINANCIERO_CONFIG_DIR', settings.BASE_DIR / '.financiero-local')) / f'ciclo-{ciclo.pk}.json'
 
 
-def validar(ciclo, datos):
+def validar(ciclo, datos, *, para_emision=False):
+    version = datos.get('version', 1)
+    if version not in (1, 2):
+        raise ValidationError('Versión de calendario financiero desconocida.')
+    if para_emision and version == 1 and not permite_legado_sintetico():
+        raise ValidationError('Este calendario histórico tiene cinco mensualidades. '
+                              'Dirección o Administración debe configurar un calendario de seis mensualidades.')
     try:
         emision = date.fromisoformat(datos['emision'])
         matricula = date.fromisoformat(datos['matricula'])
-        meses = [date.fromisoformat(f'{mes}-10') for mes in datos['meses']]
+        dia = datos.get('dia_mensual', 10) if version == 2 else 10
+        if not isinstance(dia, int) or not 1 <= dia <= 28:
+            raise ValidationError('Seleccione un día de vencimiento del 1 al 28.')
+        meses = [date.fromisoformat(f'{mes}-{dia:02}') for mes in datos['meses']]
         conceptos = [ConceptoCobro.objects.get(pk=datos[k]) for k in ('concepto_matricula', 'concepto_mensualidad')]
     except (ValueError, TypeError, KeyError, ConceptoCobro.DoesNotExist) as error:
         raise ValidationError('Complete las fechas y conceptos del calendario financiero.') from error
-    if len(meses) != 5 or len(set(meses)) != 5 or meses != sorted(meses):
-        raise ValidationError('Indique cinco meses diferentes, en orden cronológico.')
-    if any(not ciclo.fecha_inicio <= fecha <= ciclo.fecha_fin for fecha in [emision, matricula, *meses]):
-        raise ValidationError('La emisión y todos los vencimientos deben quedar dentro de las fechas del ciclo.')
-    if any(fecha < emision for fecha in [matricula, *meses]):
-        raise ValidationError('Ningún vencimiento puede ser anterior a la emisión.')
+    cantidad = 6 if version == 2 else 5
+    if len(meses) != cantidad or len(set(meses)) != cantidad or meses != sorted(meses):
+        raise ValidationError(f'Indique {cantidad} meses diferentes, en orden cronológico.')
+    if version == 2:
+        try:
+            esperados = meses_consecutivos(datos['meses'][0])
+        except ValueError:
+            raise ValidationError('El intervalo de mensualidades excede las fechas válidas.') from None
+        if list(datos['meses']) != esperados:
+            raise ValidationError('Las seis mensualidades deben corresponder a meses consecutivos.')
+    if not ciclo.fecha_inicio <= emision <= ciclo.fecha_fin:
+        raise ValidationError('La emisión debe quedar dentro de las fechas del ciclo.')
+    if version == 1 and any(not ciclo.fecha_inicio <= fecha <= ciclo.fecha_fin for fecha in [matricula, *meses]):
+        raise ValidationError('Los vencimientos del calendario histórico deben quedar dentro de las fechas del ciclo.')
+    if matricula < emision:
+        raise ValidationError('El vencimiento de matrícula no puede ser anterior a la emisión.')
+    if any(fecha < emision for fecha in meses):
+        raise ValidationError('La primera mensualidad no puede vencer antes de la emisión.')
     nombres = [c.nombre.upper().replace('Í', 'I').strip() for c in conceptos]
-    if nombres != ['MATRICULA', 'MENSUALIDAD'] or any(c.estado not in ('ACTIVO', 'ACTIVA') for c in conceptos):
-        raise ValidationError('Seleccione conceptos activos de MATRÍCULA y MENSUALIDAD, respectivamente.')
+    if version == 1 and nombres != ['MATRICULA', 'MENSUALIDAD']:
+        raise ValidationError('El calendario histórico tiene conceptos incompatibles.')
+    if para_emision and any(c.estado not in ('ACTIVO', 'ACTIVA') for c in conceptos):
+        raise ValidationError('Reactive los conceptos registrados en el calendario antes de matricular.')
     return emision, matricula, meses, conceptos
 
 
-def usa_postgresql():
+def usa_base_de_datos():
     backend = getattr(settings, 'FINANCIERO_CALENDARIO_BACKEND', 'archivo')
-    if backend not in ('archivo', 'postgresql'):
-        raise ImproperlyConfigured('Backend de calendario financiero no reconocido.')
-    if backend == 'postgresql' and connection.vendor != 'postgresql':
-        raise ImproperlyConfigured('El calendario compartido requiere PostgreSQL.')
-    return backend == 'postgresql'
+    if backend == 'archivo':
+        return False
+    if (backend, connection.vendor) not in (('postgresql', 'postgresql'), ('sqlite', 'sqlite')):
+        raise ImproperlyConfigured('El almacenamiento del calendario no coincide con el motor de base de datos.')
+    return True
 
 
 def leer(ciclo):
     try:
         datos = (CalendarioFinanciero.objects.get(ciclo_id=ciclo.pk).datos
-                 if usa_postgresql() else json.loads(ruta(ciclo).read_text()))
+                 if usa_base_de_datos() else json.loads(ruta(ciclo).read_text()))
     except (FileNotFoundError, ValueError, CalendarioFinanciero.DoesNotExist) as error:
         raise ValidationError('Configure el calendario financiero de este ciclo antes de matricular.') from error
     if datos.get('periodo') != [str(ciclo.fecha_inicio), str(ciclo.fecha_fin)]:
@@ -58,18 +123,21 @@ def leer(ciclo):
     return datos
 
 
-def guardar(ciclo, datos):
+def guardar(ciclo, datos, *, prevision=None):
     # Mismo orden de bloqueo que matrícula: serializa configuración y altas.
     with transaction.atomic():
         ciclo = CicloAcademico.objects.select_for_update().get(pk=ciclo.pk)
         validar(ciclo, datos)
         from academico.models import Matricula
-        postgres = usa_postgresql()
-        existe = (CalendarioFinanciero.objects.filter(ciclo=ciclo).exists() if postgres else ruta(ciclo).exists())
-        if existe and Matricula.objects.filter(ciclo=ciclo).exists():
+        transaccional = usa_base_de_datos()
+        if Matricula.objects.filter(ciclo=ciclo).exists():
             raise ValidationError('El ciclo ya tiene matrículas. Su calendario no se puede reemplazar desde esta pantalla.')
+        if prevision is not None:
+            from .tarifas import detalle_calendario
+            if detalle_calendario(ciclo, datos, bloquear=True) != prevision:
+                raise ValidationError('Las tarifas cambiaron. Revise la vista previa de nuevo.')
         datos = dict(datos, periodo=[str(ciclo.fecha_inicio), str(ciclo.fecha_fin)])
-        if postgres:
+        if transaccional:
             CalendarioFinanciero.objects.update_or_create(ciclo=ciclo, defaults={'datos': datos})
             return
         destino = ruta(ciclo)

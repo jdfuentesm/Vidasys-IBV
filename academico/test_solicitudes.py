@@ -78,10 +78,14 @@ class SolicitudesTests(TestCase):
         with self.assertRaises(ValidationError): self.solicitar(usuario=self.directora)
         with self.assertRaises(ValidationError): self.solicitar(motivo='  ')
         from .models import Maestro
-        otro = Maestro.objects.create(usuario=self.directora, nombres="Otra", apellidos="Persona", pais="SV", estado="ACTIVO")
+        ajeno = Usuario.objects.create_user('solicitud-ajena', 'ajeno@example.test', 'clave', rol='MAESTRO')
+        otro = Maestro.objects.create(usuario=ajeno, nombres="Otra", apellidos="Persona", pais="SV", estado="ACTIVO")
+        with self.assertRaises(ValidationError):
+            self.solicitar(usuario=ajeno)
         self.curso.maestro = otro
-        self.curso.save()
-        with self.assertRaises(ValidationError): self.solicitar()
+        with self.assertRaises(ValidationError):
+            self.curso.save()
+
 
     def test_estados_no_permitidos_y_suspendida(self):
         for estado in ('IMPARTIDA', 'CANCELADA'):

@@ -6,6 +6,8 @@ import json
 import uuid
 from datetime import date
 from decimal import Decimal
+from core.auditoria import registrar
+
 from django.core import signing
 from django.core.exceptions import ValidationError,PermissionDenied
 from django.db import transaction
@@ -156,6 +158,8 @@ def resolver(*,usuario,solicitud_id,decision,motivo='',revision='',confirmar=Fal
         s.save(update_fields=['estado','directora','fecha_resolucion','motivo','padrinazgo'])
         if decision=='APROBADA':
             for f in s.propuesta['lineas']:CoberturaPadrinazgo.objects.create(solicitud=s,obligacion_id=f['id'],monto=f['monto'])
+        registrar(actor, 'Finanzas', 'Resolver', 'Padrinazgo', s.pk,
+                  despues={'estado': decision}, motivo=motivo)
         return s
 
 
@@ -218,6 +222,8 @@ def recibir(*,usuario,clave,donante_id,modalidad,monto,fecha,metodo,referencia='
             LineaDonacion.objects.create(recepcion=r,donacion=donacion,cobertura=cs.get(f['id']))
             if f['id']:por_id[f['id']].actualizar_estado()
         MovimientoCaja.objects.create(caja=c,ingreso=ingreso,operador=actor,metodo=metodo,importe=monto,referencia=referencia)
+        registrar(actor, 'Finanzas', 'Recibir', 'Donación', r.pk,
+                  despues={'importe': str(monto)}, correlacion=clave)
         return r
 
 

@@ -23,7 +23,8 @@ class UsuariosInstitucionalesTests(TestCase):
     def login(self):self.client.force_login(self.admin)
 
     def datos(self,**cambios):
-        return {'numero_usuario':self.cuenta.numero_usuario,'correo_acceso':self.cuenta.correo_acceso,'rol':'ESTUDIANTE','estado_cuenta':'ACTIVA'}|cambios
+        return {'numero_usuario':self.cuenta.numero_usuario,'correo_acceso':self.cuenta.correo_acceso,'rol':'ESTUDIANTE','estado_cuenta':'ACTIVA',
+                'motivo_estado':'Cambio ficticio', 'confirmar_estado':'on'}|cambios
 
     def rutas(self):
         return [reverse('usuarios'),reverse('usuarios_nuevo'),reverse('usuarios_editar',args=[self.cuenta.pk]),

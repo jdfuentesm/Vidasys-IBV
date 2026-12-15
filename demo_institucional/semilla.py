@@ -5,7 +5,7 @@ from datetime import date, time, timedelta
 from academico import flujo
 from academico.models import CicloAcademico, Curso, Maestro, Materia
 from financiero import calendario
-from financiero.models import ConceptoCobro
+from financiero.models import ConceptoCobro, ReferenciaConcepto
 
 from .catalogo import DOCENTES, MATERIAS, PERSONAL
 from .nomina import cargar_nomina
@@ -33,6 +33,10 @@ def preparar_personal(escenario):
 def preparar_conceptos():
     matricula = ConceptoCobro.objects.create(nombre='MATRICULA', estado='ACTIVO', permite_abonos=False)
     mensualidad = ConceptoCobro.objects.create(nombre='MENSUALIDAD', estado='ACTIVO', permite_abonos=True)
+    ReferenciaConcepto.objects.bulk_create([
+        ReferenciaConcepto(clave='MATRICULA', concepto=matricula),
+        ReferenciaConcepto(clave='MENSUALIDAD', concepto=mensualidad),
+    ])
     return matricula, mensualidad
 
 
@@ -46,6 +50,7 @@ def preparar_cursos(escenario):
     matricula, mensualidad = preparar_conceptos()
     from simulacion.tarifas import historicas
     historicas([matricula, mensualidad], escenario.usuarios["DIRECTORA"], date(2026, 7, 1))
+    historicas([matricula, mensualidad], escenario.usuarios["DIRECTORA"], escenario.inicio, "10.00")
     materias = preparar_materias()
     escenario.ciclos, escenario.cursos = [], []
     for nivel, numero in enumerate((2, 4), 1):
@@ -56,7 +61,8 @@ def preparar_cursos(escenario):
         escenario.ciclos.append(ciclo)
         calendario.guardar(ciclo, {
             'emision': str(escenario.inicio), 'matricula': str(escenario.inicio + timedelta(days=9)),
-            'meses': [mes(escenario.inicio, n).strftime('%Y-%m') for n in range(1, 6)],
+            'version': 2, 'dia_mensual': 10,
+            'meses': [mes(escenario.inicio, n).strftime('%Y-%m') for n in range(6)],
             'concepto_matricula': matricula.pk, 'concepto_mensualidad': mensualidad.pk,
         })
         codigos = [(codigo, docente) for codigo, _, docente, grupo in MATERIAS if grupo == numero]

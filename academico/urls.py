@@ -1,8 +1,11 @@
 from django.urls import path
 
-from . import views, flujo_views, estudiante_views, solicitudes_views, planes_views
+from . import views, flujo_views, estudiante_views, solicitudes_views, planes_views, catalogo_views
 
 urlpatterns = [
+    path('configuracion/materias/', catalogo_views.materias, name='catalogo_materias'),
+    path('estudiantes/<int:estudiante_id>/fotografia/', estudiante_views.estudiante_fotografia,
+         name='estudiante_fotografia'),
     path('direccion/programacion/', planes_views.programacion, name='planes_academicos'),
     path('direccion/programacion/<int:ciclo_id>/', planes_views.programacion, name='plan_periodo'),
     path('inscripciones/<int:inscripcion_id>/solicitar-correccion/', solicitudes_views.nueva_correccion, name='solicitar_correccion'),

@@ -45,7 +45,7 @@ class ProteccionCursoCerradoAdmin(admin.ModelAdmin):
 @admin.register(Estudiante)
 class EstudianteAdmin(admin.ModelAdmin):
     # Los vínculos se confirman desde Usuarios y accesos; no se reasignan aquí.
-    readonly_fields = ('usuario',)
+    readonly_fields = ('usuario', 'codigo_estudiante')
 
     list_display = (
         "codigo_estudiante",
@@ -214,7 +214,7 @@ class MatriculaAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         if not change and obj.estado == "ACTIVA":
             from .flujo import matricular
-            matricula, _, _ = matricular(estudiante=obj.estudiante, ciclo=obj.ciclo,
+            matricula, _, _ = matricular(actor=request.user, estudiante=obj.estudiante, ciclo=obj.ciclo,
                 numero_matricula=obj.numero_matricula, fecha_matricula=obj.fecha_matricula,
                 observaciones=obj.observaciones)
             obj.pk = matricula.pk

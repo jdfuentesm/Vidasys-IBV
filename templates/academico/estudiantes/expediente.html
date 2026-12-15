@@ -2,7 +2,15 @@
 {% block title %}Expediente de {{ estudiante.nombres }} {{ estudiante.apellidos }}{% endblock %}
 {% block content %}
 <nav aria-label="Ruta de navegación"><a href="{% url 'estudiantes' %}">← Estudiantes</a></nav>
-<div class="est-cabecera"><div><p class="seccion">EXPEDIENTE ESTUDIANTIL · {{ estudiante.codigo_estudiante }}</p><h1>{{ estudiante.nombres }} {{ estudiante.apellidos }}</h1><span class="estado">{{ estudiante.estado }}</span></div><div class="est-acciones"><a class="est-boton" href="{% url 'estudiante_matricular' estudiante.pk %}">Matricular en un ciclo</a><a href="{% url 'estudiante_editar' estudiante.pk %}">Editar información</a></div></div>
+<div class="est-cabecera">
+{% if estudiante.foto %}
+<img class="est-fotografia" src="{% url 'estudiante_fotografia' estudiante.pk %}" alt="Fotografía del estudiante">
+{% else %}
+<span class="est-fotografia est-fotografia-neutra" aria-label="Estudiante sin fotografía">{{ estudiante.nombres|first }}{{ estudiante.apellidos|first }}</span>
+{% endif %}
+<div><p class="seccion">EXPEDIENTE ESTUDIANTIL · {{ estudiante.codigo_estudiante }}</p><h1>{{ estudiante.nombres }} {{ estudiante.apellidos }}</h1><span class="estado">{{ estudiante.estado }}</span></div><div class="est-acciones"><a class="est-boton" href="{% url 'estudiante_matricular' estudiante.pk %}">Matricular en un ciclo</a><a href="{% url 'estudiante_editar' estudiante.pk %}">Editar información</a>{% if estudiante.estado == 'ACTIVO' %}
+<a href="{% url 'operacion_institucional' 'estudiantes' estudiante.pk 'baja' %}">Dar de baja</a>{% else %}
+<a href="{% url 'operacion_institucional' 'estudiantes' estudiante.pk 'reactivar' %}">Reactivar</a>{% endif %}<a href="{% url 'estudiante_nuevo' %}">Registrar otro estudiante</a></div></div>
 {% if request.user.rol == 'SECRETARIA' or request.user.rol == 'ADMINISTRADOR' or request.user.rol == 'DIRECTORA' %}<p><a class="est-boton" href="{% url 'finanzas_cuenta' estudiante.pk %}">Consultar estado de cuenta</a></p>{% endif %}
 {% if estado_financiero.error_cuenta %}<p role="status" class="mensaje warning">{{ estado_financiero.error_cuenta }}</p>{% else %}<section class="f83-resumen" aria-label="Situación financiera"><h2>Situación financiera actual</h2><dl><div><dt>Solvencia</dt><dd>{% if estado_financiero.solvente %}SOLVENTE{% else %}INSOLVENTE{% endif %}</dd></div></dl><a href="{% url 'finanzas_cuenta' estudiante.pk %}">Ver obligaciones, cobertura y recibos →</a></section>{% endif %}
 <details class="ui-ayuda"><summary>Información personal y de contacto</summary><section class="panel-curso"><h2>Información personal</h2><dl class="est-datos">

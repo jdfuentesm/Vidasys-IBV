@@ -19,6 +19,7 @@ GRANT EXECUTE ON FUNCTION recalcular_estado_obligacion(bigint) TO :"rol_web";
 -- Los triggers existentes invocan funciones con el contrato probado; no se concede DDL.
 REVOKE INSERT, UPDATE, DELETE ON django_migrations FROM :"rol_web";
 REVOKE UPDATE, DELETE ON django_admin_log FROM :"rol_web";
+REVOKE UPDATE, DELETE, TRUNCATE ON core_eventoauditoria FROM :"rol_web";
 COMMIT;
 -- No ALTER DEFAULT PRIVILEGES global: volver a revisar concesiones sobre tablas nuevas
 -- tras cada actualización autorizada, manteniendo DDL y ejecución separados.

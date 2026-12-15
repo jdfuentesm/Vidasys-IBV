@@ -34,8 +34,36 @@ class Estudiante(models.Model):
         verbose_name = "Estudiante"
         verbose_name_plural = "Estudiantes"
 
+    def save(self, *args, **kwargs):
+        if self._state.adding and not self.codigo_estudiante:
+            from .identificacion import asignar_codigo
+            with transaction.atomic():
+                asignar_codigo(self)
+                try:
+                    return super().save(*args, **kwargs)
+                except Exception:
+                    self.codigo_estudiante = ''
+                    raise
+        return super().save(*args, **kwargs)
+
     def __str__(self):
         return f"{self.codigo_estudiante} - {self.nombres} {self.apellidos}"
+
+
+class CorrelativoEstudiante(models.Model):
+    anio = models.PositiveSmallIntegerField(primary_key=True)
+    ultimo = models.PositiveBigIntegerField(default=0)
+
+
+class SolicitudAltaEstudiante(models.Model):
+    clave = models.UUIDField(primary_key=True)
+    actor_id = models.PositiveBigIntegerField()
+    estudiante = models.ForeignKey(Estudiante, null=True, on_delete=models.SET_NULL)
+
+
+class FotoEstudiante(models.Model):
+    estudiante = models.OneToOneField(Estudiante, on_delete=models.PROTECT, related_name='foto')
+    contenido = models.BinaryField(editable=False)
 
 
 class Maestro(models.Model):
@@ -81,7 +109,8 @@ class Materia(models.Model):
 
     numero_ciclo_formativo = models.SmallIntegerField(
         choices=CICLOS_FORMATIVOS,
-        verbose_name="Ciclo formativo",
+        verbose_name="Ciclo formativo histórico",
+        null=True, blank=True, editable=False,
     )
 
     estado = models.CharField(max_length=20)
@@ -93,11 +122,7 @@ class Materia(models.Model):
         verbose_name_plural = "Materias"
 
     def __str__(self):
-        nombre_ciclo = dict(self.CICLOS_FORMATIVOS).get(
-            self.numero_ciclo_formativo,
-            f"Ciclo {self.numero_ciclo_formativo}",
-        )
-        return f"{self.codigo_materia} - {self.nombre} ({nombre_ciclo})"
+        return f"{self.codigo_materia} - {self.nombre}"
 
 
 class CicloAcademico(models.Model):
@@ -174,11 +199,7 @@ class Curso(models.Model):
         super().clean()
         errores = {}
 
-        materia = None
         ciclo = None
-
-        if self.__dict__.get("materia_id") is not None:
-            materia = self.materia
 
         if self.__dict__.get("ciclo_id") is not None:
             ciclo = self.ciclo
@@ -190,12 +211,6 @@ class Curso(models.Model):
         )
         if plan and not asignada:
             errores['materia'] = 'El curso debe coincidir con una asignación de la programación.'
-        elif materia and ciclo and not plan and materia.numero_ciclo_formativo != ciclo.numero_ciclo:
-            errores["materia"] = (
-                f"La materia pertenece al ciclo formativo "
-                f"{materia.numero_ciclo_formativo}, pero el ciclo académico "
-                f"seleccionado es el número {ciclo.numero_ciclo}."
-            )
 
         # La fecha final no puede ser anterior a la inicial.
         if (

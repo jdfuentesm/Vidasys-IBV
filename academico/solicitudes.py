@@ -1,4 +1,6 @@
 """Cancelaciones autorizadas: bloqueos ordenados y decisión atómica, sin reapertura."""
+from core.auditoria import registrar
+
 from django.core.exceptions import ValidationError
 from decimal import Decimal
 
@@ -120,6 +122,8 @@ def decidir(*, solicitud_id, usuario, decision, motivo=""):
         solicitud.fecha_decision = timezone.now()
         solicitud.motivo_decision = motivo
         solicitud.save(update_fields=["estado", "directora", "fecha_decision", "motivo_decision", "aplicados"])
+        registrar(actor, 'Académico', 'Resolver', 'Corrección' if correccion else 'Solicitud académica',
+                  solicitud.pk, despues={'estado': decision}, motivo=motivo)
         return solicitud
 
 

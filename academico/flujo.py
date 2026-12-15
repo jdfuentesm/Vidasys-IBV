@@ -10,6 +10,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from core.models import Usuario
+from core.auditoria import registrar
 from .bloqueos import bloquear_usuarios
 from .models import Asistencia, Calificacion, Maestro, CicloAcademico, Curso, Estudiante, InscripcionCurso, Materia, Matricula, PlanAcademico, SesionClase
 
@@ -21,7 +22,7 @@ def cursos_del_ciclo(ciclo, bloquear=False):
             raise ValidationError('Dirección debe confirmar la programación antes de matricular.')
         materias = {fila['materia'] for fila in plan.asignaciones}
     else:
-        materias = set(Materia.objects.filter(numero_ciclo_formativo=ciclo.numero_ciclo).values_list('pk', flat=True))
+        materias = set(Curso.objects.filter(ciclo=ciclo).values_list('materia_id', flat=True))
     qs = Curso.objects.filter(ciclo=ciclo).order_by('pk')
     if bloquear:
         qs = qs.select_for_update()
@@ -38,13 +39,19 @@ def cursos_del_ciclo(ciclo, bloquear=False):
     return cursos
 
 
-def matricular(*, estudiante, ciclo, numero_matricula, fecha_matricula, observaciones=''):
+def matricular(*, estudiante, ciclo, numero_matricula, fecha_matricula, observaciones='', actor=None):
     with transaction.atomic():
         ciclo = CicloAcademico.objects.select_for_update().get(pk=ciclo.pk)
-        Estudiante.objects.select_for_update().get(pk=estudiante.pk)
+        estudiante = Estudiante.objects.select_for_update().get(pk=estudiante.pk)
+        if estudiante.estado != 'ACTIVO':
+            raise ValidationError('El expediente está inactivo. Revise su estado antes de matricular.')
         cursos = cursos_del_ciclo(ciclo, bloquear=True)
         existente = Matricula.objects.select_for_update().filter(estudiante=estudiante, ciclo=ciclo).first()
         plan_confirmado = PlanAcademico.objects.filter(ciclo=ciclo, confirmado__isnull=False).exists()
+        if existente is None and not plan_confirmado:
+            from financiero.calendario import permite_legado_sintetico
+            if not permite_legado_sintetico():
+                raise ValidationError('Dirección debe confirmar la programación antes de matricular.')
         aprobadas = set()
         if plan_confirmado:
             aprobadas = set(InscripcionCurso.objects.filter(
@@ -78,6 +85,9 @@ def matricular(*, estudiante, ciclo, numero_matricula, fecha_matricula, observac
         if existente is None:
             from financiero.servicios import generar_obligaciones
             generar_obligaciones(matricula)
+            if actor is not None:
+                registrar(actor, 'Académico', 'Matricular', 'Matrícula', matricula.pk,
+                          despues={'obligaciones': matricula.obligaciones.count()})
         return matricula, [por_curso[c.pk] for c in cursos if c.pk in por_curso], existente is None
 
 

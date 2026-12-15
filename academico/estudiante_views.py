@@ -1,18 +1,23 @@
 """Recorrido institucional de estudiantes, con autorización antes de consultar datos."""
 from functools import wraps
+from uuid import uuid4
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import DatabaseError, IntegrityError, transaction
 from django.db.models import Prefetch, Q
-from django.http import HttpResponseForbidden
+from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
+from core.auditoria import registrar
+
 from .estudiante_forms import EstudianteForm
 from .flujo_views import permitido
-from .models import CicloAcademico, Estudiante, InscripcionCurso, Matricula
+from .identificacion import reservar_alta
+from .models import CicloAcademico, Estudiante, FotoEstudiante, InscripcionCurso, Matricula
 
 
 def gestion_estudiantes(view):
@@ -56,7 +61,7 @@ def estudiantes(request):
 @require_http_methods(['GET', 'POST'])
 def estudiante_formulario(request, estudiante_id=None):
     estudiante = get_object_or_404(Estudiante, pk=estudiante_id) if estudiante_id else None
-    form = EstudianteForm(request.POST if request.method == 'POST' else None, instance=estudiante)
+    form = EstudianteForm(request.POST if request.method == 'POST' else None, request.FILES if request.method == 'POST' else None, instance=estudiante)
     if request.method == 'POST' and form.is_valid():
         try:
             with transaction.atomic():
@@ -64,11 +69,40 @@ def estudiante_formulario(request, estudiante_id=None):
                 if estudiante:
                     registro.save(update_fields=[f for f in form.Meta.fields if f not in ('codigo_estudiante', 'fecha_ingreso')])
                 else:
+                    clave = form.cleaned_data['solicitud'] or uuid4()
+                    solicitud, nueva = reservar_alta(clave, request.user.pk)
+                    if not nueva:
+                        if solicitud.actor_id != request.user.pk or not solicitud.estudiante_id:
+                            raise ValidationError('La solicitud ya se utilizó. Abra un formulario de registro nuevo.')
+                        return redirect('estudiante_expediente', estudiante_id=solicitud.estudiante_id)
+                    coincidencias = Q()
+                    if registro.fecha_nacimiento:
+                        coincidencias |= Q(fecha_nacimiento=registro.fecha_nacimiento)
+                    if registro.correo:
+                        coincidencias |= Q(correo__iexact=registro.correo)
+                    if coincidencias and Estudiante.objects.filter(
+                        coincidencias, nombres__iexact=registro.nombres, apellidos__iexact=registro.apellidos,
+                    ).exists():
+                        raise ValidationError('Ya existe un expediente con ese nombre y datos coincidentes. Revíselo antes de registrar otro.')
                     registro.save()
-            messages.success(request, 'Información del estudiante actualizada.' if estudiante else 'Estudiante registrado. Ya puede matricularlo desde su expediente.')
+                    solicitud.estudiante = registro
+                    solicitud.save(update_fields=['estudiante'])
+                if form.cleaned_data.get('retirar_fotografia'):
+                    FotoEstudiante.objects.filter(estudiante=registro).delete()
+                elif foto := form.cleaned_data.get('fotografia'):
+                    FotoEstudiante.objects.update_or_create(estudiante=registro, defaults={'contenido': foto})
+                registrar(request.user, 'Académico', 'Actualizar' if estudiante else 'Registrar',
+                          'Estudiante', registro.pk, despues={
+                              'codigo_estudiante': registro.codigo_estudiante,
+                              'fotografia': 'retirada' if form.cleaned_data.get('retirar_fotografia')
+                              else 'guardada' if form.cleaned_data.get('fotografia') else 'sin cambio',
+                          }, correlacion=None if estudiante else clave)
+            messages.success(request, 'Información del estudiante actualizada.' if estudiante else f'Estudiante registrado con código {registro.codigo_estudiante}.')
             return redirect('estudiante_expediente', estudiante_id=registro.pk)
+        except ValidationError as error:
+            form.add_error(None, ' '.join(error.messages))
         except IntegrityError:
-            form.add_error(None, 'No se pudo guardar: hay un registro duplicado o datos incompatibles. Revise el código y vuelva a intentar.')
+            form.add_error(None, 'No se pudo guardar: hay un registro duplicado o datos incompatibles. Revise los datos y vuelva a intentar.')
         except DatabaseError:
             form.add_error(None, 'No se pudo guardar la información. Intente nuevamente; si continúa, contacte a Administración.')
     return render(request, 'academico/estudiantes/formulario.html', {'form': form, 'estudiante': estudiante})
@@ -88,3 +122,13 @@ def estudiante_expediente(request, estudiante_id):
         estado_financiero = {'error_cuenta': 'No se pudo consultar la situación financiera. Intente desde el estado de cuenta.'}
     return render(request, 'academico/estudiantes/expediente.html', {'estudiante': estudiante, 'matriculas': matriculas,
         'estado_financiero': estado_financiero})
+
+
+@gestion_estudiantes
+@require_http_methods(['GET'])
+def estudiante_fotografia(request, estudiante_id):
+    foto = get_object_or_404(FotoEstudiante, estudiante_id=estudiante_id)
+    respuesta = HttpResponse(bytes(foto.contenido), content_type='image/jpeg')
+    respuesta['Cache-Control'] = 'private, no-store'
+    respuesta['X-Content-Type-Options'] = 'nosniff'
+    return respuesta

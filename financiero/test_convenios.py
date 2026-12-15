@@ -4,6 +4,8 @@ import uuid
 from datetime import date,timedelta
 from decimal import Decimal
 from unittest.mock import patch
+from financiero.calendario import legado_sintetico
+
 from django.contrib import admin
 from django.core.exceptions import PermissionDenied,ValidationError
 from django.db import DatabaseError,IntegrityError,transaction,connection
@@ -24,7 +26,7 @@ class ConveniosTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         from academico.test_flujo import FlujoAcademicoTests
-        FlujoAcademicoTests.setUpTestData.__func__(cls)
+        FlujoAcademicoTests.setUpTestData.__func__(cls, historico=True)
         cls.admin=Usuario.objects.create_user('conv-admin','conv-admin@example.test','ficticia',rol='ADMINISTRADOR',is_staff=True,is_superuser=True)
 
         # Nuevo requisito operativo: los cobros de regresión parten de una caja propia abierta.
@@ -33,6 +35,7 @@ class ConveniosTests(TestCase):
         for operador in (cls.secretaria, cls.admin):
             abrir(usuario=operador, clave=uuid.uuid4(), fondo='0.00')
 
+    @legado_sintetico()
     def setUp(self):
         self.matricula=matricular(estudiante=self.estudiante,ciclo=self.ciclo,numero_matricula='CONV-1',fecha_matricula=date(2026,1,2))[0]
         self.originales=list(self.matricula.obligaciones.order_by('pk'))

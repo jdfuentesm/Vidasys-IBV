@@ -150,3 +150,21 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
     
     def get_short_name(self):
         return self.numero_usuario
+
+class EventoAuditoria(models.Model):
+    fecha = models.DateTimeField(auto_now_add=True, db_index=True)
+    actor_id_historico = models.PositiveBigIntegerField(db_index=True)
+    cuenta = models.CharField(max_length=30)
+    rol = models.CharField(max_length=30)
+    modulo = models.CharField(max_length=30)
+    accion = models.CharField(max_length=40)
+    entidad = models.CharField(max_length=40)
+    registro = models.CharField(max_length=64)
+    antes = models.JSONField(default=dict)
+    despues = models.JSONField(default=dict)
+    motivo = models.CharField(max_length=300, blank=True)
+    resultado = models.CharField(max_length=15, default='EXITOSO')
+    correlacion = models.UUIDField(null=True)
+
+    class Meta:
+        ordering = ('-fecha', '-pk')

@@ -36,9 +36,11 @@ def matricula_secretaria(request, estudiante_id=None):
     confirmacion = None
     if request.method == 'POST' and form.is_valid():
         try:
-            matricula, inscripciones, creada = matricular(**form.cleaned_data)
+            matricula, inscripciones, creada = matricular(actor=request.user, **form.cleaned_data)
             confirmacion = {'matricula':matricula, 'inscripciones':inscripciones}
-            messages.success(request, 'Matrícula registrada con sus seis materias.' if creada else 'Matrícula existente verificada. Se conservaron sus registros y cierres.')
+            if creada and len(inscripciones) < 6:
+                messages.info(request, 'Las materias ya aprobadas se conservaron en el historial y no se inscribieron nuevamente.')
+            messages.success(request, 'Matrícula registrada con las materias que corresponden al estudiante.' if creada else 'Matrícula existente verificada. Se conservaron sus registros y cierres.')
         except (ValidationError, DatabaseError) as error:
             mostrar_error(form,error)
     from .presentacion_operativa import ciclos_para_matricula

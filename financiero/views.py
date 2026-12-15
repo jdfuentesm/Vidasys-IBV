@@ -1,7 +1,8 @@
 import json
+from core.auditoria import registrar
 from django.core import signing
 from django.utils import timezone
-from .tarifas import TarifaForm, programar, resumen
+from .tarifas import TarifaForm, detalle_calendario, programar, resumen
 from .models import Tarifa
 from functools import wraps
 
@@ -19,7 +20,7 @@ from academico.models import Estudiante, CicloAcademico
 from .calendario import guardar, leer
 from .consultas import cuenta
 from .forms import CalendarioForm, ConceptoForm, PagoForm
-from .models import Pago, ConceptoCobro, SolicitudBeca
+from .models import Pago, ConceptoCobro, ReferenciaConcepto, SolicitudBeca
 from .servicios import puede_cobrar, reservar_recibo, registrar_pago
 
 
@@ -125,21 +126,32 @@ def calendario(request):
     configura = request.user.rol in ('DIRECTORA', 'ADMINISTRADOR')
     if request.method == 'POST' and not configura:
         return HttpResponseForbidden()
-    form = CalendarioForm(request.POST if request.method == 'POST' else None,
-                          initial={'ciclo': request.GET.get('ciclo')})
+    seleccion = request.POST.get('ciclo') if request.method == 'POST' else request.GET.get('ciclo')
+    inicial = {'ciclo': seleccion}
+    ciclo_elegido = None
+    if seleccion and seleccion.isascii() and seleccion.isdecimal() and len(seleccion) <= 18:
+        ciclo_elegido = CicloAcademico.objects.filter(pk=seleccion).first()
+    if ciclo_elegido:
+        inicial['primer_mes'] = ciclo_elegido.fecha_inicio.strftime('%Y-%m')
+        try:
+            inicial['dia_mensual'] = leer(ciclo_elegido).get('dia_mensual', 10)
+        except ValidationError:
+            pass
+    form = CalendarioForm(request.POST if request.method == 'POST' else None, initial=inicial)
+    form.fields['dia_mensual'].disabled = request.user.rol != 'DIRECTORA'
     if form.is_valid():
         ciclo = form.cleaned_data['ciclo']
         datos = form.configuracion()
         try:
-            try:
-                detalle = resumen(ciclo, datos)
-            except ValidationError as error:
-                detalle = ' '.join(error.messages)
-            detalle = (f"{ciclo} · Emisión {datos['emision']} · Vence matrícula {datos['matricula']} · "
-                       f"Meses {', '.join(datos['meses'])} · {detalle}")
+            form.vista_previa = detalle_calendario(ciclo, datos)
+            form.total = sum(fila['importe'] for fila in form.vista_previa)
+            detalle = f"{ciclo} · {resumen(ciclo, datos)}"
             if revisar(request, form, detalle):
                 datos.update(responsable=request.user.pk, registro=timezone.now().isoformat())
-                guardar(ciclo, datos)
+                with transaction.atomic():
+                    guardar(ciclo, datos, prevision=form.vista_previa)
+                    registrar(request.user, 'Finanzas', 'Configurar', 'Calendario', ciclo.pk,
+                              despues={'fecha_emision': datos['emision']})
                 messages.success(request, 'Calendario financiero guardado.')
                 return redirect('finanzas_calendario')
         except (ValidationError, OSError, DatabaseError) as error:
@@ -158,11 +170,25 @@ def concepto(request):
         try:
             with transaction.atomic():
                 nombre = form.cleaned_data['nombre']
-                # No sustituye catálogos ni cambia la política de un concepto previo.
-                if ConceptoCobro.objects.filter(nombre__iexact=nombre).exists() or (nombre == 'MATRICULA' and ConceptoCobro.objects.filter(nombre__iexact='MATRÍCULA').exists()):
-                    raise ValidationError('El concepto ya existe. Se conservó su configuración de abonos.')
-                ConceptoCobro.objects.create(nombre=nombre, permite_abonos=form.cleaned_data['abonos'] == 'SI', estado='ACTIVO')
-            messages.success(request, 'Concepto creado con la política de abonos seleccionada.')
+                nombres = ('MATRICULA', 'MATRÍCULA') if nombre == 'MATRICULA' else ('MENSUALIDAD',)
+                consulta = Q()
+                for variante in nombres:
+                    consulta |= Q(nombre__iexact=variante)
+                existentes = list(ConceptoCobro.objects.select_for_update().filter(consulta))
+                if len(existentes) > 1:
+                    raise ValidationError('Hay conceptos duplicados. Administración debe revisar el catálogo.')
+                if existentes:
+                    concepto = existentes[0]
+                    if concepto.estado not in ('ACTIVO', 'ACTIVA'):
+                        raise ValidationError('El concepto está inactivo. Administración puede reactivarlo.')
+                else:
+                    concepto = ConceptoCobro.objects.create(
+                        nombre=nombre, permite_abonos=form.cleaned_data['abonos'] == 'SI', estado='ACTIVO',
+                    )
+                vigente, _ = ReferenciaConcepto.objects.get_or_create(clave=nombre, defaults={'concepto': concepto})
+                if vigente.concepto_id != concepto.pk:
+                    raise ValidationError('Ya hay un concepto institucional vinculado.')
+            messages.success(request, 'Concepto de cobro disponible para el calendario.')
             return redirect('finanzas_calendario')
         except (ValidationError, DatabaseError) as error:
             error_formulario(form, error)

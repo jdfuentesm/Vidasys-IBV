@@ -48,13 +48,13 @@ class FinancieroTests(TestCase):
             token=token or reservar_recibo(self.secretaria, self.estudiante), metodo='EFECTIVO', referencia='',
             aplicaciones=[(obligacion.pk, Decimal(monto))]) | cambios))
 
-    def test_seis_obligaciones_total_120_reintento_preserva_historia(self):
+    def test_siete_obligaciones_reintento_preserva_historia(self):
         docente = list(Maestro.objects.values())
         m = self.matricula()
-        self.assertEqual(m.obligaciones.count(), 6)
-        self.assertEqual(sum(o.monto_final for o in m.obligaciones.all()), Decimal('120.00'))
+        self.assertEqual(m.obligaciones.count(), 7)
+        self.assertEqual(sum(o.monto_final for o in m.obligaciones.all()), Decimal('140.00'))
         self.assertEqual(list(m.obligaciones.filter(concepto__nombre='MENSUALIDAD').order_by('fecha_vencimiento').values_list('fecha_vencimiento', flat=True)),
-            [date(2026, n, 10) for n in range(2, 7)])
+            [date(2026, n, 10) for n in range(2, 8)])
         primera = m.obligaciones.first()
         Obligacion.objects.filter(pk=primera.pk).update(estado='ANULADA', monto_descuento='5.00')
         antes = (list(Obligacion.objects.values()), list(InscripcionCurso.objects.values()))
@@ -242,13 +242,12 @@ class FinancieroTests(TestCase):
     def test_interfaz_configura_calendario_y_conceptos_sin_inventar_fechas(self):
         self.client.force_login(self.admin)
         datos=leer(self.ciclo)
-        payload={k:v for k,v in datos.items() if k not in ('periodo','meses')}
-        payload['ciclo']=self.ciclo.pk
-        payload.update({f'mes_{n}': mes for n,mes in enumerate(datos['meses'],1)})
+        payload = {'ciclo': self.ciclo.pk, 'emision': datos['emision'],
+                   'matricula': datos['matricula'], 'primer_mes': datos['meses'][0], 'dia_mensual': 10}
         respuesta=self.client.post(reverse('finanzas_calendario'),payload,follow=True)
         payload['firma'] = respuesta.context['form'].firma
         respuesta=self.client.post(reverse('finanzas_calendario'),payload,follow=True)
         self.assertContains(respuesta,'Calendario financiero guardado')
-        respuesta=self.client.post(reverse('finanzas_concepto'),{'nombre':'MATRICULA','abonos':'SI'})
-        self.assertContains(respuesta,'El concepto ya existe')
+        respuesta=self.client.post(reverse('finanzas_concepto'),{'nombre':'MATRICULA','abonos':'SI'},follow=True)
+        self.assertContains(respuesta,'Concepto de cobro disponible')
         self.assertFalse(ConceptoCobro.objects.get(nombre='MATRICULA').permite_abonos)

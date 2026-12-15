@@ -1,0 +1,28 @@
+{% extends 'core/aplicacion.html' %}
+{% block title %}Auditoría institucional{% endblock %}
+{% block content %}
+<h1>Auditoría institucional</h1>
+{% if evento %}
+<p><a href="{% url 'auditoria_institucional' %}">Volver a la bitácora</a></p>
+<dl>
+  <dt>Fecha y hora</dt><dd>{{ evento.fecha|date:"d/m/Y H:i" }}</dd>
+  <dt>Cuenta y rol</dt><dd>{{ evento.cuenta }} · {{ evento.rol }}</dd>
+  <dt>Operación</dt><dd>{{ evento.modulo }} · {{ evento.accion }} · {{ evento.resultado }}</dd>
+  <dt>Registro</dt><dd>{{ evento.entidad }} · {{ evento.registro }}</dd>
+  {% if evento.motivo %}<dt>Motivo</dt><dd>{{ evento.motivo }}</dd>{% endif %}
+  {% if evento.antes %}<dt>Antes</dt><dd>{{ evento.antes }}</dd>{% endif %}
+  {% if evento.despues %}<dt>Después</dt><dd>{{ evento.despues }}</dd>{% endif %}
+</dl>
+{% else %}
+<form method="get" class="panel-curso est-formulario">{{ filtros.as_p }}
+<button>Filtrar</button><button name="formato" value="csv">Exportar CSV</button>
+</form>
+<ul>
+{% for fila in pagina %}
+<li><a href="{% url 'auditoria_evento' fila.pk %}">{{ fila.fecha|date:"d/m/Y H:i" }} · {{ fila.modulo }} · {{ fila.accion }}</a> · {{ fila.cuenta }} · {{ fila.entidad }} {{ fila.registro }}</li>
+{% empty %}<li>Sin eventos para los filtros seleccionados.</li>{% endfor %}
+</ul>
+{% if pagina.has_previous %}<a href="?{{ parametros }}&amp;page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+{% if pagina.has_next %}<a href="?{{ parametros }}&amp;page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+{% endif %}
+{% endblock %}

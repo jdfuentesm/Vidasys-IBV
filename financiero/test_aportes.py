@@ -324,7 +324,9 @@ class AportesTests(TestCase):
         guardar(c,datos)
         c.refresh_from_db()
         for anterior in Curso.objects.filter(ciclo=self.ciclo):Curso.objects.create(materia=anterior.materia,maestro=anterior.maestro,ciclo=c,fecha_inicio=c.fecha_inicio,fecha_fin=c.fecha_fin,modalidad='PRESENCIAL',estado='ACTIVO')
-        self.matricula=matricular(estudiante=self.estudiante,ciclo=c,numero_matricula='ULTIMO-2027',fecha_matricula=date(2027,1,2))[0]
+        from financiero.calendario import legado_sintetico
+        with legado_sintetico():
+            self.matricula=matricular(estudiante=self.estudiante,ciclo=c,numero_matricula='ULTIMO-2027',fecha_matricula=date(2027,1,2))[0]
         # Cargos del ciclo previo pagados: no se ignoran obligaciones vencidas ajenas a la cobertura.
         Obligacion.objects.exclude(matricula=self.matricula).update(monto_descuento=20)
         self.ids=list(self.matricula.obligaciones.values_list('pk',flat=True));self.obligaciones=list(self.matricula.obligaciones.all())

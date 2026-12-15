@@ -1,5 +1,11 @@
 """Recorrido estudiantil con datos ficticios y SQLite efímero exclusivamente."""
 from unittest.mock import patch
+from uuid import uuid4
+from datetime import date
+from io import BytesIO
+
+from PIL import Image
+from django.core.files.uploadedfile import SimpleUploadedFile
 
 from django.db import IntegrityError
 from django.test import TestCase
@@ -66,7 +72,8 @@ class EstudiantesTests(TestCase):
         antes = list(Maestro.objects.values())
         cuentas = Usuario.objects.count()
         respuesta = self.client.post(reverse('estudiante_nuevo'), self.datos(usuario=self.docente.pk), follow=True)
-        estudiante = Estudiante.objects.get(codigo_estudiante='NUEVO-001')
+        estudiante = Estudiante.objects.get(correo='ana@example.test')
+        self.assertRegex(estudiante.codigo_estudiante, r'^IBV-\d{4}-0001$')
         self.assertRedirects(respuesta, reverse('estudiante_expediente', args=[estudiante.pk]))
         self.assertContains(respuesta, 'Estudiante registrado')
         self.assertContains(respuesta, 'Ana María López Pérez')
@@ -77,14 +84,14 @@ class EstudiantesTests(TestCase):
 
     def test_duplicados_codigo_y_datos_invalidos(self):
         self.login()
-        for codigo in (self.estudiante.codigo_estudiante, ' '+self.estudiante.codigo_estudiante.lower()+' '):
-            respuesta = self.client.post(reverse('estudiante_nuevo'), self.datos(codigo_estudiante=codigo))
-            self.assertContains(respuesta, 'Ya existe un estudiante con este código')
+        self.client.post(reverse('estudiante_nuevo'), self.datos())
+        respuesta = self.client.post(reverse('estudiante_nuevo'), self.datos())
+        self.assertContains(respuesta, 'Ya existe un expediente con ese nombre')
         respuesta = self.client.post(reverse('estudiante_nuevo'), self.datos(nombres=' ', correo='incorrecto', fecha_nacimiento='2030-01-01'))
         self.assertIn('nombres', respuesta.context['form'].errors)
         self.assertIn('correo', respuesta.context['form'].errors)
         self.assertIn('fecha_nacimiento', respuesta.context['form'].errors)
-        self.assertEqual(Estudiante.objects.count(), 1)
+        self.assertEqual(Estudiante.objects.count(), 2)
 
     def test_duplicado_concurrente_presenta_error_sin_guardado_parcial(self):
         self.login()
@@ -140,7 +147,7 @@ class EstudiantesTests(TestCase):
         antes = list(Maestro.objects.values())
         datos = {'estudiante': otro.pk, 'ciclo': self.ciclo.pk, 'numero_matricula': 'EST-MAT', 'fecha_matricula': '2026-01-01'}
         respuesta = self.client.post(url, datos)
-        self.assertContains(respuesta, 'Matrícula registrada con sus seis materias')
+        self.assertContains(respuesta, 'Matrícula registrada con las materias que corresponden al estudiante')
         self.assertEqual(Matricula.objects.get().estudiante_id, self.estudiante.pk)
         self.assertEqual(InscripcionCurso.objects.count(), 6)
         self.client.post(url, datos)
@@ -158,3 +165,46 @@ class EstudiantesTests(TestCase):
         for nombre in ('estudiante_expediente', 'estudiante_editar', 'estudiante_matricular'):
             self.assertEqual(self.client.get(reverse(nombre, args=[999999])).status_code, 404)
         self.assertContains(self.client.get(reverse('dashboard')), reverse('estudiantes'))
+
+
+    def test_reintento_de_alta_y_correlativo_por_anio(self):
+        self.login()
+        clave = str(uuid4())
+        enlace = reverse('estudiante_nuevo')
+        datos = self.datos(solicitud=clave, codigo_estudiante='IGNORAR')
+        with patch('academico.identificacion.timezone.localdate', return_value=date(2027, 1, 1)):
+            Estudiante.objects.create(codigo_estudiante='IBV-2027-9999', nombres='Historia',
+                                      apellidos='Ejemplo', fecha_ingreso=date(2027, 1, 1), estado='ACTIVO')
+            primero = self.client.post(enlace, datos)
+            segundo = self.client.post(enlace, datos)
+        self.assertEqual(primero.url, segundo.url)
+        self.assertTrue(Estudiante.objects.filter(codigo_estudiante='IBV-2027-10000').exists())
+        with patch('academico.identificacion.timezone.localdate', return_value=date(2028, 1, 1)):
+            self.client.post(enlace, self.datos(nombres='Otra persona', solicitud=str(uuid4())))
+        self.assertTrue(Estudiante.objects.filter(codigo_estudiante='IBV-2028-0001').exists())
+
+    def test_foto_privada_optativa_y_retiro(self):
+        self.login()
+        archivo = BytesIO()
+        Image.new('RGB', (640, 400), '#123456').save(archivo, 'PNG')
+        foto = SimpleUploadedFile('ficticia.png', archivo.getvalue(), 'image/png')
+        alta = self.client.post(reverse('estudiante_nuevo'), self.datos(fotografia=foto))
+        self.assertEqual(alta.status_code, 302)
+        estudiante = Estudiante.objects.get(correo='ana@example.test')
+        url = reverse('estudiante_fotografia', args=[estudiante.pk])
+        respuesta = self.client.get(url)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta['Cache-Control'], 'private, no-store')
+        with Image.open(BytesIO(respuesta.content)) as imagen:
+            self.assertEqual(imagen.format, 'JPEG')
+            self.assertEqual(imagen.width, 512)
+            self.assertFalse(imagen.getexif())
+        self.client.force_login(self.docente)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.login()
+        edicion = reverse('estudiante_editar', args=[estudiante.pk])
+        corrupta = SimpleUploadedFile('ficticia.png', b'invalida', 'image/png')
+        self.assertContains(self.client.post(edicion, self.datos(fotografia=corrupta)),
+                            'fotografía JPEG, PNG o WebP válida')
+        self.assertEqual(self.client.post(edicion, self.datos(retirar_fotografia=True)).status_code, 302)
+        self.assertEqual(self.client.get(url).status_code, 404)

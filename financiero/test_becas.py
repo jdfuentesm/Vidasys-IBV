@@ -5,6 +5,8 @@ from datetime import date, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+from financiero.calendario import legado_sintetico
+
 from django.contrib import admin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, IntegrityError, transaction, connection
@@ -27,7 +29,7 @@ class BecasTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         from academico.test_flujo import FlujoAcademicoTests
-        FlujoAcademicoTests.setUpTestData.__func__(cls)
+        FlujoAcademicoTests.setUpTestData.__func__(cls, historico=True)
         cls.admin=Usuario.objects.create_user('becas-admin','becas-admin@example.test','ficticia',
             rol='ADMINISTRADOR',is_staff=True,is_superuser=True)
 
@@ -37,6 +39,7 @@ class BecasTests(TestCase):
         for operador in (cls.secretaria, cls.admin):
             abrir(usuario=operador, clave=uuid.uuid4(), fondo='0.00')
 
+    @legado_sintetico()
     def setUp(self):
         self.matricula=matricular(estudiante=self.estudiante,ciclo=self.ciclo,numero_matricula='BECA-1',fecha_matricula=date(2026,1,2))[0]
         self.obligaciones=list(self.matricula.obligaciones.select_related('concepto').order_by('pk'))
@@ -334,7 +337,8 @@ class BecasTests(TestCase):
 
     def test_cargo_real_de_otro_estudiante_se_rechaza(self):
         otro=Estudiante.objects.create(codigo_estudiante='BECA-E2',nombres='Otro ficticio',apellidos='Prueba',fecha_ingreso=date(2026,1,1),estado='ACTIVO')
-        matricula=matricular(estudiante=otro,ciclo=self.ciclo,numero_matricula='BECA-2',fecha_matricula=date(2026,1,2))[0]
+        with legado_sintetico():
+            matricula=matricular(estudiante=otro,ciclo=self.ciclo,numero_matricula='BECA-2',fecha_matricula=date(2026,1,2))[0]
         s=self.solicitar()
         with self.assertRaisesMessage(ValidationError,'no pertenece'):self.aprobar(s,obligaciones=[matricula.obligaciones.first().pk])
         self.assertFalse(Beca.objects.exists())

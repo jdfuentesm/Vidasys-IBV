@@ -35,8 +35,9 @@ def construir_menu(usuario,nombre=''):
             enlace('anulaciones_listado','Anulaciones de pagos','cuenta',prefijo='anulaciones_')]
         if rol=='DIRECTORA':menu['grupos'].append(dict(id='academico',titulo='Dirección académica',icono='autorizar',enlaces=[enlace("planes_academicos","Programación académica","cursos",nombres=("plan_periodo",)),bandeja,solicitudes,extras]))
         menu['grupos'].append(dict(id='finanzas',titulo='Finanzas',icono='finanzas',enlaces=finanzas))
-        menu['grupos'].append(dict(id='configuracion', titulo='Configuración financiera', icono='finanzas',
-            enlaces=[enlace('finanzas_calendario', 'Calendario financiero', 'finanzas', nombres=('finanzas_concepto',)),
+        menu['grupos'].append(dict(id='configuracion', titulo='Configuración institucional', icono='finanzas',
+            enlaces=[enlace('configuracion_institucional', 'Centro de configuración', 'finanzas'),
+                     enlace('finanzas_calendario', 'Calendario financiero', 'finanzas', nombres=('finanzas_concepto',)),
                      enlace('finanzas_tarifas', 'Tarifas institucionales', 'finanzas')]))
         menu['grupos'].append(dict(id='reportes',titulo='Reportes',icono='reportes',enlaces=[generales,financieros] if rol!='SECRETARIA' else [generales]))
         if rol=='ADMINISTRADOR':menu['principales'].append(usuarios)

@@ -1,0 +1,44 @@
+{% extends 'core/aplicacion.html' %}
+{% block title %}Configuración institucional{% endblock %}
+{% block content %}
+<h1>Configuración institucional</h1>
+<div class="est-acciones">
+{% if direccion %}<a class="est-boton" href="{% url 'planes_academicos' %}">Períodos y programación</a>{% endif %}
+<a class="est-boton" href="{% url 'finanzas_tarifas' %}">Tarifas institucionales</a>
+<a class="est-boton" href="{% url 'finanzas_calendario' %}">Calendario financiero</a>
+{% if configura %}
+<a class="est-boton" href="{% url 'catalogo_materias' %}">Catálogo de materias</a>
+<a class="est-boton" href="{% url 'auditoria_institucional' %}">Auditoría</a>{% endif %}
+{% if administra %}<a class="est-boton" href="{% url 'usuarios' %}">Usuarios y accesos</a>{% endif %}
+<a class="est-boton" href="{% url 'registros_institucionales' 'estudiantes' %}">Estado de expedientes</a>
+{% if administra %}
+<a class="est-boton" href="{% url 'registros_institucionales' 'cuentas' %}">Estado de cuentas</a>
+<a class="est-boton" href="{% url 'registros_institucionales' 'docentes' %}">Estado de docentes</a>
+<a class="est-boton" href="{% url 'registros_institucionales' 'materias' %}">Estado de materias</a>
+<a class="est-boton" href="{% url 'registros_institucionales' 'conceptos' %}">Conceptos de cobro</a>
+<a class="est-boton" href="{% url 'registros_institucionales' 'categorias-ingreso' %}">Categorías de ingreso</a>
+<a class="est-boton" href="{% url 'registros_institucionales' 'categorias-egreso' %}">Categorías de egreso</a>
+{% endif %}
+</div>
+<h2>Preparación semestral</h2>
+{% for oferta in ofertas %}
+<section class="panel-curso">
+<h3>{{ oferta.ciclo }}</h3>
+<p>{{ oferta.ciclo.fecha_inicio|date:"d/m/Y" }} al {{ oferta.ciclo.fecha_fin|date:"d/m/Y" }}</p>
+<ul>
+{% for etapa, estado, detalle in oferta.etapas %}
+<li><strong>{{ etapa }} · {{ estado }}</strong>{% if detalle %}<p>{{ detalle }}</p>{% endif %}</li>
+{% endfor %}
+</ul>
+{% if oferta.listo %}
+<p>Preparado para matricular.</p>
+<a href="{% url 'estudiante_nuevo' %}">Registrar estudiante</a>
+<a href="{% url 'matricula_secretaria' %}">Matricular</a>
+{% else %}
+<p>Hay tareas pendientes para matricular.</p>
+{% if direccion %}<a href="{% url 'plan_periodo' oferta.ciclo.pk %}">Revisar programación</a>{% endif %}
+{% if configura %}<a href="{% url 'finanzas_calendario' %}?ciclo={{ oferta.ciclo.pk }}">Revisar calendario</a>{% else %}<p>Solicite los ajustes a Dirección o Administración.</p>{% endif %}
+{% endif %}
+</section>
+{% empty %}<p>Dirección debe crear el primer período académico.</p>{% endfor %}
+{% endblock %}

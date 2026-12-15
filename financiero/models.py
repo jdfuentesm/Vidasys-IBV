@@ -1416,3 +1416,14 @@ class Tarifa(models.Model):
 class TarifaAplicada(models.Model):
     obligacion = models.OneToOneField(Obligacion, primary_key=True, on_delete=models.PROTECT)
     tarifa = models.ForeignKey(Tarifa, on_delete=models.PROTECT)
+
+
+class ReferenciaConcepto(models.Model):
+    clave = models.CharField(max_length=16, primary_key=True)
+    concepto = models.OneToOneField(ConceptoCobro, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=models.Q(clave__in=('MATRICULA', 'MENSUALIDAD')),
+                                   name='ck_referencia_concepto_institucional'),
+        ]

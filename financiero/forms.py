@@ -1,9 +1,10 @@
+from datetime import date
 from decimal import Decimal
 
 from django import forms
 
 from academico.models import CicloAcademico
-from .calendario import validar
+from .calendario import conceptos_institucionales, meses_consecutivos, validar
 from .models import ConceptoCobro
 
 
@@ -13,27 +14,51 @@ class PeriodoCicloField(forms.ModelChoiceField):
                 f'{ciclo.fecha_inicio:%d/%m/%Y} – {ciclo.fecha_fin:%d/%m/%Y}')
 
 
+class SelectorPeriodo(forms.Select):
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        opcion = super().create_option(name, value, label, selected, index, subindex, attrs)
+        if hasattr(value, 'instance'):
+            opcion['attrs']['data-primer-mes'] = value.instance.fecha_inicio.strftime('%Y-%m')
+        return opcion
+
+
 class CalendarioForm(forms.Form):
-    ciclo = PeriodoCicloField(label='Período y ciclo académico', queryset=CicloAcademico.objects.all().order_by('-anio', 'numero_ciclo'))
-    concepto_matricula = forms.ModelChoiceField(queryset=ConceptoCobro.objects.all(), label='Concepto de matrícula')
-    concepto_mensualidad = forms.ModelChoiceField(queryset=ConceptoCobro.objects.all(), label='Concepto de mensualidad')
-    emision = forms.DateField(label='Emisión de las seis obligaciones', widget=forms.DateInput(attrs={'type': 'date'}))
+    ciclo = PeriodoCicloField(label='Período y ciclo académico', widget=SelectorPeriodo,
+                             queryset=CicloAcademico.objects.all().order_by('-anio', 'numero_ciclo'))
+    emision = forms.DateField(label='Fecha de emisión', widget=forms.DateInput(attrs={'type': 'date'}))
     matricula = forms.DateField(label='Vencimiento de matrícula', widget=forms.DateInput(attrs={'type': 'date'}))
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for n in range(1, 6):
-            self.fields[f'mes_{n}'] = forms.RegexField(r'^\d{4}-\d{2}$', label=f'Mes de mensualidad {n}', widget=forms.TextInput(attrs={'type': 'month'}))
+    primer_mes = forms.RegexField(
+        r'^\d{4}-\d{2}$', label='Primera mensualidad', widget=forms.TextInput(attrs={'type': 'month'}),
+    )
+    dia_mensual = forms.IntegerField(label='Día de vencimiento mensual', min_value=1, max_value=28, initial=10)
 
     def configuracion(self):
-        d = self.cleaned_data
-        return {'concepto_matricula': d['concepto_matricula'].pk, 'concepto_mensualidad': d['concepto_mensualidad'].pk,
-                'emision': d['emision'].isoformat(), 'matricula': d['matricula'].isoformat(),
-                'meses': [d[f'mes_{n}'] for n in range(1, 6)]}
+        return self._configuracion
 
     def clean(self):
         datos = super().clean()
-        if not self.errors:
-            validar(datos['ciclo'], self.configuracion())
+        if self.errors:
+            return datos
+        ciclo = datos['ciclo']
+        if not ciclo.fecha_inicio <= datos['emision'] <= ciclo.fecha_fin:
+            self.add_error('emision', 'Seleccione una fecha dentro del período académico.')
+        if datos['matricula'] < datos['emision']:
+            self.add_error('matricula', 'El vencimiento no puede ser anterior a la emisión.')
+        try:
+            meses = meses_consecutivos(datos['primer_mes'])
+            if date.fromisoformat(f"{meses[0]}-{datos['dia_mensual']:02}") < datos['emision']:
+                self.add_error('primer_mes', 'La primera mensualidad no puede vencer antes de la emisión.')
+        except ValueError:
+            self.add_error('primer_mes', 'Seleccione un mes válido para seis mensualidades consecutivas.')
+        if self.errors:
+            return datos
+        conceptos = conceptos_institucionales()
+        self._configuracion = {
+            'version': 2, 'concepto_matricula': conceptos[0].pk, 'concepto_mensualidad': conceptos[1].pk,
+            'emision': datos['emision'].isoformat(), 'matricula': datos['matricula'].isoformat(),
+            'meses': meses, 'dia_mensual': datos['dia_mensual'],
+        }
+        validar(ciclo, self._configuracion)
         return datos
 
 
