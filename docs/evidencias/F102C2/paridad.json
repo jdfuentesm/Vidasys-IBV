@@ -1,0 +1,36 @@
+{
+  "conteos": {
+    "asistencia": 2796,
+    "beca": 8,
+    "caja": 13,
+    "calificacion": 388,
+    "convenio_pago": 4,
+    "curso": 24,
+    "donacion": 32,
+    "egreso": 10,
+    "ingreso": 32,
+    "matricula": 80,
+    "movimiento_caja": 227,
+    "pago": 185,
+    "revision_convenio": 1,
+    "sesion_clase": 146,
+    "solicitud_academica": 4,
+    "solicitud_padrinazgo": 11
+  },
+  "convenios": {
+    "ACTIVO": 2,
+    "CUMPLIDO": 1,
+    "INCUMPLIDO": 1
+  },
+  "cursos": {
+    "ACTIVO": 6,
+    "FINALIZADO": 18
+  },
+  "fecha": "2027-03-25",
+  "inscripciones": "30320ac5661f0f25e57668ab242654ffe93e53d8de4f8401c38c6fb792b13265",
+  "notas": "d37a1ed7de9858571bbe047d2c5a0b2de331a43d2b7c09170b8511c085fb38bc",
+  "saldos": "54c46eba9db7973dee83f6e19bf09766097c488abb5c91c42acd5ded57638762",
+  "solventes": 23,
+  "totales_reportes_academicos": "03aeece269b77060a6229fcc1b73909acf3855dadfcd82490c9fa8d172eca560",
+  "totales_reportes_financieros": "19d61fa9f75ab6dbacb5746f6a9ad856b89df4ce9851523cc5e0eb4292c6f233"
+}

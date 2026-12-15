@@ -9,6 +9,8 @@ from django.db import DatabaseError, connection
 from django.test import TestCase, Client
 from django.urls import reverse
 
+from core.models import Usuario
+
 from .models import SolicitudAcademica, SesionClase, Curso
 from .solicitudes import solicitar, decidir
 

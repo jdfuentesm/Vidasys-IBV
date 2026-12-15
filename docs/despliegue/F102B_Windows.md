@@ -141,3 +141,16 @@ Para configurar desde cero, abra **Programación académica** como Dirección,
 cree un período y confirme su oferta. Después, use **Calendario financiero**
 y **Estudiantes** con una cuenta autorizada. Los conceptos Matrícula y
 Mensualidad ya están disponibles para seleccionar.
+
+### Actualizar y ejecutar F10.2C.2
+
+```powershell
+Set-Location 'C:\Proyectos\vidasys-ibv'
+git fetch origin refs/heads/fase-10-demo-institucional:refs/remotes/origin/fase-10-demo-institucional
+git switch fase-10-demo-institucional
+git merge --ff-only origin/fase-10-demo-institucional
+$env:F10_NOMINA_ARCHIVO = Join-Path $env:LOCALAPPDATA 'VidaSYS-Demo-Privado\personal.json'
+& .\.venv\Scripts\python.exe .\iniciar_demo_institucional.py --limpia
+```
+
+Abra `http://127.0.0.1:8000/login/`. Use la ruta de claves que imprime **esta ejecución**. Tras `Ctrl+C`, inicie el lanzador sin `--limpia` para cargar la DEMO completa. El procedimiento para consultar una clave individual está en **Ejecutar y consultar credenciales**.
