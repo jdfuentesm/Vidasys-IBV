@@ -107,12 +107,14 @@ class PlanAcademicoTests(TestCase):
                                            fecha_cierre=date(2027, 6, 1))
         conceptos = [ConceptoCobro.objects.create(nombre=n, estado='ACTIVO')
                      for n in ('MATRICULA', 'MENSUALIDAD')]
+        from financiero.models import ReferenciaConcepto
         from simulacion.tarifas import historicas
+        for concepto in conceptos:
+            ReferenciaConcepto.objects.create(clave=concepto.nombre, concepto=concepto)
         historicas(conceptos, self.directora, nuevo.ciclo.fecha_inicio)
-        historicas(conceptos, self.directora, date(2027, 7, 1), '10.00')
         calendario.guardar(nuevo.ciclo, {
-            'version': 2, 'emision': '2027-07-01', 'matricula': '2027-07-10',
-            'meses': [f'2027-{m:02}' for m in range(7, 13)],
+            'version': 3, 'semestre': 8, 'emision': '2027-07-01', 'matricula': '2027-07-01',
+            'meses': [f'2027-{m:02}' for m in range(8, 13)],
             'concepto_matricula': conceptos[0].pk, 'concepto_mensualidad': conceptos[1].pk,
         })
         datos = dict(estudiante=self.estudiante, ciclo=nuevo.ciclo, numero_matricula='NUEVA',
@@ -125,5 +127,5 @@ class PlanAcademicoTests(TestCase):
         self.assertIn(cursos[1].materia_id, materias)
         self.assertFalse(flujo.matricular(**datos)[2])
         self.assertEqual(matricula.inscripciones.count(), 5)
-        self.assertEqual(Obligacion.objects.filter(matricula=matricula).count(), 7)
+        self.assertEqual(Obligacion.objects.filter(matricula=matricula).count(), 6)
         self.assertEqual(matricula_antigua.inscripciones.count(), 2)

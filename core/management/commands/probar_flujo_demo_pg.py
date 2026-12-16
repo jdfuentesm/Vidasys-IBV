@@ -75,9 +75,9 @@ class Command(BaseCommand):
         from academico.models import (Asistencia, Calificacion, CicloAcademico, Curso,
                                       Estudiante, Maestro, Materia, SesionClase)
         from core.models import Usuario
-        from financiero.calendario import guardar, leer
+        from financiero.calendario import guardar, leer, meses_semestre
         from financiero.consultas import cuenta, importes, solvente
-        from financiero.models import ConceptoCobro, ConvenioPago, ConvenioObligacion, CuotaConvenio, Pago
+        from financiero.models import ConceptoCobro, ReferenciaConcepto, ConvenioPago, ConvenioObligacion, CuotaConvenio, Pago
         from financiero.servicios import registrar_pago, reservar_recibo
 
         hoy = timezone.localdate()
@@ -98,13 +98,16 @@ class Command(BaseCommand):
                                           nombres='Otro sintético', apellidos='Ensayo', fecha_ingreso=inicio, estado='ACTIVO')
         ciclo = CicloAcademico.objects.create(nombre='Ciclo sintético de ensayo', numero_ciclo=1, anio=hoy.year,
                                               fecha_inicio=inicio, fecha_fin=fin, estado='ACTIVO')
-        conceptos = [ConceptoCobro.objects.create(nombre=n, estado='ACTIVO', permite_abonos=False)
-                     for n in ('MATRICULA', 'MENSUALIDAD')]
-        calendario = {'version': 2, 'emision': str(inicio), 'matricula': str(inicio),
-                      'meses': [f'{hoy.year}-{mes:02}' for mes in range(1, 7)],
-                      'concepto_matricula': conceptos[0].pk, 'concepto_mensualidad': conceptos[1].pk}
         from simulacion.tarifas import historicas
-        historicas(conceptos, usuarios["DIRECTORA"], inicio)
+        conceptos = []
+        for nombre, importe in (('MATRICULA', '5.00'), ('MENSUALIDAD', '10.00')):
+            concepto = ConceptoCobro.objects.create(nombre=nombre, estado='ACTIVO', permite_abonos=False)
+            ReferenciaConcepto.objects.create(clave=nombre, concepto=concepto)
+            historicas([concepto], usuarios['DIRECTORA'], inicio, importe)
+            conceptos.append(concepto)
+        calendario = {'version': 3, 'semestre': 1, 'emision': str(inicio), 'matricula': str(inicio),
+                      'meses': meses_semestre(hoy.year, 1),
+                      'concepto_matricula': conceptos[0].pk, 'concepto_mensualidad': conceptos[1].pk}
         guardar(ciclo, calendario)
         self.exigir(leer(ciclo)['meses'] == calendario['meses'], 'Calendario compartido no persistido.')
         for n in range(1, 7):
@@ -118,12 +121,12 @@ class Command(BaseCommand):
         matricula, inscripciones, creada = matricular(**argumentos)
         self.exigir(creada and len(inscripciones) == 6, 'La matrícula no generó seis inscripciones.')
         obligaciones = list(matricula.obligaciones.order_by('pk'))
-        self.exigir(len(obligaciones) == 7, 'La matrícula no generó siete obligaciones.')
-        self.exigir(not matricular(**argumentos)[2] and matricula.obligaciones.count() == 7,
+        self.exigir(len(obligaciones) == 6, 'La matrícula no generó seis obligaciones.')
+        self.exigir(not matricular(**argumentos)[2] and matricula.obligaciones.count() == 6,
                     'La repetición duplicó la matrícula u obligaciones.')
         saldo_inicial = cuenta(alumno)['saldo_total']
         # Vence únicamente NUESTRA obligación de matrícula; preserva la unicidad de las mensualidades.
-        matricula.obligaciones.filter(pk=obligaciones[0].pk).update(fecha_vencimiento=hoy - timedelta(days=1))
+        matricula.obligaciones.filter(pk=obligaciones[0].pk).update(fecha_vencimiento=min(hoy - timedelta(days=1), inicio))
         self.exigir(not solvente(alumno), 'La función SQL no detecta insolvencia.')
         self.verificar_vistas(alumno, False, saldo_inicial)
         with self.entorno_http():
@@ -201,9 +204,9 @@ class Command(BaseCommand):
             cursor.execute('SELECT puede_consultar_academico FROM vw_acceso_portal_estudiante WHERE id_estudiante=%s', [alumno.pk])
             self.exigir(cursor.fetchone() == (solvente_esperado,), 'Vista de acceso incompatible con solvencia.')
             cursor.execute('SELECT count(*), sum(saldo_pendiente) FROM vw_estado_cuenta_estudiante WHERE id_estudiante=%s', [alumno.pk])
-            self.exigir(cursor.fetchone() == (7, saldo), 'Vista de estado de cuenta incorrecta.')
+            self.exigir(cursor.fetchone() == (6, saldo), 'Vista de estado de cuenta incorrecta.')
             cursor.execute('SELECT total_obligaciones, saldo_pendiente FROM vw_resumen_cuenta_estudiante WHERE id_estudiante=%s', [alumno.pk])
-            self.exigir(cursor.fetchone() == (7, saldo), 'Vista de resumen incorrecta.')
+            self.exigir(cursor.fetchone() == (6, saldo), 'Vista de resumen incorrecta.')
 
     def entorno_http(self):
         from contextlib import contextmanager

@@ -14,9 +14,10 @@ from .models import ConceptoCobro, Tarifa
 
 class TarifaForm(forms.Form):
     concepto = forms.ModelChoiceField(queryset=ConceptoCobro.objects.filter(
-        estado__in=['ACTIVO', 'ACTIVA'], nombre__in=['MATRICULA', 'MATRÍCULA', 'MENSUALIDAD']))
+        estado__in=['ACTIVO', 'ACTIVA'], nombre__in=['MATRICULA', 'MATRÍCULA', 'MENSUALIDAD',
+                                                     'DERECHOS DE GRADUACIÓN', 'DERECHOS DE GRADUACION']))
     importe = forms.DecimalField(label='Importe en USD', min_value=Decimal('0.01'),
-                                 initial=Decimal('10.00'), max_digits=10, decimal_places=2)
+                                 max_digits=10, decimal_places=2)
     vigencia = forms.DateField(widget=forms.DateInput(attrs={'type': 'date'}))
     motivo = forms.CharField(max_length=300, widget=forms.Textarea(attrs={'rows': 2}))
 

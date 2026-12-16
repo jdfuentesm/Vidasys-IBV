@@ -41,20 +41,20 @@ class FinancieroTests(TestCase):
 
     def obligacion(self):
         self.matricula()
-        return Obligacion.objects.get(concepto__nombre='MENSUALIDAD', fecha_vencimiento='2026-02-10')
+        return Obligacion.objects.get(concepto__nombre='MENSUALIDAD', fecha_vencimiento='2026-02-15')
 
     def pagar(self, obligacion, monto='20.00', token=None, **cambios):
         return registrar_pago(**(dict(usuario=self.secretaria, estudiante=self.estudiante,
             token=token or reservar_recibo(self.secretaria, self.estudiante), metodo='EFECTIVO', referencia='',
             aplicaciones=[(obligacion.pk, Decimal(monto))]) | cambios))
 
-    def test_siete_obligaciones_reintento_preserva_historia(self):
+    def test_seis_obligaciones_reintento_preserva_historia(self):
         docente = list(Maestro.objects.values())
         m = self.matricula()
-        self.assertEqual(m.obligaciones.count(), 7)
-        self.assertEqual(sum(o.monto_final for o in m.obligaciones.all()), Decimal('140.00'))
+        self.assertEqual(m.obligaciones.count(), 6)
+        self.assertEqual(sum(o.monto_final for o in m.obligaciones.all()), Decimal('120.00'))
         self.assertEqual(list(m.obligaciones.filter(concepto__nombre='MENSUALIDAD').order_by('fecha_vencimiento').values_list('fecha_vencimiento', flat=True)),
-            [date(2026, n, 10) for n in range(2, 8)])
+            [date(2026, n, 15) for n in range(1, 6)])
         primera = m.obligaciones.first()
         Obligacion.objects.filter(pk=primera.pk).update(estado='ANULADA', monto_descuento='5.00')
         antes = (list(Obligacion.objects.values()), list(InscripcionCurso.objects.values()))
@@ -166,23 +166,23 @@ class FinancieroTests(TestCase):
     def test_solvencia_sql_vencimiento_anuladas_y_convenios(self):
         self.matricula()
         Obligacion.objects.update(estado='ANULADA')
-        o = Obligacion.objects.get(concepto__nombre='MENSUALIDAD', fecha_vencimiento='2026-06-10')
+        o = Obligacion.objects.get(concepto__nombre='MENSUALIDAD', fecha_vencimiento='2026-05-15')
         Obligacion.objects.filter(pk=o.pk).update(estado='PENDIENTE')
-        with patch('financiero.consultas.timezone.localdate', return_value=date(2026,6,10)):
+        with patch('financiero.consultas.timezone.localdate', return_value=date(2026,5,15)):
             self.assertTrue(solvente(self.estudiante))
-        with patch('financiero.consultas.timezone.localdate', return_value=date(2026,6,11)):
+        with patch('financiero.consultas.timezone.localdate', return_value=date(2026,5,16)):
             self.assertFalse(solvente(self.estudiante))
             Obligacion.objects.update(estado='ANULADA')
             self.assertTrue(solvente(self.estudiante))
             o.refresh_from_db()
             o.estado='PENDIENTE';o.save()
             convenio = ConvenioPago.objects.create(estudiante=self.estudiante, usuario_autoriza=self.directora,
-                fecha_convenio=date(2026,6,10), monto_convenido='20', numero_cuotas=1, estado='ACTIVO')
+                fecha_convenio=date(2026,5,15), monto_convenido='20', numero_cuotas=1, estado='ACTIVO')
             ConvenioObligacion.objects.create(convenio=convenio, obligacion=o, saldo_incluido='20')
             self.assertTrue(solvente(self.estudiante))
-            cuota = CuotaConvenio.objects.create(convenio=convenio, numero_cuota=1, fecha_vencimiento=date(2026,6,10), monto_cuota='20', estado='PENDIENTE')
+            cuota = CuotaConvenio.objects.create(convenio=convenio, numero_cuota=1, fecha_vencimiento=date(2026,5,15), monto_cuota='20', estado='PENDIENTE')
             self.assertFalse(solvente(self.estudiante))
-            CuotaConvenio.objects.filter(pk=cuota.pk).update(fecha_vencimiento=date(2026,6,12))
+            CuotaConvenio.objects.filter(pk=cuota.pk).update(fecha_vencimiento=date(2026,5,17))
             self.assertTrue(solvente(self.estudiante))
             ConvenioPago.objects.filter(pk=convenio.pk).update(estado='INCUMPLIDO')
             self.assertFalse(solvente(self.estudiante))
@@ -241,9 +241,7 @@ class FinancieroTests(TestCase):
 
     def test_interfaz_configura_calendario_y_conceptos_sin_inventar_fechas(self):
         self.client.force_login(self.admin)
-        datos=leer(self.ciclo)
-        payload = {'ciclo': self.ciclo.pk, 'emision': datos['emision'],
-                   'matricula': datos['matricula'], 'primer_mes': datos['meses'][0], 'dia_mensual': 10}
+        payload = {'ciclo': self.ciclo.pk, 'anio': 2026, 'semestre': 1, 'dia_mensual': 10}
         respuesta=self.client.post(reverse('finanzas_calendario'),payload,follow=True)
         payload['firma'] = respuesta.context['form'].firma
         respuesta=self.client.post(reverse('finanzas_calendario'),payload,follow=True)

@@ -1,4 +1,6 @@
 import json
+from datetime import date
+from urllib.parse import urlencode
 from core.auditoria import registrar
 from django.core import signing
 from django.utils import timezone
@@ -6,6 +8,7 @@ from .tarifas import TarifaForm, detalle_calendario, programar, resumen
 from .models import Tarifa
 from functools import wraps
 
+from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -13,11 +16,12 @@ from django.core.paginator import Paginator
 from django.db import DatabaseError, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_http_methods
 
-from academico.models import Estudiante, CicloAcademico
-from .calendario import guardar, leer
+from academico.models import Estudiante, CicloAcademico, Matricula
+from .calendario import guardar, leer, usa_base_de_datos
 from .consultas import cuenta
 from .forms import CalendarioForm, ConceptoForm, PagoForm
 from .models import Pago, ConceptoCobro, ReferenciaConcepto, SolicitudBeca
@@ -75,7 +79,7 @@ def listado_calendarios():
 def revisar(request, form, detalle):
     # Confirmar solo los mismos valores revisados por la misma cuenta.
     datos = [request.user.pk, request.path, detalle,
-             [[campo.name, str(campo.value())] for campo in form]]
+             [[campo.name, str(campo.value())] for campo in form], getattr(form, 'datos_revision', None)]
     firma = request.POST.get('firma')
     if firma:
         try:
@@ -95,7 +99,23 @@ def tarifas(request):
     autoriza = request.user.rol == 'DIRECTORA'
     if request.method == 'POST' and not autoriza:
         return HttpResponseForbidden()
-    form = TarifaForm(request.POST if request.method == 'POST' else None)
+    inicial = {}
+    volver = reverse('finanzas_calendario')
+    ciclo_id = request.GET.get('ciclo', '')
+    if ciclo_id.isascii() and ciclo_id.isdecimal() and len(ciclo_id) < 19:
+        volver += '?' + urlencode({'ciclo': ciclo_id})
+    if autoriza and request.method == 'GET':
+        sugerida = request.GET.get('concepto')
+        iniciales = {'MATRICULA': '5.00', 'MENSUALIDAD': '10.00', 'GRADUACION': '50.00'}
+        referencia = ReferenciaConcepto.objects.filter(clave=sugerida).first() if sugerida in iniciales else None
+        if referencia:
+            try:
+                fecha = date.fromisoformat(request.GET.get('emision', ''))
+            except ValueError:
+                fecha = timezone.localdate()
+            inicial = {'concepto': referencia.concepto_id, 'importe': iniciales[sugerida],
+                       'vigencia': max(fecha, timezone.localdate())}
+    form = TarifaForm(request.POST if request.method == 'POST' else None, initial=inicial)
     if form.is_valid():
         d = form.cleaned_data
         detalle = f"{d['concepto']} · USD {d['importe']:.2f} desde {d['vigencia']} · {d['motivo']}"
@@ -103,7 +123,7 @@ def tarifas(request):
             try:
                 programar(request.user, **d)
                 messages.success(request, 'Tarifa registrada. Las obligaciones existentes se conservan.')
-                return redirect('finanzas_tarifas')
+                return redirect(request.get_full_path())
             except (ValidationError, DatabaseError) as error:
                 error_formulario(form, error)
     vigentes = set()
@@ -117,7 +137,7 @@ def tarifas(request):
             tarifa.estado = 'Vigente'
             vigentes.add(tarifa.concepto_id)
     return render(request, 'financiero/tarifas.html', {
-        'form': form if autoriza else None, 'historial': historial})
+        'form': form if autoriza else None, 'historial': historial, 'volver': volver})
 
 
 @financiero()
@@ -132,29 +152,69 @@ def calendario(request):
     if seleccion and seleccion.isascii() and seleccion.isdecimal() and len(seleccion) <= 18:
         ciclo_elegido = CicloAcademico.objects.filter(pk=seleccion).first()
     if ciclo_elegido:
-        inicial['primer_mes'] = ciclo_elegido.fecha_inicio.strftime('%Y-%m')
+        inicial['anio'] = ciclo_elegido.anio
+        inicial['semestre'] = 1 if ciclo_elegido.fecha_inicio.month < 7 else 8
         try:
-            inicial['dia_mensual'] = leer(ciclo_elegido).get('dia_mensual', 10)
+            guardado = leer(ciclo_elegido)
+            if guardado.get('version') == 3:
+                inicial['dia_mensual'] = guardado.get('dia_mensual', 15)
         except ValidationError:
             pass
     form = CalendarioForm(request.POST if request.method == 'POST' else None, initial=inicial)
     form.fields['dia_mensual'].disabled = request.user.rol != 'DIRECTORA'
+    form.fields['emision'].disabled = request.user.rol != 'DIRECTORA'
     if form.is_valid():
         ciclo = form.cleaned_data['ciclo']
         datos = form.configuracion()
         try:
+            if len(form.ciclos) > 1 and not usa_base_de_datos():
+                raise ValidationError('Configure un ciclo a la vez cuando el calendario se almacena en archivos.')
+            if any(seleccionado.numero_ciclo == 4 for seleccionado in form.ciclos):
+                from .graduacion import tarifa_graduacion
+                form.ciclo_iv = True
+                try:
+                    form.graduacion = tarifa_graduacion(ciclo.fecha_fin).importe
+                except ValidationError:
+                    pass
             form.vista_previa = detalle_calendario(ciclo, datos)
             form.total = sum(fila['importe'] for fila in form.vista_previa)
-            detalle = f"{ciclo} · {resumen(ciclo, datos)}"
+            fechas = [(c.pk, str(c.fecha_inicio), str(c.fecha_fin), c.anio) for c in form.ciclos]
+            detalle = f"{', '.join(map(str, form.ciclos))} · {resumen(ciclo, datos)}"
+            form.datos_revision = [str(fechas), str(form.vista_previa)]
             if revisar(request, form, detalle):
                 datos.update(responsable=request.user.pk, registro=timezone.now().isoformat())
                 with transaction.atomic():
-                    guardar(ciclo, datos, prevision=form.vista_previa)
-                    registrar(request.user, 'Finanzas', 'Configurar', 'Calendario', ciclo.pk,
-                              despues={'fecha_emision': datos['emision']})
+                    ids = [seleccionado.pk for seleccionado in form.ciclos]
+                    bloqueados = list(CicloAcademico.objects.select_for_update().filter(pk__in=ids).order_by('pk'))
+                    if [(c.pk, str(c.fecha_inicio), str(c.fecha_fin), c.anio) for c in bloqueados] != fechas:
+                        raise ValidationError('Las fechas académicas cambiaron. Revise el calendario nuevamente.')
+                    for seleccionado in bloqueados:
+                        if request.user.rol != 'DIRECTORA':
+                            try:
+                                previo = leer(seleccionado)
+                            except ValidationError:
+                                previo = {}
+                            vigente = previo if previo.get('version') == 3 else {}
+                            if (
+                                vigente.get('dia_mensual', 15) != datos['dia_mensual']
+                                or vigente.get('emision', str(seleccionado.fecha_inicio)) != datos['emision']
+                            ):
+                                raise ValidationError(
+                                    'Solo Dirección puede cambiar el día mensual o la emisión de un ciclo.'
+                                )
+                        guardar(seleccionado, datos, prevision=form.vista_previa)
+                        registrar(request.user, 'Finanzas', 'Configurar', 'Calendario', seleccionado.pk,
+                                  despues={'fecha_emision': datos['emision']})
                 messages.success(request, 'Calendario financiero guardado.')
                 return redirect('finanzas_calendario')
         except (ValidationError, OSError, DatabaseError) as error:
+            if isinstance(error, ValidationError) and request.user.rol == 'DIRECTORA':
+                for clave, campo in (('MATRICULA', 'concepto_matricula'), ('MENSUALIDAD', 'concepto_mensualidad')):
+                    if not Tarifa.objects.filter(concepto_id=datos[campo], vigencia__lte=datos['emision']).exists():
+                        form.autorizar = reverse('finanzas_tarifas') + '?' + urlencode({
+                            'ciclo': ciclo.pk, 'concepto': clave, 'emision': datos['emision'],
+                        })
+                        break
             error_formulario(form, error)
     return render(request, 'financiero/calendario.html', {
         'form': form if configura else None, 'conceptos': ConceptoForm(), 'ciclos': listado_calendarios()})
@@ -170,7 +230,11 @@ def concepto(request):
         try:
             with transaction.atomic():
                 nombre = form.cleaned_data['nombre']
-                nombres = ('MATRICULA', 'MATRÍCULA') if nombre == 'MATRICULA' else ('MENSUALIDAD',)
+                nombres = {
+                    'MATRICULA': ('MATRICULA', 'MATRÍCULA'),
+                    'MENSUALIDAD': ('MENSUALIDAD',),
+                    'GRADUACION': ('DERECHOS DE GRADUACIÓN', 'DERECHOS DE GRADUACION'),
+                }[nombre]
                 consulta = Q()
                 for variante in nombres:
                     consulta |= Q(nombre__iexact=variante)
@@ -183,7 +247,7 @@ def concepto(request):
                         raise ValidationError('El concepto está inactivo. Administración puede reactivarlo.')
                 else:
                     concepto = ConceptoCobro.objects.create(
-                        nombre=nombre, permite_abonos=form.cleaned_data['abonos'] == 'SI', estado='ACTIVO',
+                        nombre=nombres[0], permite_abonos=form.cleaned_data['abonos'] == 'SI', estado='ACTIVO',
                     )
                 vigente, _ = ReferenciaConcepto.objects.get_or_create(clave=nombre, defaults={'concepto': concepto})
                 if vigente.concepto_id != concepto.pk:
@@ -206,6 +270,7 @@ def estado_cuenta(request, estudiante_id):
     pagos = Pago.objects.filter(estudiante=estudiante).prefetch_related('detalles__obligacion__concepto').order_by('-fecha_pago', '-pk')
     return render(request, 'financiero/cuenta.html', dict(datos, estudiante=estudiante,
         pagos=pagos, puede_cobrar=puede_cobrar(request.user),
+        prepara_graduacion=request.user.rol == 'DIRECTORA' and estudiante.matriculas.filter(ciclo__numero_ciclo=4).exists(),
         solicitudes_beca=SolicitudBeca.objects.filter(matricula__estudiante=estudiante).select_related('matricula__ciclo','directora')))
 
 
@@ -255,3 +320,36 @@ def presentar_recibo(request, pago, *, portal=False):
             pass
     return render(request, 'financiero/recibo.html', {'pago': pago, 'snapshot': snapshot, 'portal': portal,
         'anulacion': pago.solicitudes_anulacion.filter(estado='APROBADA').select_related('directora').first()})
+
+
+@financiero()
+@require_http_methods(['GET', 'POST'])
+def graduacion(request, estudiante_id):
+    from .graduacion import emitir, tarifa_graduacion
+    from .models import DerechoGraduacion
+
+    if request.user.rol != 'DIRECTORA':
+        return HttpResponseForbidden()
+    estudiante = get_object_or_404(Estudiante, pk=estudiante_id)
+    if DerechoGraduacion.objects.filter(estudiante=estudiante).exists():
+        messages.info(request, 'Ya se emitieron los derechos de graduación de este expediente.')
+        return redirect('finanzas_cuenta', estudiante_id)
+    form = forms.Form(request.POST if request.method == 'POST' else None)
+    form.fields['matricula'] = forms.ModelChoiceField(
+        label='Matrícula de cierre de ciclo IV',
+        queryset=Matricula.objects.filter(estudiante=estudiante, ciclo__numero_ciclo=4).order_by('-fecha_matricula'),
+    )
+    if form.is_valid():
+        try:
+            hoy = timezone.localdate()
+            tarifa = tarifa_graduacion(hoy)
+            matricula = form.cleaned_data['matricula']
+            detalle = f'{matricula} · USD {tarifa.importe:.2f} · {hoy:%d/%m/%Y} · Tarifa desde {tarifa.vigencia:%d/%m/%Y}'
+            if revisar(request, form, detalle):
+                _, creado = emitir(request.user, matricula, tarifa_revisada=tarifa.pk, fecha_revisada=hoy)
+                messages.success(request, 'Derechos de graduación emitidos.' if creado else
+                                 'Ya se emitieron los derechos de graduación de este expediente.')
+                return redirect('finanzas_cuenta', estudiante_id)
+        except (ValidationError, DatabaseError) as error:
+            error_formulario(form, error)
+    return render(request, 'financiero/graduacion.html', {'form': form, 'estudiante': estudiante})

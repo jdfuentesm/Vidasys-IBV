@@ -1,12 +1,12 @@
 {% extends 'financiero/base.html' %}
 {% block title %}Tarifas institucionales{% endblock %}
 {% block content %}
-<a href="{% url 'finanzas_calendario' %}">Calendario financiero</a>
+<a href="{{ volver }}">Calendario financiero</a>
 <h1>Tarifas institucionales</h1>
 <p>La fecha de emisión determina el importe. Las obligaciones ya emitidas conservan su valor.</p>
 {% if form %}
 <form method="post" class="panel-curso est-formulario">{% csrf_token %}
-<h2>Programar tarifa</h2><p>Para la activación inicial registre USD 10.00 por cada concepto.</p>
+<h2>Programar tarifa</h2><p>Para la activación inicial las tarifas sugeridas son USD 5.00 de matrícula, USD 10.00 de mensualidad y USD 50.00 de derechos de graduación.</p>
 {{ form.as_p }}
 {% include 'financiero/confirmar.html' %}
 </form>
@@ -16,5 +16,5 @@
 <article class="panel-curso"><h3>{{ t.concepto }} · USD {{ t.importe|stringformat:".2f" }}</h3>
 <p>{{ t.estado }} desde {{ t.vigencia|date:"Y-m-d" }} · {{ t.motivo }}</p>
 <small>Cuenta {{ t.responsable_id }} · {{ t.registrada|date:"Y-m-d H:i:s" }}</small></article>
-{% empty %}<p>Sin tarifas. Dirección debe registrar ambos conceptos antes de emitir obligaciones.</p>{% endfor %}
+{% empty %}<p>Sin tarifas. Dirección debe registrar las tarifas aplicables antes de emitir obligaciones.</p>{% endfor %}
 {% endblock %}

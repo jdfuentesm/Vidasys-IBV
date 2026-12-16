@@ -71,8 +71,8 @@ class Command(BaseCommand):
                     from academico.planes import confirmar
                     for concepto in conceptos:
                         ReferenciaConcepto.objects.create(clave=concepto.nombre, concepto=concepto)
-                        programar(usuarios["DIRECTORA"], concepto, 10, ciclo.fecha_inicio, "Activación DEMO")
-                    guardar(ciclo,{'version':2,'emision':f'{anio}-01-01','matricula':f'{anio}-01-10','meses':[f'{anio}-{m:02}' for m in range(1,7)],
+                        programar(usuarios["DIRECTORA"], concepto, 5 if concepto.nombre == "MATRICULA" else 10, ciclo.fecha_inicio, "Activación DEMO")
+                    guardar(ciclo,{'version':3,'semestre':1,'emision':f'{anio}-01-01','matricula':f'{anio}-01-01','meses':[f'{anio}-{m:02}' for m in range(1,6)],
                         'concepto_matricula':conceptos[0].pk,'concepto_mensualidad':conceptos[1].pk})
                     for n in range(1,7):
                         materia=Materia.objects.create(codigo_materia=f'DEMO-M{n:02}',nombre=f'Materia FICTICIA {n}',numero_ciclo_formativo=1,estado='ACTIVA')

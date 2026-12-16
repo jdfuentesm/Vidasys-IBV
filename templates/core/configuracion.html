@@ -3,7 +3,7 @@
 {% block content %}
 <h1>Configuración institucional</h1>
 <div class="est-acciones">
-{% if direccion %}<a class="est-boton" href="{% url 'planes_academicos' %}">Períodos y programación</a>{% endif %}
+{% if direccion %}<a class="est-boton" href="{% url 'planes_academicos' %}">Crear período o programar materias</a>{% endif %}
 <a class="est-boton" href="{% url 'finanzas_tarifas' %}">Tarifas institucionales</a>
 <a class="est-boton" href="{% url 'finanzas_calendario' %}">Calendario financiero</a>
 {% if configura %}

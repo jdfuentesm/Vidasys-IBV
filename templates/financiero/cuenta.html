@@ -2,6 +2,7 @@
 {% block content %}
 {% if portal %}<nav class="est-acciones" aria-label="Ruta de navegación"><a href="{% url 'portal_inicio' %}">← Mi portal</a></nav>{% else %}<nav class="est-acciones" aria-label="Ruta de navegación"><a href="{% url 'finanzas_panel' %}">← Finanzas</a><a href="{% url 'estudiante_expediente' estudiante.pk %}">Expediente académico</a></nav>{% endif %}
 <div class="est-cabecera"><div><p class="seccion">ESTADO DE CUENTA · {{ estudiante.codigo_estudiante }}</p><h1>{{ estudiante.nombres }} {{ estudiante.apellidos }}</h1></div>{% if puede_cobrar and not error_cuenta %}<a class="est-boton" href="{% url 'finanzas_pago' estudiante.pk %}">Registrar pago</a>{% endif %}</div>
+{% if prepara_graduacion %}<p><a href="{% url 'finanzas_graduacion' estudiante.pk %}">Preparar derechos de graduación</a></p>{% endif %}
 {% if error_cuenta %}<p role="alert" class="mensaje error">{{ error_cuenta }}</p>{% else %}
 <section class="panel-curso fin-resumen"><div><small>Saldo pendiente total (sin anuladas)</small><strong>USD {{ saldo_total|floatformat:2 }}</strong></div><div><small>Solvencia actual · reglas institucionales</small><strong>{% if solvente %}SOLVENTE{% else %}INSOLVENTE{% endif %}</strong></div></section>
 <p>La solvencia considera vencimientos y convenios vigentes según las reglas institucionales. Un saldo futuro no implica insolvencia. Esta consulta no bloquea ni modifica el historial académico.</p>

@@ -10,6 +10,7 @@ from financiero.models import (Pago,DetallePago,Ingreso,Egreso,Donacion,Aplicaci
 CERO=Decimal('0.00')
 ORIGENES={
  'MATRICULA':'Matrículas recibidas','MENSUALIDAD':'Mensualidades recibidas',
+ 'GRADUACION':'Derechos de graduación recibidos',
  'CONVENIO':'Pagos mediante convenios','ACADEMICO_OTRO':'Otros cobros académicos',
  'ADMINISTRATIVO':'Ingresos administrativos','DON_GENERAL':'Donaciones generales',
  'DON_DIRIGIDA':'Donaciones dirigidas','DON_PADRINAZGO':'Aportes de padrinazgos recibidos',
@@ -78,7 +79,10 @@ def cargar_dinero(f):
             if categoria.startswith('C:') and o.concepto_id!=int(categoria[2:]):continue
             if categoria.startswith(('I:','E:')):continue
             nombre=o.concepto.nombre.upper().replace('Í','I')
-            origen='CONVENIO' if p.pk in es_convenio else 'MATRICULA' if nombre=='MATRICULA' else 'MENSUALIDAD' if nombre=='MENSUALIDAD' else 'ACADEMICO_OTRO'
+            origen = ('CONVENIO' if p.pk in es_convenio else {
+                'MATRICULA': 'MATRICULA', 'MENSUALIDAD': 'MENSUALIDAD',
+                'DERECHOS DE GRADUACIÓN': 'GRADUACION', 'DERECHOS DE GRADUACION': 'GRADUACION',
+            }.get(nombre, 'ACADEMICO_OTRO'))
             key=(origen,o.concepto.nombre);grupos[key]=grupos.get(key,CERO)+d.monto_aplicado;seleccion.append(d)
         if categoria.startswith(('I:','E:')) or (f.get('ciclo') and not seleccion):continue
         suma=sum((d.monto_aplicado for d in p.detalles_f7),CERO)
@@ -150,7 +154,7 @@ def cargar_dinero(f):
                 e.usuario_registra.numero_usuario,e.usuario_registra_id,'',reverse('operaciones_egreso',args=[d.solicitud_id]) if d else '',
                 e.motivo_anulacion or '',e.usuario_anula.numero_usuario if e.usuario_anula_id else '',e.fecha_anulacion,e.usuario_anula_id))
     if f.get('origen'):
-        clave=f['origen'];grupos={'ACADEMICOS':{'MATRICULA','MENSUALIDAD','CONVENIO','ACADEMICO_OTRO'},'DONACIONES':{'DON_GENERAL','DON_DIRIGIDA','DON_PADRINAZGO'}}
+        clave=f['origen'];grupos={'ACADEMICOS':{'MATRICULA','MENSUALIDAD','CONVENIO','GRADUACION','ACADEMICO_OTRO'},'DONACIONES':{'DON_GENERAL','DON_DIRIGIDA','DON_PADRINAZGO'}}
         filas=[m for m in filas if m.origen in grupos.get(clave,{clave})]
     if f.get('estado'):filas=[m for m in filas if m.estado==f['estado']]
     return sorted(filas,key=lambda m:(dia(m.fecha),m.fuente,m.pk),reverse=True),list(dict.fromkeys(avisos))

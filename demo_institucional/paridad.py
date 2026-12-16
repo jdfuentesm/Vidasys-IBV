@@ -4,6 +4,8 @@ import hashlib
 import json
 from collections import Counter
 
+from django.db.models import Count, Sum
+
 from academico.models import Asistencia, Calificacion, Curso, InscripcionCurso, Matricula, SesionClase, SolicitudAcademica
 from financiero.consultas import importes, solvente
 from financiero.models import (Beca, Caja, ConvenioPago, Donacion, Egreso, Ingreso, MovimientoCaja,
@@ -41,7 +43,15 @@ def resumen_paridad(escenario):
         modelos = (Matricula, Curso, SesionClase, Asistencia, Calificacion, SolicitudAcademica, Pago,
                    Beca, ConvenioPago, RevisionConvenio, Donacion, SolicitudPadrinazgo, Ingreso, Egreso,
                    Caja, MovimientoCaja)
+        cargos = Obligacion.objects.filter(matricula__ciclo__in=escenario.ciclos)
+        graduacion = cargos.filter(concepto__referenciaconcepto__clave='GRADUACION')
+        ordinarias = cargos.filter(concepto__referenciaconcepto__clave__in=['MATRICULA', 'MENSUALIDAD'])
+        cortes = {}
+        for nombre, grupo in (('ordinarias', ordinarias), ('graduacion', graduacion)):
+            corte = grupo.aggregate(cantidad=Count('pk'), bruto=Sum('monto_original'))
+            cortes[nombre] = {'cantidad': corte['cantidad'], 'bruto_usd': format(corte['bruto'] or 0, '.2f')}
         return {
+            'cargos_2027': cortes,
             'fecha': str(escenario.referencia),
             'conteos': {modelo._meta.db_table: modelo.objects.count() for modelo in modelos},
             'cursos': dict(Counter(Curso.objects.values_list('estado', flat=True))),

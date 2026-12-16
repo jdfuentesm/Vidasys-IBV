@@ -1,10 +1,10 @@
-from datetime import date
 from decimal import Decimal
 
 from django import forms
+from django.utils import timezone
 
 from academico.models import CicloAcademico
-from .calendario import conceptos_institucionales, meses_consecutivos, validar
+from .calendario import conceptos_institucionales, meses_semestre, validar
 from .models import ConceptoCobro
 
 
@@ -14,23 +14,21 @@ class PeriodoCicloField(forms.ModelChoiceField):
                 f'{ciclo.fecha_inicio:%d/%m/%Y} – {ciclo.fecha_fin:%d/%m/%Y}')
 
 
-class SelectorPeriodo(forms.Select):
-    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
-        opcion = super().create_option(name, value, label, selected, index, subindex, attrs)
-        if hasattr(value, 'instance'):
-            opcion['attrs']['data-primer-mes'] = value.instance.fecha_inicio.strftime('%Y-%m')
-        return opcion
+class PeriodoCiclosField(forms.ModelMultipleChoiceField):
+    label_from_instance = PeriodoCicloField.label_from_instance
 
 
 class CalendarioForm(forms.Form):
-    ciclo = PeriodoCicloField(label='Período y ciclo académico', widget=SelectorPeriodo,
-                             queryset=CicloAcademico.objects.all().order_by('-anio', 'numero_ciclo'))
-    emision = forms.DateField(label='Fecha de emisión', widget=forms.DateInput(attrs={'type': 'date'}))
-    matricula = forms.DateField(label='Vencimiento de matrícula', widget=forms.DateInput(attrs={'type': 'date'}))
-    primer_mes = forms.RegexField(
-        r'^\d{4}-\d{2}$', label='Primera mensualidad', widget=forms.TextInput(attrs={'type': 'month'}),
+    anio = forms.IntegerField(label='Año del semestre', min_value=1, max_value=9999)
+    semestre = forms.TypedChoiceField(choices=((1, 'Enero a mayo'), (8, 'Agosto a diciembre')), coerce=int)
+    ciclo = PeriodoCicloField(label='Ciclo académico', queryset=CicloAcademico.objects.order_by('-anio', 'numero_ciclo'))
+    adicionales = PeriodoCiclosField(
+        label='Otros ciclos con las mismas fechas', required=False,
+        queryset=CicloAcademico.objects.order_by('-anio', 'numero_ciclo'),
     )
-    dia_mensual = forms.IntegerField(label='Día de vencimiento mensual', min_value=1, max_value=28, initial=10)
+    dia_mensual = forms.IntegerField(label='Día de vencimiento mensual', min_value=1, max_value=28, initial=15)
+    emision = forms.DateField(label='Fecha de emisión especial', required=False,
+                              widget=forms.DateInput(attrs={'type': 'date'}))
 
     def configuracion(self):
         return self._configuracion
@@ -40,30 +38,33 @@ class CalendarioForm(forms.Form):
         if self.errors:
             return datos
         ciclo = datos['ciclo']
-        if not ciclo.fecha_inicio <= datos['emision'] <= ciclo.fecha_fin:
-            self.add_error('emision', 'Seleccione una fecha dentro del período académico.')
-        if datos['matricula'] < datos['emision']:
-            self.add_error('matricula', 'El vencimiento no puede ser anterior a la emisión.')
-        try:
-            meses = meses_consecutivos(datos['primer_mes'])
-            if date.fromisoformat(f"{meses[0]}-{datos['dia_mensual']:02}") < datos['emision']:
-                self.add_error('primer_mes', 'La primera mensualidad no puede vencer antes de la emisión.')
-        except ValueError:
-            self.add_error('primer_mes', 'Seleccione un mes válido para seis mensualidades consecutivas.')
-        if self.errors:
+        if datos['anio'] != ciclo.anio:
+            self.add_error('anio', 'El año debe coincidir con el ciclo seleccionado.')
+            return datos
+        emision = datos['emision'] or ciclo.fecha_inicio
+        if emision != ciclo.fecha_inicio and not timezone.localdate() <= emision <= ciclo.fecha_inicio:
+            self.add_error('emision', 'La emisión especial debe ser de hoy en adelante y hasta el inicio de clases.')
+            return datos
+        self.ciclos = sorted({ciclo, *datos['adicionales']}, key=lambda seleccionado: seleccionado.pk)
+        if any((otro.anio, otro.fecha_inicio, otro.fecha_fin) !=
+               (ciclo.anio, ciclo.fecha_inicio, ciclo.fecha_fin) for otro in self.ciclos):
+            self.add_error('adicionales', 'Seleccione ciclos del mismo año y con las mismas fechas académicas.')
             return datos
         conceptos = conceptos_institucionales()
         self._configuracion = {
-            'version': 2, 'concepto_matricula': conceptos[0].pk, 'concepto_mensualidad': conceptos[1].pk,
-            'emision': datos['emision'].isoformat(), 'matricula': datos['matricula'].isoformat(),
-            'meses': meses, 'dia_mensual': datos['dia_mensual'],
+            'version': 3, 'semestre': datos['semestre'],
+            'concepto_matricula': conceptos[0].pk, 'concepto_mensualidad': conceptos[1].pk,
+            'emision': emision.isoformat(),
+            'matricula': ciclo.fecha_inicio.isoformat(),
+            'meses': meses_semestre(datos['anio'], datos['semestre']), 'dia_mensual': datos['dia_mensual'],
         }
-        validar(ciclo, self._configuracion)
+        validar(ciclo, self._configuracion, para_emision=True)
         return datos
 
 
 class ConceptoForm(forms.Form):
-    nombre = forms.ChoiceField(choices=[('MATRICULA', 'Matrícula'), ('MENSUALIDAD', 'Mensualidad')])
+    nombre = forms.ChoiceField(choices=[('MATRICULA', 'Matrícula'), ('MENSUALIDAD', 'Mensualidad'),
+                                      ('GRADUACION', 'Derechos de graduación')])
     abonos = forms.ChoiceField(label='¿Se permiten abonos parciales?', choices=[('', 'Seleccione expresamente'), ('SI', 'Sí'), ('NO', 'No')])
 
 

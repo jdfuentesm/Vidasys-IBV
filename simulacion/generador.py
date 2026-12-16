@@ -158,15 +158,16 @@ class Escenario:
 
     def padrinazgo(self,n):
         obs=self.obligaciones[n][1:] if n in (20,22) else self.obligaciones[n]
-        monto=obs[0].monto_original / 2 if n in (22,29,34) else obs[0].monto_original
+        parcial = n in (22, 29, 34)
+        asignaciones = [(o.pk, o.monto_original / 2 if parcial else o.monto_original) for o in obs]
         inicio=self.inicio+timedelta(days=2) if n!=35 else self.referencia+timedelta(days=7)
         limite=self.inicio+timedelta(days=35) if n==32 else self.fin
         s=aportes.solicitar(usuario=self.secretaria,clave=self.clave(),donante_id=self.donantes[n%5].pk,
             matricula_id=self.matriculas[n].pk,inicio=inicio,limite=limite,modalidad='FIJO',
-            asignaciones=[(o.pk,monto) for o in obs],observaciones='Compromiso ficticio, no ingreso')
+            asignaciones=asignaciones,observaciones='Compromiso ficticio, no ingreso')
         datos=dict(usuario=self.directora,solicitud_id=s.pk,decision='APROBADA')
         rev=aportes.resolver(**datos);s=aportes.resolver(**datos,revision=rev,confirmar=True)
-        self.padrinazgos.append(dict(n=n,solicitud=s,inicio=inicio,limite=limite,lineas=[(o.pk,monto) for o in obs]))
+        self.padrinazgos.append(dict(n=n,solicitud=s,inicio=inicio,limite=limite,lineas=asignaciones))
 
     def donacion(self,n=None,importe='12',anular=False):
         s=next((s for s in self.padrinazgos if s['n']==n),None)

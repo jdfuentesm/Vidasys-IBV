@@ -26,24 +26,23 @@ class ConsolidacionTests(TestCase):
         cls.estudiante = FlujoAcademicoTests.estudiante
         cls.admin = Usuario.objects.create_user('control-f102c', 'control@example.test', rol='ADMINISTRADOR')
         for concepto in ConceptoCobro.objects.all():
-            Tarifa.objects.create(concepto=concepto, vigencia=date(2026, 1, 2), importe=10,
+            Tarifa.objects.create(concepto=concepto, vigencia=date(2026, 1, 2), importe=5 if concepto.nombre == "MATRICULA" else 10,
                                   responsable=cls.directora, motivo='Tarifa ficticia')
 
-    def test_vista_previa_siete_obligaciones_y_permiso_dia(self):
-        CicloAcademico.objects.filter(pk=self.ciclo.pk).update(fecha_fin=date(2026, 6, 3))
+    def test_vista_previa_seis_obligaciones_y_permiso_dia(self):
+        CicloAcademico.objects.filter(pk=self.ciclo.pk).update(fecha_inicio=date(2026, 1, 3), fecha_fin=date(2026, 6, 3))
         url = reverse('finanzas_calendario')
-        datos = {'ciclo': self.ciclo.pk, 'emision': '2026-01-03',
-                 'matricula': '2026-01-03', 'primer_mes': '2026-01', 'dia_mensual': 12}
+        datos = {'ciclo': self.ciclo.pk, 'anio': 2026, 'semestre': 1, 'dia_mensual': 12}
         self.client.force_login(self.secretaria)
         self.assertEqual(self.client.post(url, datos).status_code, 403)
         self.client.force_login(self.admin)
         vista = self.client.post(url, datos).context['form']
-        self.assertEqual(vista.vista_previa[-1]['vencimiento'], date(2026, 6, 10))
+        self.assertEqual(vista.vista_previa[-1]['vencimiento'], date(2026, 5, 15))
         self.client.force_login(self.directora)
         vista = self.client.post(url, datos).context['form']
-        self.assertEqual(vista.total, 70)
-        self.assertEqual(len(vista.vista_previa), 7)
-        self.assertEqual(vista.vista_previa[-1]['vencimiento'], date(2026, 6, 12))
+        self.assertEqual(vista.total, 55)
+        self.assertEqual(len(vista.vista_previa), 6)
+        self.assertEqual(vista.vista_previa[-1]['vencimiento'], date(2026, 5, 12))
         self.assertEqual(self.client.post(url, datos | {'firma': vista.firma}).status_code, 302)
         self.ciclo.refresh_from_db()
         self.assertEqual(leer(self.ciclo)['dia_mensual'], 12)

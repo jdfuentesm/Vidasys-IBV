@@ -36,20 +36,20 @@ class TarifasTests(TestCase):
                 fecha_inicio=inicio, fecha_fin=fin, modalidad='PRESENCIAL', estado='ACTIVO')
         from academico.planes import confirmar
         confirmar(actor=self.directora, ciclo_id=ciclo.pk)
-        guardar(ciclo, dict(version=2, emision=str(inicio), matricula=f'{anio}-01-10',
-            meses=[f'{anio}-{n:02}' for n in range(1, 7)],
+        guardar(ciclo, dict(version=3, semestre=1, emision=str(inicio), matricula=str(inicio),
+            meses=[f'{anio}-{n:02}' for n in range(1, 6)],
             concepto_matricula=self.conceptos[0].pk, concepto_mensualidad=self.conceptos[1].pk))
         return dict(ciclo=ciclo, estudiante=self.estudiante, numero_matricula=f'M-{anio}',
                     fecha_matricula=inicio)
 
     @patch('django.utils.timezone.localdate', return_value=date(2026, 12, 1))
     def test_cambio_preserva_recibo_saldos_y_pendientes(self, reloj):
-        for concepto in self.conceptos:
-            programar(self.directora, concepto, 10, date(2027, 1, 1), 'Inicial de prueba')
+        for concepto, importe in zip(self.conceptos, [5, 10]):
+            programar(self.directora, concepto, importe, date(2027, 1, 1), 'Inicial de prueba')
         datos = self.periodo(2027)
         anterior = matricular(**datos)[0]
-        self.assertEqual(cuenta(self.estudiante)['saldo_total'], 70)
-        base.FinancieroTests.pagar(self, anterior.obligaciones.order_by('pk').first(), '10')
+        self.assertEqual(cuenta(self.estudiante)['saldo_total'], 55)
+        base.FinancieroTests.pagar(self, anterior.obligaciones.order_by('pk').first(), '5')
         def historial():
             return [list(q.order_by('pk').values()) for q in
                     (anterior.obligaciones, Pago.objects, DetallePago.objects)]
@@ -59,10 +59,10 @@ class TarifasTests(TestCase):
         self.assertFalse(matricular(**datos)[2])
         nueva = matricular(**self.periodo(2028))[0]
         self.assertEqual(list(nueva.obligaciones.order_by('pk').values_list('monto_original', flat=True)),
-                         [15, 12, 12, 12, 12, 12, 12])
+                         [15, 12, 12, 12, 12, 12])
         self.assertEqual(historial(), antes)
-        self.assertEqual(TarifaAplicada.objects.count(), 14)
-        self.assertEqual(cuenta(self.estudiante)['saldo_total'], 147)
+        self.assertEqual(TarifaAplicada.objects.count(), 12)
+        self.assertEqual(cuenta(self.estudiante)['saldo_total'], 125)
         self.assertTrue(solvente(self.estudiante))
         reloj.return_value = date(2027, 2, 11)
         self.assertFalse(solvente(self.estudiante))

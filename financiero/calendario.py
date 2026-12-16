@@ -45,6 +45,12 @@ def meses_consecutivos(primero):
     return meses
 
 
+def meses_semestre(anio, semestre):
+    if semestre not in (1, 8):
+        raise ValidationError('Seleccione el semestre de enero o agosto.')
+    return [date(anio, mes, 1).strftime('%Y-%m') for mes in range(semestre, semestre + 5)]
+
+
 def conceptos_institucionales():
     claves = ('MATRICULA', 'MENSUALIDAD')
     referencias = ReferenciaConcepto.objects.select_related('concepto').in_bulk(claves)
@@ -61,15 +67,14 @@ def ruta(ciclo):
 
 def validar(ciclo, datos, *, para_emision=False):
     version = datos.get('version', 1)
-    if version not in (1, 2):
+    if version not in (1, 2, 3):
         raise ValidationError('Versión de calendario financiero desconocida.')
-    if para_emision and version == 1 and not permite_legado_sintetico():
-        raise ValidationError('Este calendario histórico tiene cinco mensualidades. '
-                              'Dirección o Administración debe configurar un calendario de seis mensualidades.')
+    if para_emision and version != 3 and not permite_legado_sintetico():
+        raise ValidationError('Este calendario histórico se conserva para consulta. Configure un ciclo con el calendario vigente para nuevas matrículas.')
     try:
         emision = date.fromisoformat(datos['emision'])
         matricula = date.fromisoformat(datos['matricula'])
-        dia = datos.get('dia_mensual', 10) if version == 2 else 10
+        dia = datos.get('dia_mensual', 15 if version == 3 else 10) if version != 1 else 10
         if not isinstance(dia, int) or not 1 <= dia <= 28:
             raise ValidationError('Seleccione un día de vencimiento del 1 al 28.')
         meses = [date.fromisoformat(f'{mes}-{dia:02}') for mes in datos['meses']]
@@ -86,8 +91,14 @@ def validar(ciclo, datos, *, para_emision=False):
             raise ValidationError('El intervalo de mensualidades excede las fechas válidas.') from None
         if list(datos['meses']) != esperados:
             raise ValidationError('Las seis mensualidades deben corresponder a meses consecutivos.')
-    if not ciclo.fecha_inicio <= emision <= ciclo.fecha_fin:
-        raise ValidationError('La emisión debe quedar dentro de las fechas del ciclo.')
+    if version == 3:
+        esperados = meses_semestre(ciclo.anio, datos.get('semestre'))
+        if list(datos['meses']) != esperados or matricula != ciclo.fecha_inicio:
+            raise ValidationError('Mantenga los cinco meses del semestre y el vencimiento de matrícula en el inicio de clases.')
+        if para_emision and conceptos != conceptos_institucionales():
+            raise ValidationError('El calendario debe utilizar los conceptos institucionales vigentes.')
+    if version != 3 and not ciclo.fecha_inicio <= emision <= ciclo.fecha_fin:
+        raise ValidationError('La emisión debe quedar dentro de las fechas del ciclo histórico.')
     if version == 1 and any(not ciclo.fecha_inicio <= fecha <= ciclo.fecha_fin for fecha in [matricula, *meses]):
         raise ValidationError('Los vencimientos del calendario histórico deben quedar dentro de las fechas del ciclo.')
     if matricula < emision:
@@ -127,7 +138,7 @@ def guardar(ciclo, datos, *, prevision=None):
     # Mismo orden de bloqueo que matrícula: serializa configuración y altas.
     with transaction.atomic():
         ciclo = CicloAcademico.objects.select_for_update().get(pk=ciclo.pk)
-        validar(ciclo, datos)
+        validar(ciclo, datos, para_emision=datos.get('version') == 3)
         from academico.models import Matricula
         transaccional = usa_base_de_datos()
         if Matricula.objects.filter(ciclo=ciclo).exists():

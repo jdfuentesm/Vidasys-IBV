@@ -1424,6 +1424,15 @@ class ReferenciaConcepto(models.Model):
 
     class Meta:
         constraints = [
-            models.CheckConstraint(condition=models.Q(clave__in=('MATRICULA', 'MENSUALIDAD')),
+            models.CheckConstraint(condition=models.Q(clave__in=('MATRICULA', 'MENSUALIDAD', 'GRADUACION')),
                                    name='ck_referencia_concepto_institucional'),
         ]
+
+
+class DerechoGraduacion(models.Model):
+    """El expediente identifica la única carrera institucional que registra el sistema."""
+
+    estudiante = models.OneToOneField('academico.Estudiante', on_delete=models.PROTECT)
+    obligacion = models.OneToOneField(Obligacion, on_delete=models.PROTECT)
+    autorizado_por = models.ForeignKey('core.Usuario', on_delete=models.PROTECT)
+    autorizado = models.DateTimeField(auto_now_add=True)

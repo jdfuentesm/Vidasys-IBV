@@ -34,6 +34,8 @@ def calendario_ficticio(ciclo, responsable, *, historico=False):
         ReferenciaConcepto.objects.get_or_create(clave=concepto.nombre, defaults={'concepto': concepto})
     from simulacion.tarifas import historicas
     historicas([matricula, mensualidad], responsable, "2026-01-01")
-    guardar(ciclo, {'version': 1 if historico else 2, 'emision': '2026-01-01', 'matricula': '2026-01-10',
-        'meses': ['2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07'][:5 if historico else 6],
+    guardar(ciclo, {'version': 1 if historico else 3, 'semestre': 1, 'emision': '2026-01-01',
+        'matricula': '2026-01-10' if historico else str(ciclo.fecha_inicio),
+        'meses': ['2026-02', '2026-03', '2026-04', '2026-05', '2026-06'] if historico else
+        ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05'],
         'concepto_matricula': matricula.pk, 'concepto_mensualidad': mensualidad.pk})

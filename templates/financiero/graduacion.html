@@ -1,0 +1,14 @@
+{% extends 'financiero/base.html' %}
+{% block title %}Derechos de graduación{% endblock %}
+{% block content %}
+<p><a href="{% url 'finanzas_cuenta' estudiante.pk %}">← Estado de cuenta</a></p>
+<h1>Derechos de graduación</h1>
+<p>{{ estudiante.codigo_estudiante }} · {{ estudiante.nombres }} {{ estudiante.apellidos }}</p>
+<p>El cargo requiere el cierre del ciclo IV y sus seis materias aprobadas.</p>
+<p><a href="{% url 'finanzas_tarifas' %}">Autorizar tarifa aplicable</a></p>
+<form method="post" class="panel-curso est-formulario">
+  {% csrf_token %}
+  {{ form.as_p }}
+  {% include 'financiero/confirmar.html' %}
+</form>
+{% endblock %}

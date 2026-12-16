@@ -33,11 +33,15 @@ def preparar_personal(escenario):
 def preparar_conceptos():
     matricula = ConceptoCobro.objects.create(nombre='MATRICULA', estado='ACTIVO', permite_abonos=False)
     mensualidad = ConceptoCobro.objects.create(nombre='MENSUALIDAD', estado='ACTIVO', permite_abonos=True)
+    graduacion = ConceptoCobro.objects.create(
+        nombre="DERECHOS DE GRADUACIÓN", estado="ACTIVO", permite_abonos=False,
+    )
     ReferenciaConcepto.objects.bulk_create([
         ReferenciaConcepto(clave='MATRICULA', concepto=matricula),
         ReferenciaConcepto(clave='MENSUALIDAD', concepto=mensualidad),
+        ReferenciaConcepto(clave='GRADUACION', concepto=graduacion),
     ])
-    return matricula, mensualidad
+    return matricula, mensualidad, graduacion
 
 
 def preparar_materias():
@@ -47,10 +51,13 @@ def preparar_materias():
 
 
 def preparar_cursos(escenario):
-    matricula, mensualidad = preparar_conceptos()
+    matricula, mensualidad, graduacion = preparar_conceptos()
     from simulacion.tarifas import historicas
     historicas([matricula, mensualidad], escenario.usuarios["DIRECTORA"], date(2026, 7, 1))
-    historicas([matricula, mensualidad], escenario.usuarios["DIRECTORA"], escenario.inicio, "10.00")
+    directora = escenario.usuarios["DIRECTORA"]
+    historicas([matricula], directora, escenario.inicio, "5.00")
+    historicas([mensualidad], directora, escenario.inicio, "10.00")
+    historicas([graduacion], directora, escenario.inicio, "50.00")
     materias = preparar_materias()
     escenario.ciclos, escenario.cursos = [], []
     for nivel, numero in enumerate((2, 4), 1):
@@ -60,9 +67,9 @@ def preparar_cursos(escenario):
         )
         escenario.ciclos.append(ciclo)
         calendario.guardar(ciclo, {
-            'emision': str(escenario.inicio), 'matricula': str(escenario.inicio + timedelta(days=9)),
-            'version': 2, 'dia_mensual': 10,
-            'meses': [mes(escenario.inicio, n).strftime('%Y-%m') for n in range(6)],
+            'emision': str(escenario.inicio), 'matricula': str(escenario.inicio),
+            'version': 3, 'semestre': 1, 'dia_mensual': 15,
+            'meses': calendario.meses_semestre(escenario.inicio.year, 1),
             'concepto_matricula': matricula.pk, 'concepto_mensualidad': mensualidad.pk,
         })
         codigos = [(codigo, docente) for codigo, _, docente, grupo in MATERIAS if grupo == numero]

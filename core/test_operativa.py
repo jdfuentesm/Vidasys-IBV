@@ -94,8 +94,8 @@ class EstudiantesOperativosF83Tests(TestCase):
             self.assertContains(r, 'Volver al expediente')
         self.assertEqual(Matricula.objects.count(), 1)
         self.assertEqual(InscripcionCurso.objects.count(), 6)
-        self.assertEqual(Obligacion.objects.count(), 7)
-        self.assertEqual(sum(Obligacion.objects.values_list('monto_original',flat=True)), Decimal('140'))
+        self.assertEqual(Obligacion.objects.count(), 6)
+        self.assertEqual(sum(Obligacion.objects.values_list('monto_original',flat=True)), Decimal('120'))
 
     def test_matricula_invalida_preserva_formulario_sin_cambios(self):
         Curso.objects.filter(pk=self.cursos[0].pk).update(estado='CANCELADO')

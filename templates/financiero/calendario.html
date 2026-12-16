@@ -1,18 +1,19 @@
-{% extends 'financiero/base.html' %}{% load static %}{% block title %}Calendario financiero
+{% extends 'financiero/base.html' %}{% block title %}Calendario financiero
 {% endblock %}
 {% block content %}
 <p><a href="{% url 'finanzas_panel' %}">← Finanzas</a></p><h1>Calendario financiero por ciclo</h1>
 <p><a href="{% url 'finanzas_tarifas' %}">Tarifas institucionales</a></p>
 {% for ciclo, detalle in ciclos %}<article class="panel-curso"><h2>{{ ciclo }}</h2><p>{{ detalle }}</p></article>
 {% empty %}<p>No hay períodos configurados.</p>{% endfor %}
-{% if form %}<p>Seleccione el ciclo académico y el primer mes. El calendario financiero genera seis meses consecutivos. Los vencimientos pueden continuar después del cierre académico.</p>
+{% if form %}<p>Seleccione el año, el semestre y los ciclos. La matrícula vence al iniciar clases. El calendario genera las cinco mensualidades del semestre.</p>
 <p>Esta configuración se conserva por ciclo y no puede reemplazarse cuando ya existen matrículas.</p>
-<form method="post" class="panel-curso est-formulario">{% csrf_token %}{{ form.non_field_errors }}<div class="est-campos">{% for field in form %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div><script src="{% static 'js/calendario_financiero.js' %}" defer></script>
+<form method="post" class="panel-curso est-formulario">{% csrf_token %}{{ form.non_field_errors }}{% if form.autorizar %}<p><a href="{{ form.autorizar }}">Autorizar la tarifa faltante</a></p>{% endif %}<div class="est-campos">{% for field in form %}{% if field.name != "emision" %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}</div>{% if request.user.rol == "DIRECTORA" %}<details{% if form.emision.errors %} open{% endif %}><summary>Configuración avanzada</summary>{{ form.emision.label_tag }}{{ form.emision }}{{ form.emision.errors }}</details>{% endif %}
 {% if form.vista_previa %}
 <div style="overflow-x:auto"><table><caption>Obligaciones previstas · Total USD {{ form.total|floatformat:2 }}</caption>
 <thead><tr><th>Concepto</th><th>Emisión</th><th>Vencimiento</th><th>Tarifa vigente desde</th><th>Importe</th></tr></thead>
-<tbody>{% for fila in form.vista_previa %}<tr><td>{{ fila.concepto }} {{ fila.numero|default:"" }}</td><td>{{ fila.emision|date:"d/m/Y" }}</td><td>{{ fila.vencimiento|date:"d/m/Y" }}</td><td>{{ fila.vigencia|date:"d/m/Y" }}</td><td>USD {{ fila.importe|floatformat:2 }}</td></tr>{% endfor %}</tbody></table></div>
+<tbody>{% for fila in form.vista_previa %}<tr><td>{% if fila.numero %}{{ fila.vencimiento|date:"F"|capfirst }}{% else %}{{ fila.concepto }}{% endif %}</td><td>{{ fila.emision|date:"d/m/Y" }}</td><td>{{ fila.vencimiento|date:"d/m/Y" }}</td><td>{{ fila.vigencia|date:"d/m/Y" }}</td><td>USD {{ fila.importe|floatformat:2 }}</td></tr>{% endfor %}</tbody></table></div>
+{% if form.ciclo_iv %}<p>Ciclo IV · Derechos de graduación futuros. {% if form.graduacion %}Tarifa prevista USD {{ form.graduacion|floatformat:2 }}.{% else %}Tarifa inicial sugerida USD 50.00. <a href="{% url 'finanzas_tarifas' %}?concepto=GRADUACION">Consultar o autorizar tarifa</a>.{% endif %} El cargo se emite al completar el cuarto ciclo.</p>{% endif %}
 {% endif %}<div class="est-acciones">{% include 'financiero/confirmar.html' %}</div></form>
-<section class="panel-curso"><h2>Conceptos de cobro iniciales</h2><p>Si faltan MATRÍCULA o MENSUALIDAD en el catálogo, créelos indicando expresamente si admiten abonos. Un concepto previo nunca se reemplaza desde aquí.</p><form action="{% url 'finanzas_concepto' %}" method="post">{% csrf_token %}{{ conceptos.non_field_errors }}<div class="est-campos">{% for field in conceptos %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div><div class="est-acciones"><button type="submit">Crear concepto faltante</button></div></form></section>
+<section class="panel-curso"><h2>Conceptos de cobro iniciales</h2><p>Si faltan matrícula, mensualidad o derechos de graduación en el catálogo, créelos indicando expresamente si admiten abonos. Un concepto previo nunca se reemplaza desde aquí.</p><form action="{% url 'finanzas_concepto' %}" method="post">{% csrf_token %}{{ conceptos.non_field_errors }}<div class="est-campos">{% for field in conceptos %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div><div class="est-acciones"><button type="submit">Crear concepto faltante</button></div></form></section>
 {% else %}<p>Dirección o Administración debe configurar el calendario.</p>{% endif %}
 {% endblock %}

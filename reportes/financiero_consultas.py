@@ -325,7 +325,7 @@ def panel(f):
     pendientes=sum(m.objects.filter(estado='PENDIENTE').count() for m,*_ in SOLICITUDES)
     egs=SolicitudEgreso.objects.filter(estado='APROBADA',desembolso__isnull=True)
     total_egs=egs.aggregate(n=Sum('monto'))['n'] or CERO
-    operaciones=[tarjeta('Ingresos académicos recibidos',sum((montos[k] for k in ('MATRICULA','MENSUALIDAD','CONVENIO','ACADEMICO_OTRO')),CERO),'resultados',origen='ACADEMICOS'),
+    operaciones=[tarjeta('Ingresos académicos recibidos',sum((montos[k] for k in ('MATRICULA','MENSUALIDAD','CONVENIO','GRADUACION','ACADEMICO_OTRO')),CERO),'resultados',origen='ACADEMICOS'),
         tarjeta('Ingresos administrativos',montos['ADMINISTRATIVO'],'resultados',origen='ADMINISTRATIVO'),
         tarjeta('Donaciones recibidas',sum((montos[k] for k in ('DON_GENERAL','DON_DIRIGIDA','DON_PADRINAZGO')),CERO),'resultados',origen='DONACIONES'),
         tarjeta('Egresos desembolsados',egresos,'resultados',origen='EGRESO'),tarjeta('Resultado financiero verificado',ingresos-egresos,'resultados'),
