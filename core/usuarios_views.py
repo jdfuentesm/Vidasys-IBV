@@ -1,6 +1,7 @@
 from functools import wraps
 
 from django.contrib import messages
+from django import forms
 from django.contrib.auth import logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import SetPasswordForm, PasswordChangeForm
@@ -9,15 +10,17 @@ from django.core.paginator import Paginator
 from django.db import DatabaseError, IntegrityError, transaction
 from django.db.models import Q
 from django.http import HttpResponseForbidden
+from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
-from academico.models import Estudiante
+from academico.docencia import ROLES_DOCENTES
+from academico.models import Estudiante, Maestro
 from .models import Usuario
-from .usuarios_forms import CuentaForm, AltaCuentaForm, VinculoEstudianteForm
-from .usuarios_servicios import es_administrador, guardar_cuenta, vincular_estudiante, restablecer_acceso
+from .usuarios_forms import CuentaForm, AltaCuentaForm, VinculoEstudianteForm, VinculoDocenteForm
+from .usuarios_servicios import es_administrador, guardar_cuenta, vincular_estudiante, restablecer_acceso, cambiar_vinculo_docente
 
 
 def administracion(view):
@@ -63,6 +66,13 @@ def listado(request):
 @sensitive_post_parameters()
 def formulario(request, usuario_id=None):
     usuario=get_object_or_404(Usuario,pk=usuario_id) if usuario_id else None
+    maestro = None
+    if usuario is None and request.GET.get('docente'):
+        try:
+            maestro_id = forms.IntegerField(min_value=1, max_value=2**63 - 1).clean(request.GET['docente'])
+        except ValidationError:
+            return HttpResponseForbidden('Expediente docente inválido.')
+        maestro = get_object_or_404(Maestro, pk=maestro_id)
     clase=CuentaForm if usuario else AltaCuentaForm
     form=clase(request.POST if request.method=='POST' else None,instance=usuario)
     if request.method=='POST' and form.is_valid():
@@ -73,16 +83,29 @@ def formulario(request, usuario_id=None):
                 messages.success(request,'Cuenta actualizada. Su sesión administrativa se cerró por el cambio de acceso.')
                 return redirect('login')
             messages.success(request,'Cuenta actualizada.' if usuario_id else 'Cuenta creada. Debe cambiar su contraseña temporal al ingresar.')
+            if maestro and cuenta.rol in ROLES_DOCENTES:
+                return redirect(reverse('usuarios_vincular', args=[cuenta.pk]) + f'?docente={maestro.pk}')
             return redirect('usuarios_editar',usuario_id=cuenta.pk)
         except (ValidationError,DatabaseError) as error:
             mostrar_error(form,error)
-    return render(request,'core/usuarios/formulario.html',{'form':form,'cuenta':usuario})
+    return render(request,'core/usuarios/formulario.html',{'form':form,'cuenta':usuario,'docente':maestro,
+        'vinculo_docente': usuario and usuario.rol in ROLES_DOCENTES,
+        'perfil_docente': Maestro.objects.filter(usuario=usuario).first() if usuario else None})
 
 
 @administracion
 @require_http_methods(['GET','POST'])
 def vinculo(request, usuario_id):
     usuario=get_object_or_404(Usuario,pk=usuario_id)
+    if usuario.rol in ROLES_DOCENTES:
+        maestro = None
+        if request.GET.get('docente'):
+            try:
+                maestro_id = forms.IntegerField(min_value=1, max_value=2**63 - 1).clean(request.GET['docente'])
+            except ValidationError:
+                return HttpResponseForbidden('Expediente docente inválido.')
+            maestro = get_object_or_404(Maestro, pk=maestro_id)
+        return _vinculo_docente(request, cuenta=usuario, maestro=maestro)
     if usuario.rol!='ESTUDIANTE':
         return HttpResponseForbidden('Solo se vinculan cuentas de rol ESTUDIANTE.')
     form=VinculoEstudianteForm(request.POST if request.method=='POST' else None)
@@ -138,3 +161,35 @@ def cambiar_password(request):
         except (ValidationError,DatabaseError) as error:
             mostrar_error(form,error)
     return render(request,'core/usuarios/cambiar_password.html',{'form':form})
+
+
+@administracion
+@require_http_methods(['GET', 'POST'])
+def vinculo_desde_maestro(request, maestro_id):
+    return _vinculo_docente(request, maestro=get_object_or_404(Maestro, pk=maestro_id))
+
+
+def _vinculo_docente(request, *, maestro=None, cuenta=None):
+    vinculado = (Maestro.objects.filter(usuario=cuenta).select_related('usuario').first()
+                 if cuenta else maestro if maestro.usuario_id else None)
+    datos = request.POST if request.method == 'POST' else None
+    form = VinculoDocenteForm(datos, maestro=maestro, cuenta=cuenta, vinculado=vinculado)
+    revision = f'{vinculado.pk}:{vinculado.usuario_id}' if vinculado else ''
+    if request.method == 'POST' and form.is_valid():
+        try:
+            if request.POST.get('vinculo_previo', '') != revision:
+                raise ValidationError('El vínculo cambió. Revise y confirme nuevamente.')
+            seleccionado = form.cleaned_data['maestro']
+            cambiar_vinculo_docente(actor=request.user, usuario_id=form.cleaned_data['cuenta'].pk,
+                                    maestro_id=seleccionado.pk, retirar=bool(vinculado),
+                                    motivo=form.cleaned_data['motivo'])
+        except (ValidationError, DatabaseError) as error:
+            mostrar_error(form, error)
+        else:
+            messages.success(request, 'Vínculo retirado. El acceso a los cursos se actualizó.'
+                             if vinculado else 'Vínculo docente confirmado.')
+            return redirect('catalogo_maestro_editar', pk=seleccionado.pk)
+    return render(request, 'core/usuarios/vinculo_docente.html', {
+        'form': form, 'cuenta': cuenta, 'maestro': maestro, 'vinculado': vinculado,
+        'revision': revision,
+    })

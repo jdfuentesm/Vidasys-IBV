@@ -10,6 +10,7 @@ from core.models import Usuario
 from financiero.calendario import legado_sintetico
 from simulacion.generador import Escenario, generar_en_memoria, verificar_memoria
 
+from .catalogo import PERSONAL
 from .semilla import preparar_conceptos, preparar_cursos, preparar_materias, preparar_personal
 
 REFERENCIA = date(2027, 3, 25)
@@ -68,7 +69,7 @@ def generar_demo_limpia():
         materias = preparar_materias()
         conceptos = preparar_conceptos()
     escenario.resumen = {
-        'cuentas_administrativas': len(escenario.claves) - len(escenario.maestros),
+        'cuentas_administrativas': len(PERSONAL),
         'docentes': len(escenario.maestros),
         'materias': len(materias),
         'conceptos_cobro': len(conceptos),

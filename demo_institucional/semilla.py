@@ -17,14 +17,18 @@ def mes(fecha, desplazamiento):
 
 
 def preparar_personal(escenario):
-    docentes = cargar_nomina()['docentes']
+    nomina = cargar_nomina()
+    docentes = nomina['docentes']
+    cuentas = {}
     for cuenta, rol in PERSONAL:
         usuario = escenario.usuario(cuenta, rol)
         escenario.usuarios.setdefault(rol, usuario)
+        cuentas[cuenta] = usuario
+    vinculos = {codigo: cuentas[cuenta] for cuenta, codigo in nomina.get('vinculos_docentes', {}).items()}
     escenario.maestros = {}
     for clave in DOCENTES:
         nombres, apellidos = docentes[clave]
-        cuenta = escenario.usuario(f'demo-doc-{clave}', 'MAESTRO')
+        cuenta = vinculos.get(clave) or escenario.usuario(f'demo-doc-{clave}', 'MAESTRO')
         escenario.maestros[clave] = Maestro.objects.create(
             usuario=cuenta, nombres=nombres, apellidos=apellidos, pais='SV', estado='ACTIVO',
         )

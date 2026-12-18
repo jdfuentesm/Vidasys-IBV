@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
+from .docencia import puede_ejercer
 from .forms import FilaAsistenciaForm, FilaCalificacionForm
 from .presentacion_docente import presentar_libro, presentar_asistencia
 from .flujo_views import autorizar_clase_extraordinaria
@@ -36,7 +37,7 @@ def probar_conexion(request):
 
 @login_required
 def registrar_asistencia(request):
-    if not request.user.is_active or request.user.rol != "MAESTRO":
+    if not puede_ejercer(request.user):
         return HttpResponseForbidden("Solo un docente con cuenta activa puede registrar asistencia.")
     contexto = {"cursos": [], "sesiones": [], "curso": None, "sesion": None, "filas": []}
     datos = request.POST if request.method == "POST" else request.GET
@@ -49,7 +50,7 @@ def registrar_asistencia(request):
 
     try:
         curso_id, sesion_id = identificador("curso"), identificador("sesion")
-        cursos = Curso.objects.filter(maestro__usuario=request.user).select_related("materia", "ciclo", "maestro")
+        cursos = Curso.objects.filter(maestro__usuario=request.user, maestro__estado="ACTIVO").select_related("materia", "ciclo", "maestro")
         contexto["cursos"] = list(cursos)
         if not curso_id:
             if request.method == "POST":
@@ -59,10 +60,10 @@ def registrar_asistencia(request):
             seleccion = cursos
             if request.method == "POST":
                 # No hacer FOR UPDATE sobre joins; bloquear solo la tabla principal.
-                seleccion = Curso.objects.filter(maestro__usuario=request.user).select_for_update(of=("self",))
+                seleccion = Curso.objects.filter(maestro__usuario=request.user, maestro__estado="ACTIVO").select_for_update(of=("self",))
             curso = get_object_or_404(seleccion, pk=curso_id)
             if request.method == "POST":
-                get_object_or_404(Maestro.objects.select_for_update(), pk=curso.maestro_id, usuario=request.user)
+                get_object_or_404(Maestro.objects.select_for_update(), pk=curso.maestro_id, usuario=request.user, estado="ACTIVO")
             contexto["curso"] = curso
             if request.method == "POST" and curso.estado in ("FINALIZADO", "CANCELADO"):
                 return HttpResponseForbidden("Curso cerrado: asistencia solo para consulta. Solicite revisión de Dirección.")
@@ -134,14 +135,14 @@ def registrar_asistencia(request):
 
 @login_required
 def registrar_calificacion(request):
-    if not request.user.is_active or request.user.rol != "MAESTRO":
+    if not puede_ejercer(request.user):
         return HttpResponseForbidden("Solo un docente con cuenta activa puede registrar calificaciones.")
 
     contexto = {"cursos": [], "filas": [], "curso": None,
                 "columnas": [(campo, Calificacion._meta.get_field(campo).verbose_name,
                               limite) for campo, limite in Calificacion.LIMITES_COMPONENTES.items()]}
     try:
-        cursos = Curso.objects.filter(maestro__usuario=request.user).select_related("materia", "ciclo", "maestro")
+        cursos = Curso.objects.filter(maestro__usuario=request.user, maestro__estado="ACTIVO").select_related("materia", "ciclo", "maestro")
         contexto["cursos"] = list(cursos)
         datos = request.POST if request.method == "POST" else request.GET
         curso_id = datos.get("curso")
@@ -159,7 +160,7 @@ def registrar_calificacion(request):
         with transaction.atomic():
             if request.method == "POST":
                 curso = get_object_or_404(Curso.objects.select_for_update(), pk=curso.pk)
-                get_object_or_404(Maestro.objects.select_for_update(), pk=curso.maestro_id, usuario=request.user)
+                get_object_or_404(Maestro.objects.select_for_update(), pk=curso.maestro_id, usuario=request.user, estado="ACTIVO")
                 if curso.estado != "ACTIVO":
                     return HttpResponseForbidden("El curso dejó de estar activo. Recargue el libro.")
             inscripciones = InscripcionCurso.objects.filter(curso=curso).order_by("pk")

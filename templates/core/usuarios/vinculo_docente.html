@@ -1,0 +1,13 @@
+{% extends 'core/usuarios/base.html' %}
+{% block title %}Vínculo docente{% endblock %}
+{% block content %}
+{% if maestro %}<p><a href="{% url 'catalogo_maestro_editar' maestro.pk %}">Volver al expediente</a></p>{% elif cuenta %}<p><a href="{% url 'usuarios_editar' cuenta.pk %}">Volver a la cuenta</a></p>{% endif %}
+<h1>Vínculo docente</h1>
+{% if vinculado %}<p>{{ vinculado }} · {{ vinculado.usuario }}. Para corregir el vínculo, justifique y confirme su retiro. La cuenta dejará de acceder a los cursos de este expediente.</p>{% else %}<p>Seleccione la cuenta y el expediente. Verifique la identidad antes de confirmar.</p>{% endif %}
+<form method="post" class="panel-curso est-formulario">
+  {% csrf_token %}
+  <input type="hidden" name="vinculo_previo" value="{{ revision }}">
+  {{ form.as_p }}
+  <button type="submit">{% if vinculado %}Retirar vínculo{% else %}Confirmar vínculo docente{% endif %}</button>
+</form>
+{% endblock %}

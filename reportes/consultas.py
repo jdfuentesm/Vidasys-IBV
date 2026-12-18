@@ -2,7 +2,8 @@
 from decimal import Decimal
 from django.db.models import Prefetch
 from django.core.exceptions import PermissionDenied
-from .catalogo import CATALOGO
+from academico.docencia import puede_ejercer
+from .catalogo import CATALOGO, CURSOS_PROPIOS
 
 from academico.models import Asistencia, InscripcionCurso, Matricula
 from financiero.consultas import importes, solvente
@@ -26,9 +27,10 @@ def filtrar(qs,filtros,*,ciclo,curso,estudiante):
     return qs
 
 
-def inscripciones(usuario,filtros):
+def inscripciones(usuario,filtros, *, docencia=False):
     qs=InscripcionCurso.objects.select_related('matricula__estudiante','matricula__ciclo','curso__materia','calificacion')
-    if usuario.rol=='MAESTRO':qs=qs.filter(curso__maestro__usuario=usuario)
+    if usuario.rol == "MAESTRO" or (docencia and usuario.rol == "PASTOR_PRINCIPAL"):
+        qs=qs.filter(curso__maestro__usuario=usuario, curso__maestro__estado="ACTIVO")
     return filtrar(qs,filtros,ciclo='matricula__ciclo_id',curso='curso_id',estudiante='matricula__estudiante_id')
 
 
@@ -58,6 +60,8 @@ def pagos(filtros):
 def generar(tipo,usuario,filtros):
     if tipo not in CATALOGO or not usuario.is_active or usuario.rol not in CATALOGO[tipo][1]:
         raise PermissionDenied('Reporte no autorizado para este rol.')
+    if usuario.rol in CURSOS_PROPIOS and not puede_ejercer(usuario):
+        raise PermissionDenied('La cuenta no dispone de acceso docente.')
     filas=[];totales=[];nota=''
     if tipo=='matriculas':
         qs=Matricula.objects.select_related('estudiante','ciclo')
@@ -70,7 +74,7 @@ def generar(tipo,usuario,filtros):
         totales=[('Matrículas',len(registros)),('Estudiantes distintos',len({m.estudiante_id for m in registros}))]
     elif tipo in ('inscripciones','calificaciones','estados'):
         campo='fecha_inscripcion' if tipo=='inscripciones' else 'matricula__fecha_matricula'
-        registros=list(periodo(inscripciones(usuario,filtros),campo,filtros).order_by('matricula__ciclo__anio','curso__materia__nombre','matricula__estudiante__apellidos','pk'))
+        registros=list(periodo(inscripciones(usuario,filtros,docencia=True),campo,filtros).order_by('matricula__ciclo__anio','curso__materia__nombre','matricula__estudiante__apellidos','pk'))
         columnas=['Ciclo','Curso','Materia','Código','Estudiante','Estado de inscripción']
         if tipo=='calificaciones':columnas+=['Nota registrada (provisional hasta el cierre)','Estado de calificación']
         for i in registros:
@@ -84,7 +88,7 @@ def generar(tipo,usuario,filtros):
         totales=[('Inscripciones',len(registros)),('Estudiantes distintos',len({i.matricula.estudiante_id for i in registros})),('Cursos distintos',len({i.curso_id for i in registros}))]
         nota='Las calificaciones PENDIENTE son provisionales; el resultado definitivo se establece al cerrar el curso. Los estados históricos se muestran como están registrados. Una nota ausente no equivale a reprobación.'
     elif tipo=='asistencia':
-        qs=Asistencia.objects.filter(inscripcion__in=inscripciones(usuario,filtros)).select_related('inscripcion__curso__materia','inscripcion__matricula__estudiante','inscripcion__matricula__ciclo','sesion')
+        qs=Asistencia.objects.filter(inscripcion__in=inscripciones(usuario,filtros,docencia=True)).select_related('inscripcion__curso__materia','inscripcion__matricula__estudiante','inscripcion__matricula__ciclo','sesion')
         registros=list(periodo(qs,'sesion__fecha',filtros).order_by('inscripcion__curso_id','inscripcion__matricula__estudiante__apellidos','sesion__fecha','pk'))
         columnas=['Ciclo','Curso','Materia','Código','Estudiante','Fecha','Clase','Asistencia registrada']
         for a in registros:

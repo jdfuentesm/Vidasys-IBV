@@ -1,15 +1,39 @@
 {% extends 'core/aplicacion.html' %}
-{% block title %}Catálogo de materias{% endblock %}
+{% block title %}{% if maestros %}Catálogo de maestros{% else %}Catálogo de materias{% endif %}{% endblock %}
 {% block content %}
-<h1>Catálogo de materias</h1>
-<p><a href="{% url 'configuracion_institucional' %}">Volver a configuración</a></p>
-{% if formulario %}
-<form method="post" class="panel-curso est-formulario">
-{% csrf_token %}{{ formulario.as_p }}<button>Registrar materia</button>
-</form>
-<a href="{% url 'registros_institucionales' 'materias' %}">Administrar estado de materias</a>
+<p><a href="{% url 'configuracion_institucional' %}">Volver a configuración</a>{% if objeto %} · <a href="{% url lista %}">Volver al catálogo</a>{% endif %}</p>
+<h1>{% if objeto %}{{ objeto }}{% elif maestros %}Catálogo de maestros{% else %}Catálogo de materias{% endif %}</h1>
+{% if objeto %}
+<section class="panel-curso">
+<h2>Estado del expediente</h2><p>{{ objeto.estado }}</p>
+{% if maestros %}
+<p>Cuenta de acceso {% if objeto.usuario %}{{ objeto.usuario.numero_usuario }} · {{ objeto.usuario.get_estado_cuenta_display }}{% else %}Sin vínculo{% endif %}</p>
+{% if edita %}<div class="est-acciones"><a href="{% url 'usuarios_vincular_maestro' objeto.pk %}">{% if objeto.usuario %}Revisar o corregir vínculo{% else %}Vincular cuenta existente{% endif %}</a>{% if not objeto.usuario %}<a href="{% url 'usuarios_nuevo' %}?docente={{ objeto.pk }}">Crear cuenta para este maestro</a>{% endif %}</div>{% endif %}
 {% endif %}
-<ul>
-{% for materia in materias %}<li>{{ materia.codigo_materia }} · {{ materia.nombre }} · {{ materia.estado }}</li>{% empty %}<li>Sin materias registradas.</li>{% endfor %}
-</ul>
+{% if edita %}
+<div class="est-acciones">
+  {% firstof maestros|yesno:"docentes,materias" as entidad %}
+  {% if objeto.estado == 'ACTIVO' or objeto.estado == 'ACTIVA' %}
+  <a href="{% url 'operacion_institucional' entidad objeto.pk 'baja' %}">Desactivar</a>
+  {% else %}<a href="{% url 'operacion_institucional' entidad objeto.pk 'reactivar' %}">Activar</a>{% endif %}
+  <a href="{% url 'operacion_institucional' entidad objeto.pk 'eliminar' %}">Eliminar registro erróneo</a>
+  <a href="{% url 'auditoria_institucional' %}">Consultar auditoría</a>
+</div>
+{% endif %}
+</section>
+{% endif %}
+{% if formulario %}
+<section class="panel-curso">
+<h2>{% if objeto %}Editar datos{% elif maestros %}Registrar maestro{% else %}Crear materia{% endif %}</h2>
+<form method="post" class="est-formulario">{% csrf_token %}{{ formulario.as_p }}<button type="submit">{% if objeto %}Guardar cambios{% elif maestros %}Registrar maestro{% else %}Crear materia{% endif %}</button></form>
+</section>
+{% endif %}
+{% if objeto %}
+<h2>Asignaciones académicas</h2>
+<ul>{% for curso in cursos %}<li>{{ curso.ciclo }} · {{ curso.materia }} · {{ curso.maestro }} · {{ curso.estado }}{% if maestros and objeto.estado != 'ACTIVO' and curso.estado == 'ACTIVO' %} · Dirección debe revisar esta asignación{% endif %}</li>{% empty %}<li>Sin cursos asignados.</li>{% endfor %}</ul>
+{% else %}
+<form method="get" class="est-filtros"><label for="catalogo-buscar">Buscar en el catálogo</label><input id="catalogo-buscar" name="q" value="{{ q }}"><button type="submit">Buscar</button></form>
+<ul>{% for item in pagina %}<li><a href="{% url detalle item.pk %}">{{ item }}</a> · {{ item.estado }}{% if maestros %} · {% if item.usuario %}Cuenta {{ item.usuario.get_estado_cuenta_display }}{% else %}Sin cuenta vinculada{% endif %}{% if item.activos and item.estado != 'ACTIVO' %} · {{ item.activos }} curso(s) activo(s) para revisión de Dirección{% endif %}{% endif %}</li>{% empty %}<li>Sin resultados.</li>{% endfor %}</ul>
+{% if pagina.has_other_pages %}<nav aria-label="Páginas del catálogo">{% if pagina.has_previous %}<a href="?q={{ q|urlencode }}&amp;page={{ pagina.previous_page_number }}">Anterior</a>{% endif %} · {{ pagina.number }} de {{ pagina.paginator.num_pages }} · {% if pagina.has_next %}<a href="?q={{ q|urlencode }}&amp;page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}</nav>{% endif %}
+{% endif %}
 {% endblock %}

@@ -10,6 +10,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Q
 
+from academico.docencia import ROLES_DOCENTES
 from academico.models import Estudiante, Maestro
 from .auditoria import registrar
 from .models import Usuario
@@ -58,7 +59,7 @@ def guardar_cuenta(*, actor, datos, usuario_id=None, password=None):
         raise ValidationError('No puede desactivar, bloquear ni cambiar el rol del último administrador activo.')
     if usuario.pk and Estudiante.objects.filter(usuario=usuario).exists() and usuario.rol != 'ESTUDIANTE':
         raise ValidationError('La cuenta está vinculada a un estudiante. No se puede cambiar su rol desde esta pantalla.')
-    if usuario.pk and Maestro.objects.filter(usuario=usuario).exists() and usuario.rol != 'MAESTRO':
+    if usuario.pk and Maestro.objects.filter(usuario=usuario).exists() and usuario.rol not in ROLES_DOCENTES:
         raise ValidationError('La cuenta tiene un perfil docente. Su cambio de rol requiere revisar ese vínculo previamente.')
     validar_identificadores(usuario)
     if not usuario.pk:
@@ -129,3 +130,33 @@ def restablecer_acceso(*, actor, usuario_id, password):
     usuario.save(update_fields=['password', 'debe_cambiar_password', 'fecha_actualizacion'])
     # No reactiva cuentas ni cambia vínculos o roles como efecto secundario.
     return usuario
+
+
+@transaction.atomic
+def cambiar_vinculo_docente(*, actor, usuario_id, maestro_id, retirar=False, motivo=''):
+    """Vincula un expediente libre o retira exactamente el vínculo confirmado."""
+    bloquear_administracion(actor)
+    try:
+        usuario = Usuario.objects.select_for_update().get(pk=usuario_id)
+        maestro = Maestro.objects.select_for_update().get(pk=maestro_id)
+    except (Usuario.DoesNotExist, Maestro.DoesNotExist) as error:
+        raise ValidationError('La cuenta o el expediente ya no están disponibles.') from error
+    if usuario.rol not in ROLES_DOCENTES:
+        raise ValidationError('Seleccione una cuenta con funciones docentes autorizadas.')
+    if retirar:
+        if maestro.usuario_id != usuario.pk or not motivo.strip():
+            raise ValidationError('El vínculo cambió o falta el motivo. Revise el expediente.')
+        maestro.usuario = None
+    else:
+        if not usuario.is_active or maestro.estado != 'ACTIVO':
+            raise ValidationError('Active la cuenta y el expediente antes de vincularlos.')
+        if maestro.usuario_id == usuario.pk:
+            return maestro
+        if maestro.usuario_id or Maestro.objects.filter(usuario=usuario).exists() or Estudiante.objects.filter(usuario=usuario).exists():
+            raise ValidationError('La cuenta o el expediente ya tiene otro vínculo. Retírelo expresamente si corresponde.')
+        maestro.usuario = usuario
+    maestro.save(update_fields=['usuario'])
+    registrar(actor, 'Administración', 'Desvincular' if retirar else 'Vincular', 'Maestro', maestro.pk,
+              antes={'cuenta_id': usuario.pk} if retirar else None,
+              despues=None if retirar else {'cuenta_id': usuario.pk}, motivo=motivo)
+    return maestro

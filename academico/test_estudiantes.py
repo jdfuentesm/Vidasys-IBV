@@ -155,7 +155,8 @@ class EstudiantesTests(TestCase):
         self.assertEqual(InscripcionCurso.objects.count(), 6)
         self.assertEqual(list(Maestro.objects.values()), antes)
         respuesta = self.client.get(reverse('estudiante_expediente', args=[self.estudiante.pk]))
-        self.assertContains(respuesta, 'EST-MAT')
+        self.assertNotContains(respuesta, 'EST-MAT')
+        self.assertContains(respuesta, Matricula.objects.get().numero_matricula)
         for curso in fixtures.FlujoAcademicoTests.cursos:
             self.assertContains(respuesta, curso.materia.nombre)
         self.assertNotContains(respuesta, 'Saldo')

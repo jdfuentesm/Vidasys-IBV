@@ -60,7 +60,7 @@ def donante(request,donante_id):
 @require_http_methods(['GET'])
 def buscar_estudiante(request):
     q=request.GET.get('q','').strip()[:100]
-    qs=Matricula.objects.filter(Q(estudiante__nombres__icontains=q)|Q(estudiante__apellidos__icontains=q)|Q(numero_matricula__icontains=q)).select_related('estudiante','ciclo').order_by('-fecha_matricula','pk')
+    qs=Matricula.objects.filter(Q(estudiante__nombres__icontains=q)|Q(estudiante__apellidos__icontains=q)|Q(numero_matricula__icontains=q)|Q(estudiante__codigo_estudiante__icontains=q)).select_related('estudiante','ciclo').order_by('-fecha_matricula','pk')
     return render(request,'financiero/aportes/buscar.html',{'pagina':pagina(request,qs),'q':q})
 
 

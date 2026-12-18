@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.password_validation import validate_password, password_validators_help_text_html
 
-from academico.models import Estudiante
+from academico.models import Estudiante, Maestro
 from .models import Usuario
 
 
@@ -54,3 +54,31 @@ class VinculoEstudianteForm(forms.Form):
         super().__init__(*args, **kwargs)
         # Selección explícita, nunca coincidencias por nombre o correo.
         self.fields['estudiante'].queryset = Estudiante.objects.order_by('apellidos', 'nombres', 'pk')
+
+
+class VinculoDocenteForm(forms.Form):
+    maestro = forms.ModelChoiceField(queryset=Maestro.objects.none())
+    cuenta = forms.ModelChoiceField(queryset=Usuario.objects.none())
+    confirmar = forms.BooleanField(label='Confirmo que verifiqué la identidad y el vínculo')
+    motivo = forms.CharField(max_length=300, required=False)
+
+    def __init__(self, *args, maestro=None, cuenta=None, vinculado=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        from academico.docencia import ROLES_DOCENTES
+
+        if vinculado:
+            maestro, cuenta = vinculado, vinculado.usuario
+            self.fields['motivo'].required = True
+        self.fields['maestro'].queryset = (
+            Maestro.objects.filter(pk=maestro.pk) if maestro else
+            Maestro.objects.filter(usuario__isnull=True, estado='ACTIVO').order_by('apellidos', 'nombres')
+        )
+        self.fields['cuenta'].queryset = (
+            Usuario.objects.filter(pk=cuenta.pk) if cuenta else
+            Usuario.objects.filter(rol__in=ROLES_DOCENTES, estado_cuenta='ACTIVA',
+                                   perfil_maestro__isnull=True).order_by('numero_usuario')
+        )
+        for nombre, objeto in (('maestro', maestro), ('cuenta', cuenta)):
+            if objeto:
+                self.fields[nombre].initial = objeto.pk
+                self.fields[nombre].disabled = True

@@ -47,12 +47,13 @@ class FrontendInstitucionalTests(TestCase):
         finanzas=['finanzas_panel','caja_listado','operaciones_panel','becas_listado',
                   'convenios_listado','aportes_panel','anulaciones_listado']
         configuracion = ['configuracion_institucional', 'finanzas_calendario', 'finanzas_tarifas']
+        catalogos = ['catalogo_maestros', 'catalogo_materias', 'auditoria_institucional']
         esperados={
             'MAESTRO':['dashboard','mis_cursos','solicitudes_academicas','reportes'],
             'SECRETARIA':['dashboard','estudiantes','matricula_secretaria',*finanzas,*configuracion,'reportes'],
             'DIRECTORA':['dashboard','estudiantes','matricula_secretaria','planes_academicos','direccion_pendientes','solicitudes_academicas',
-                         'autorizar_clase_extraordinaria',*finanzas,*configuracion,'reportes','finanzas_centro'],
-            'ADMINISTRADOR':['dashboard','estudiantes','matricula_secretaria','usuarios',*finanzas,*configuracion,'reportes','finanzas_centro'],
+                         'autorizar_clase_extraordinaria',*finanzas,*configuracion,*catalogos,'reportes','finanzas_centro'],
+            'ADMINISTRADOR':['dashboard','estudiantes','matricula_secretaria','usuarios',*finanzas,*configuracion,*catalogos,'reportes','finanzas_centro'],
             'ESTUDIANTE':['dashboard','portal_academico','portal_cuenta'], 'PASTOR_PRINCIPAL':['dashboard'],
         }
         for rol,usuario in self.usuarios.items():

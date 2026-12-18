@@ -1,4 +1,5 @@
 from django import forms
+from .catalogo import CURSOS_PROPIOS
 from academico.models import CicloAcademico, Curso, Estudiante, InscripcionCurso
 
 
@@ -14,8 +15,8 @@ class FiltrosReporteForm(forms.Form):
         cursos=Curso.objects.select_related('materia','ciclo').order_by('-ciclo__anio','materia__nombre','pk')
         estudiantes=Estudiante.objects.order_by('apellidos','nombres','pk')
         ciclos=CicloAcademico.objects.order_by('-anio','numero_ciclo','pk')
-        if usuario.rol=='MAESTRO':
-            cursos=cursos.filter(maestro__usuario=usuario)
+        if usuario.rol in CURSOS_PROPIOS:
+            cursos=cursos.filter(maestro__usuario=usuario, maestro__estado="ACTIVO")
             ciclos=ciclos.filter(pk__in=cursos.values('ciclo_id'))
             estudiantes=estudiantes.filter(pk__in=InscripcionCurso.objects.filter(curso__in=cursos).values('matricula__estudiante_id'))
         self.fields['curso'].queryset=cursos

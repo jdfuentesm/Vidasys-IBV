@@ -6,6 +6,7 @@ from django.db import IntegrityError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
+from .docencia import tiene_cuenta_docente
 from . import planes
 from .models import CicloAcademico, Maestro, Materia, PlanAcademico
 
@@ -20,11 +21,15 @@ class PeriodoForm(forms.ModelForm):
     numero_ciclo = forms.TypedChoiceField(choices=Materia.CICLOS_FORMATIVOS, coerce=int)
 
 
+class DocenteDisponible(forms.ModelChoiceField):
+    def label_from_instance(self, maestro):
+        return str(maestro) if tiene_cuenta_docente(maestro) else f'{maestro} · Sin acceso docente'
+
+
 class AsignacionForm(forms.Form):
     materia = forms.ModelChoiceField(queryset=Materia.objects.filter(estado='ACTIVA').order_by('nombre'))
-    maestro = forms.ModelChoiceField(label='Docente', queryset=Maestro.objects.filter(
-        estado='ACTIVO', usuario__rol='MAESTRO', usuario__estado_cuenta='ACTIVA',
-    ).order_by('apellidos', 'nombres'))
+    maestro = DocenteDisponible(label='Docente', queryset=Maestro.objects.filter(estado='ACTIVO')
+                               .select_related('usuario').order_by('apellidos', 'nombres'))
     modalidad = forms.ChoiceField(choices=[('', 'Seleccione'), ('PRESENCIAL', 'Presencial'), ('VIRTUAL', 'Virtual')])
     horario = forms.CharField(required=False, max_length=150)
 
@@ -69,7 +74,11 @@ def programacion(request, ciclo_id=None):
             messages.error(request, mensaje)
     except IntegrityError:
         messages.error(request, 'Ya existe una programación para ese ciclo y fecha de inicio.')
+    cursos = list(ciclo.cursos.select_related('materia', 'maestro__usuario')) if ciclo else []
+    for curso in cursos:
+        curso.acceso_docente = tiene_cuenta_docente(curso.maestro)
     return render(request, 'academico/programacion.html', {
+        'cursos': cursos,
         'periodo_form': periodo, 'formset': formset, 'ciclo': ciclo, 'plan': plan,
         'ciclos': CicloAcademico.objects.order_by('-fecha_inicio', 'numero_ciclo').select_related('plan'),
     })

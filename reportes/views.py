@@ -9,7 +9,10 @@ from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
-from .catalogo import CATALOGO
+from django.utils import timezone
+
+from academico.docencia import puede_ejercer
+from .catalogo import CATALOGO, CURSOS_PROPIOS
 from .consultas import generar
 from .forms import FiltrosReporteForm
 
@@ -19,7 +22,8 @@ def acceso_reportes(view):
     @login_required
     @wraps(view)
     def protegida(request,*args,**kwargs):
-        if not request.user.is_active or request.user.rol not in ('ADMINISTRADOR','DIRECTORA','SECRETARIA','MAESTRO'):
+        if not request.user.is_active or (request.user.rol not in ('ADMINISTRADOR','DIRECTORA','SECRETARIA')
+                                          and not puede_ejercer(request.user)):
             return HttpResponseForbidden('Su cuenta no tiene acceso a reportes institucionales.')
         return view(request,*args,**kwargs)
     return protegida
@@ -51,7 +55,7 @@ def reporte(request,tipo):
     if formato not in ('html','csv','imprimir'):
         return HttpResponseBadRequest('Formato no disponible. Use CSV o Imprimir / Guardar PDF.')
     form=FiltrosReporteForm(request.GET,usuario=request.user)
-    contexto={'form':form,'titulo':titulo,'tipo':tipo,'fecha_filtro':fecha,'imprimir':formato=='imprimir'}
+    contexto={'form':form,'titulo':titulo,'tipo':tipo,'fecha_filtro':fecha,'generado':timezone.now(),'imprimir':formato=='imprimir','cursos_propios':request.user.rol in CURSOS_PROPIOS}
     if not form.is_valid():
         return render(request,'reportes/reporte.html',contexto,status=400)
     try:
@@ -76,6 +80,7 @@ def reporte(request,tipo):
     contexto.update(datos)
     contexto['alcance']=alcance
     contexto['cantidad']=len(datos['filas'])
+    contexto['horizontal'] = len(datos['columnas']) > 7
     celdas=[[{'etiqueta':etiqueta,'valor':valor} for etiqueta,valor in zip(datos['columnas'],fila)] for fila in datos['filas']]
     contexto['pagina']=Paginator(celdas,50).get_page(request.GET.get('page'))
     contexto['filas_visibles']=celdas if formato=='imprimir' else contexto['pagina']

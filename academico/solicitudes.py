@@ -81,6 +81,8 @@ def decidir(*, solicitud_id, usuario, decision, motivo=""):
             if solicitud.estado != decision or solicitud.motivo_decision != motivo:
                 raise ValidationError("La solicitud ya fue resuelta con otros datos.")
             return solicitud
+        if decision == 'APROBADA' and solicitud.solicitante_id == actor.pk:
+            raise ValidationError('Dirección no puede aprobar su propia solicitud docente.')
         if decision == "APROBADA" and correccion:
             # Único punto de escritura excepcional: registros obtenidos y bloqueados
             # dentro de esta transacción, sin aceptar instancias aportadas por un llamador.

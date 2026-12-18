@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db import DatabaseError
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from .docencia import puede_ejercer
 from .models import SesionClase, SolicitudAcademica, InscripcionCurso, Calificacion
 from .correcciones import validar_destino, propuesta_nota, firma_nota, solicitar_correccion
 from .solicitudes import solicitar, decidir, bloqueo_cancelacion
@@ -35,9 +36,9 @@ def error_form(form, error):
 
 @login_required
 def nueva_solicitud(request, sesion_id):
-    if not request.user.is_active or request.user.rol != "MAESTRO":
+    if not puede_ejercer(request.user):
         return HttpResponseForbidden("Solo el maestro del curso puede solicitar una cancelación.")
-    sesion = get_object_or_404(SesionClase.objects.select_related("curso"), pk=sesion_id, curso__maestro__usuario=request.user)
+    sesion = get_object_or_404(SesionClase.objects.select_related("curso"), pk=sesion_id, curso__maestro__usuario=request.user, curso__maestro__estado="ACTIVO")
     form = SolicitudForm(request.POST if request.method == "POST" else None, initial={"clave": uuid.uuid4()})
     bloqueo = bloqueo_cancelacion(sesion.curso, sesion)
     if request.method == "POST" and form.is_valid():
@@ -52,14 +53,14 @@ def nueva_solicitud(request, sesion_id):
 
 def ambito(usuario):
     qs = SolicitudAcademica.objects.select_related("curso", "sesion", "solicitante", "directora", "inscripcion__matricula__estudiante")
-    if usuario.rol == "MAESTRO":
-        qs = qs.filter(solicitante=usuario, curso__maestro__usuario=usuario)
+    if usuario.rol != "DIRECTORA":
+        qs = qs.filter(solicitante=usuario, curso__maestro__usuario=usuario, curso__maestro__estado="ACTIVO")
     return qs
 
 
 @login_required
 def bandeja(request):
-    if not request.user.is_active or request.user.rol not in ("MAESTRO", "DIRECTORA"):
+    if not (request.user.is_active and request.user.rol == "DIRECTORA") and not puede_ejercer(request.user):
         return HttpResponseForbidden("Esta bandeja corresponde a maestros y Dirección.")
     qs = ambito(request.user)
     return render(request, "academico/solicitudes.html", {"pendientes": qs.filter(estado="PENDIENTE"), "resueltas": qs.exclude(estado="PENDIENTE")})
@@ -67,7 +68,7 @@ def bandeja(request):
 
 @login_required
 def detalle(request, solicitud_id):
-    if not request.user.is_active or request.user.rol not in ("MAESTRO", "DIRECTORA"):
+    if not (request.user.is_active and request.user.rol == "DIRECTORA") and not puede_ejercer(request.user):
         return HttpResponseForbidden("No tiene acceso a solicitudes académicas.")
     solicitud = get_object_or_404(ambito(request.user), pk=solicitud_id)
     form = DecisionForm(request.POST if request.method == "POST" else None)
@@ -117,11 +118,11 @@ class CorreccionForm(forms.Form):
 
 @login_required
 def nueva_correccion(request, inscripcion_id):
-    if not request.user.is_active or request.user.rol != 'MAESTRO':
+    if not puede_ejercer(request.user):
         return HttpResponseForbidden('Solo el docente actual puede solicitar una corrección.')
     inscripcion = get_object_or_404(InscripcionCurso.objects.select_related('curso__maestro',
         'curso__ciclo', 'curso__materia', 'matricula__estudiante'), pk=inscripcion_id,
-        curso__maestro__usuario=request.user)
+        curso__maestro__usuario=request.user, curso__maestro__estado="ACTIVO")
     nota = Calificacion.objects.filter(inscripcion=inscripcion).first()
     previa = None
     if request.method == 'POST' and request.POST.get('accion') == 'enviar':

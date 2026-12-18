@@ -1,0 +1,7 @@
+{% load static %}
+<header class="reporte-identidad">
+  <img src="{% static 'img/logo.png' %}" alt="Escudo institucional" width="56" height="56">
+  <div><p>Instituto Bíblico Vida{% if moneda %} · {{ moneda }}{% endif %}</p>
+  <h1>{{ titulo }}</h1>
+  <p>Generado el {{ generado|date:'d/m/Y' }} a las {{ generado|time:'H:i' }}</p></div>
+</header>

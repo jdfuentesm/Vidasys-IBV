@@ -7,7 +7,7 @@ GRUPOS = {
     'estudiante': [('Identificación', ('codigo_estudiante', 'nombres', 'apellidos', 'fecha_nacimiento')),
         ('Contacto', ('telefono', 'correo', 'direccion')), ('Registro institucional', ('fecha_ingreso', 'estado'))],
     'matricula': [('Estudiante y ciclo', ('estudiante', 'ciclo')),
-        ('Datos de matrícula', ('numero_matricula', 'fecha_matricula', 'observaciones'))],
+        ('Datos de matrícula', ('fecha_matricula', 'observaciones'))],
     'beca': [('Estudiante y ciclo', ('matricula',)), ('Apoyo solicitado', ('porcentaje', 'conceptos', 'alcance')),
         ('Motivo de la solicitud', ('justificacion',))],
     'operacion': [('Concepto y destinatario', ('categoria', 'concepto', 'origen', 'beneficiario')),

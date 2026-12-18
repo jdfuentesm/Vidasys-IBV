@@ -8,7 +8,7 @@ from .models import Curso, SolicitudAcademica
 
 
 def resumenes_propios(usuario):
-    cursos = Curso.objects.filter(maestro__usuario=usuario).select_related('materia', 'ciclo', 'maestro')
+    cursos = Curso.objects.filter(maestro__usuario=usuario, maestro__estado="ACTIVO").select_related('materia', 'ciclo', 'maestro')
     return [resumen_docente(c) for c in cursos]
 
 

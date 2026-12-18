@@ -23,12 +23,11 @@ def _validar_filas(filas, *, completas):
     materias = [fila['materia'] for fila in filas]
     if len(materias) > 6 or len(set(materias)) != len(materias) or (completas and len(materias) != 6):
         raise ValidationError('La programación debe contener seis materias distintas para confirmarse.')
-    activas = Materia.objects.filter(pk__in=materias, estado='ACTIVA')
+    activas = list(Materia.objects.select_for_update().filter(pk__in=materias, estado='ACTIVA').order_by('pk'))
     docentes = {fila['maestro'] for fila in filas}
-    habilitados = Maestro.objects.filter(pk__in=docentes, estado='ACTIVO', usuario__rol='MAESTRO',
-                                        usuario__estado_cuenta='ACTIVA')
-    if activas.count() != len(materias) or habilitados.count() != len(docentes):
-        raise ValidationError('Revise que las materias y las cuentas docentes estén activas.')
+    habilitados = list(Maestro.objects.select_for_update().filter(pk__in=docentes, estado='ACTIVO').order_by('pk'))
+    if len(activas) != len(materias) or len(habilitados) != len(docentes):
+        raise ValidationError('Revise que las materias y los expedientes docentes estén activos.')
 
 
 def _registrar(actor, objeto, accion, descripcion):

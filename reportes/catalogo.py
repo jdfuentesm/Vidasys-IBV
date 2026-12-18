@@ -1,10 +1,11 @@
 """Catálogo institucional y permisos por reporte, compartidos por pantalla y exportación."""
 ADMIN=('ADMINISTRADOR','DIRECTORA')
 OPERATIVOS=ADMIN+('SECRETARIA',)
-DOCENCIA=ADMIN+('MAESTRO',)
+CURSOS_PROPIOS = ('MAESTRO', 'PASTOR_PRINCIPAL')
+DOCENCIA=ADMIN+CURSOS_PROPIOS
 CATALOGO={
  'matriculas':('Estudiantes matriculados por ciclo',OPERATIVOS,'Fecha de matrícula'),
- 'inscripciones':('Materias y estudiantes inscritos',OPERATIVOS+('MAESTRO',),'Fecha de inscripción'),
+ 'inscripciones':('Materias y estudiantes inscritos',OPERATIVOS+CURSOS_PROPIOS,'Fecha de inscripción'),
  'calificaciones':('Calificaciones por materia y ciclo',DOCENCIA,'Fecha de matrícula de la inscripción'),
  'asistencia':('Asistencia por curso y estudiante',DOCENCIA,'Fecha de la sesión de clase'),
  'estados':('Estado académico de inscripciones',DOCENCIA,'Fecha de matrícula de la inscripción'),

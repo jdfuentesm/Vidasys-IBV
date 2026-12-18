@@ -69,7 +69,8 @@ class ReportesInstitucionalesTests(TestCase):
             self.client.force_login(usuario)
             for tipo,(_,roles,_) in CATALOGO.items():
                 with self.subTest(rol=rol,tipo=tipo):
-                    self.assertEqual(self.client.get(self.url(tipo)).status_code,200 if rol in roles else 403)
+                    permitido = rol in roles and rol != 'PASTOR_PRINCIPAL'  # Cuenta de prueba sin vínculo docente.
+                    self.assertEqual(self.client.get(self.url(tipo)).status_code, 200 if permitido else 403)
         for rol,tipo in [('SECRETARIA','calificaciones'),('MAESTRO','pagos'),('ESTUDIANTE','matriculas'),('PASTOR_PRINCIPAL','resumen')]:
             self.login(rol)
             for formato in ('csv','imprimir'):self.assertEqual(self.client.get(self.url(tipo),{'formato':formato}).status_code,403)

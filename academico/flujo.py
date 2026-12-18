@@ -2,6 +2,7 @@
 import hashlib
 import json
 from datetime import datetime, timedelta
+from uuid import uuid4
 
 from django.core import signing
 from django.core.exceptions import ValidationError
@@ -12,6 +13,7 @@ from django.utils import timezone
 from core.models import Usuario
 from core.auditoria import registrar
 from .bloqueos import bloquear_usuarios
+from .docencia import ROLES_DOCENTES
 from .models import Asistencia, Calificacion, Maestro, CicloAcademico, Curso, Estudiante, InscripcionCurso, Materia, Matricula, PlanAcademico, SesionClase
 
 
@@ -39,7 +41,7 @@ def cursos_del_ciclo(ciclo, bloquear=False):
     return cursos
 
 
-def matricular(*, estudiante, ciclo, numero_matricula, fecha_matricula, observaciones='', actor=None):
+def matricular(*, estudiante, ciclo, fecha_matricula, numero_matricula=None, observaciones='', actor=None):
     with transaction.atomic():
         ciclo = CicloAcademico.objects.select_for_update().get(pk=ciclo.pk)
         estudiante = Estudiante.objects.select_for_update().get(pk=estudiante.pk)
@@ -63,11 +65,11 @@ def matricular(*, estudiante, ciclo, numero_matricula, fecha_matricula, observac
             if existente is None and all(curso.materia_id in aprobadas for curso in cursos):
                 raise ValidationError('El estudiante ya aprobó todas las materias de este plan.')
         if existente:
-            if existente.estado != 'ACTIVA' or existente.numero_matricula != numero_matricula or existente.fecha_matricula != fecha_matricula:
+            if existente.estado != 'ACTIVA' or (numero_matricula is not None and existente.numero_matricula != numero_matricula) or existente.fecha_matricula != fecha_matricula:
                 raise ValidationError('Ya existe una matrícula para este estudiante y ciclo con datos distintos. No se modificará.')
             matricula = existente
         else:
-            matricula = Matricula(estudiante=estudiante, ciclo=ciclo, numero_matricula=numero_matricula,
+            matricula = Matricula(estudiante=estudiante, ciclo=ciclo, numero_matricula=numero_matricula or f"MAT-{uuid4().hex[:26]}",
                 fecha_matricula=fecha_matricula, estado='ACTIVA', observaciones=observaciones)
             matricula.full_clean()
             matricula.save()
@@ -115,13 +117,15 @@ def propuesta(fecha, frecuencia, hora, duracion, intervalo=None):
 
 
 def docente_del_curso(curso, usuario):
-    if not usuario.is_active or usuario.rol != 'MAESTRO' or curso.maestro.usuario_id != usuario.pk:
+    if (not usuario.is_active or usuario.rol not in ROLES_DOCENTES
+            or curso.maestro.estado != 'ACTIVO' or curso.maestro.usuario_id != usuario.pk):
         raise ValidationError('No puede administrar el calendario de este curso.')
 
 
 def guardar_calendario(curso_id, usuario, filas, revision):
     with transaction.atomic():
         curso = Curso.objects.select_for_update().get(pk=curso_id)
+        curso.maestro = Maestro.objects.select_for_update().get(pk=curso.maestro_id)
         docente_del_curso(curso, usuario)
         sesiones = list(SesionClase.objects.select_for_update().filter(curso=curso).order_by('numero_clase'))
         if firma_calendario(curso, sesiones) != revision:
@@ -241,7 +245,7 @@ def cerrar_curso(curso_id, usuario, revision):
     with transaction.atomic():
         curso = Curso.objects.select_for_update().get(pk=curso_id)
         docente_del_curso(curso, usuario)
-        Maestro.objects.select_for_update().get(pk=curso.maestro_id, usuario=usuario)
+        Maestro.objects.select_for_update().get(pk=curso.maestro_id, usuario=usuario, estado="ACTIVO")
         if curso.estado == 'FINALIZADO':
             return curso
         sesiones = list(SesionClase.objects.select_for_update().filter(curso=curso).order_by('numero_clase'))
@@ -288,7 +292,7 @@ def actualizar_sesion(curso_id, sesion_id, usuario, datos, revision):
     with transaction.atomic():
         curso = Curso.objects.select_for_update().get(pk=curso_id)
         docente_del_curso(curso, usuario)
-        Maestro.objects.select_for_update().get(pk=curso.maestro_id, usuario=usuario)
+        Maestro.objects.select_for_update().get(pk=curso.maestro_id, usuario=usuario, estado="ACTIVO")
         if curso.estado != 'ACTIVO':
             raise ValidationError('Solo puede gestionar sesiones de un curso activo.')
         sesiones = list(SesionClase.objects.select_for_update().filter(curso=curso).order_by('numero_clase'))

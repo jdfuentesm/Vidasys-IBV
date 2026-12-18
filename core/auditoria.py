@@ -4,7 +4,7 @@ from .models import EventoAuditoria
 
 _CAMPOS = frozenset((
     'estado', 'rol', 'codigo_estudiante', 'fotografia', 'revision', 'importe',
-    'vigencia', 'fecha_emision', 'obligaciones',
+    'vigencia', 'fecha_emision', 'obligaciones', 'cuenta_id', 'codigo_materia', 'nombre_materia', 'campos',
 ))
 
 

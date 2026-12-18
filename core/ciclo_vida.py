@@ -3,7 +3,7 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
-from academico.models import Estudiante, Maestro, Materia, SolicitudAltaEstudiante
+from academico.models import Estudiante, Maestro, Materia, PlanAcademico, SolicitudAltaEstudiante
 from financiero.models import CategoriaEgreso, CategoriaIngreso, ConceptoCobro
 
 from .auditoria import registrar
@@ -28,6 +28,13 @@ def permitido(actor, entidad, accion):
 
 
 def _dependencias(registro):
+    if isinstance(registro, (Maestro, Materia)):
+        if isinstance(registro, Maestro) and registro.usuario_id:
+            return True
+        campo = 'maestro' if isinstance(registro, Maestro) else 'materia'
+        planes = PlanAcademico.objects.values_list('asignaciones', flat=True).iterator()
+        if any(fila.get(campo) == registro.pk for filas in planes for fila in filas):
+            return True
     for relacion in registro._meta.related_objects:
         modelo = relacion.related_model
         if modelo is SolicitudAltaEstudiante:

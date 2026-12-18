@@ -256,7 +256,7 @@ class FinanzasConsolidadasTests(TestCase):
         r=self.client.get(self.url('resultados'))
         self.assertContains(r,'f7-registro');self.assertNotContains(r,'<table')
         self.assertContains(r,'base de efectivo');self.assertContains(r,'Descargar CSV')
-        self.assertContains(r,'Generado:');self.assertContains(r,'USD 55.00')
+        self.assertContains(r,'Generado el');self.assertContains(r,'USD 55.00')
 
     def test_panel_navegacion_periodo_vs_saldos(self):
         self.client.force_login(self.directora)

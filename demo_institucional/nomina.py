@@ -27,6 +27,12 @@ def cargar_nomina():
             raise ValueError
         if any(not isinstance(partes, list) or len(partes) != 2 for partes in docentes.values()):
             raise ValueError
+        vinculos = datos.get('vinculos_docentes', {})
+        cuentas_duales = {cuenta for cuenta, rol in PERSONAL if rol in ('DIRECTORA', 'PASTOR_PRINCIPAL')}
+        if (not isinstance(vinculos, dict) or not set(vinculos) <= cuentas_duales
+                or any(not isinstance(codigo, str) or codigo not in DOCENTES for codigo in vinculos.values())
+                or len(set(vinculos.values())) != len(vinculos)):
+            raise ValueError
         nombres = [*personal.values(), *(nombre for partes in docentes.values() for nombre in partes)]
         if any(not isinstance(nombre, str) or not nombre.strip() or len(nombre) > 100 for nombre in nombres):
             raise ValueError

@@ -5,6 +5,7 @@ from django.db import DatabaseError
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 
+from .docencia import puede_ejercer
 from .flujo import (autorizar_extra, cerrar_curso, firma_calendario, guardar_calendario,
                     matricular, propuesta, requisitos_cierre, firma_cierre, resumen_docente, actualizar_sesion)
 from .flujo_forms import (ExtraordinariaDireccionForm, MatriculaSecretariaForm,
@@ -56,17 +57,17 @@ def matricula_secretaria(request, estudiante_id=None):
 
 @login_required
 def mis_cursos(request):
-    if not permitido(request.user, ('MAESTRO',)):
+    if not puede_ejercer(request.user):
         return HttpResponseForbidden('Esta pantalla corresponde a docentes activos.')
-    cursos = Curso.objects.filter(maestro__usuario=request.user).select_related('materia','ciclo')
+    cursos = Curso.objects.filter(maestro__usuario=request.user, maestro__estado="ACTIVO").select_related('materia','ciclo')
     return render(request,'academico/mis_cursos.html',{'cursos':cursos, 'resumenes': [resumen_docente(c) for c in cursos]})
 
 
 @login_required
 def programar_sesiones(request, curso_id):
-    if not permitido(request.user, ('MAESTRO',)):
+    if not puede_ejercer(request.user):
         return HttpResponseForbidden('Solo el docente del curso puede proponer su calendario.')
-    curso = get_object_or_404(Curso.objects.filter(maestro__usuario=request.user), pk=curso_id)
+    curso = get_object_or_404(Curso.objects.filter(maestro__usuario=request.user, maestro__estado="ACTIVO"), pk=curso_id)
     sesiones = list(SesionClase.objects.filter(curso=curso).order_by('numero_clase'))
     revision = firma_calendario(curso,sesiones)
     configuracion = PropuestaCalendarioForm(request.POST if request.POST.get('accion') == 'proponer' else None)
@@ -106,9 +107,9 @@ def programar_sesiones(request, curso_id):
 
 @login_required
 def cierre_curso(request, curso_id):
-    if not permitido(request.user, ('MAESTRO',)):
+    if not puede_ejercer(request.user):
         return HttpResponseForbidden('Solo el docente del curso puede solicitar su cierre.')
-    curso = get_object_or_404(Curso.objects.filter(maestro__usuario=request.user),pk=curso_id)
+    curso = get_object_or_404(Curso.objects.filter(maestro__usuario=request.user, maestro__estado="ACTIVO"),pk=curso_id)
     sesiones = list(SesionClase.objects.filter(curso=curso).order_by('numero_clase'))
     revision = firma_cierre(curso,sesiones)
     if request.method == 'POST':
@@ -140,9 +141,9 @@ def autorizar_clase_extraordinaria(request):
 
 @login_required
 def gestionar_sesion(request, curso_id, sesion_id):
-    if not permitido(request.user, ('MAESTRO',)):
+    if not puede_ejercer(request.user):
         return HttpResponseForbidden('Solo el docente del curso puede gestionar sesiones.')
-    curso = get_object_or_404(Curso.objects.filter(maestro__usuario=request.user), pk=curso_id)
+    curso = get_object_or_404(Curso.objects.filter(maestro__usuario=request.user, maestro__estado="ACTIVO"), pk=curso_id)
     sesion = get_object_or_404(SesionClase, pk=sesion_id, curso=curso)
     revision = firma_calendario(curso, list(SesionClase.objects.filter(curso=curso).order_by('numero_clase')))
     form = GestionSesionForm(request.POST if request.method == 'POST' else None, instance=sesion, initial={'revision': revision})

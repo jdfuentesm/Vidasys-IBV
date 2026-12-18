@@ -6,7 +6,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_safe
 
 from academico.flujo import cursos_del_ciclo
-from academico.models import CicloAcademico
+from academico.models import CicloAcademico, Curso
 from financiero.calendario import conceptos_institucionales, leer, validar
 from financiero.tarifas import resolver
 
@@ -54,6 +54,9 @@ def centro(request):
     return render(request, 'core/configuracion.html', {
         'ofertas': [_diagnosticar(ciclo) for ciclo in ciclos],
         'direccion': rol == 'DIRECTORA',
+        'docentes_inactivos': (Curso.objects.filter(estado='ACTIVO').exclude(maestro__estado='ACTIVO')
+                               .select_related('ciclo', 'materia', 'maestro').order_by('ciclo_id', 'pk')
+                               if rol == 'DIRECTORA' else ()),
         'administra': rol == 'ADMINISTRADOR',
         'configura': rol in ('ADMINISTRADOR', 'DIRECTORA'),
     })

@@ -1,11 +1,12 @@
 """Presentación F8.1. Refleja accesos existentes; no concede permisos ni consulta datos."""
 from django import template
+from academico.docencia import puede_ejercer
 from django.urls import reverse
 
 register=template.Library()
 
 
-def construir_menu(usuario,nombre=''):
+def construir_menu(usuario,nombre='', *, docencia=False):
     def enlace(ruta,titulo,icono,descripcion='',nombres=(),prefijo=None):
         return dict(ruta=ruta,url=reverse(ruta),titulo=titulo,icono=icono,descripcion=descripcion,
             activo=nombre in (ruta,*nombres) or bool(prefijo and nombre.startswith(prefijo)))
@@ -40,12 +41,21 @@ def construir_menu(usuario,nombre=''):
                      enlace('finanzas_calendario', 'Calendario financiero', 'finanzas', nombres=('finanzas_concepto',)),
                      enlace('finanzas_tarifas', 'Tarifas institucionales', 'finanzas')]))
         menu['grupos'].append(dict(id='reportes',titulo='Reportes',icono='reportes',enlaces=[generales,financieros] if rol!='SECRETARIA' else [generales]))
+        if rol in ('DIRECTORA', 'ADMINISTRADOR'):
+            enlaces = menu['grupos'][-2]['enlaces']
+            enlaces.extend((enlace('catalogo_maestros', 'Catálogo de maestros', 'usuarios', nombres=('catalogo_maestro_editar',)),
+                            enlace('catalogo_materias', 'Catálogo de materias', 'cursos', nombres=('catalogo_materia_editar',)),
+                            enlace('auditoria_institucional', 'Auditoría', 'autorizar')))
         if rol=='ADMINISTRADOR':menu['principales'].append(usuarios)
     elif rol=='MAESTRO':
         menu['principales'] += [cursos,solicitudes,generales]
     elif rol=='ESTUDIANTE':
         menu['principales'] += [enlace('portal_academico','Mis materias','cursos',nombres=('portal_academico',)),
             enlace('portal_cuenta','Mi cuenta','cuenta',nombres=('portal_recibo','convenios_portal'))]
+    if rol in ('DIRECTORA', 'PASTOR_PRINCIPAL') and docencia:
+        menu['principales'].append(cursos)
+        if rol == 'PASTOR_PRINCIPAL':
+            menu['principales'].append(generales)
     prioridades={
         'SECRETARIA':[estudiantes,matricula,cuentas],
         'DIRECTORA':[bandeja,financieros,estudiantes],
@@ -66,4 +76,6 @@ def construir_menu(usuario,nombre=''):
 def menu_institucional(context):
     request=context['request']
     nombre=getattr(getattr(request,'resolver_match',None),'url_name','') or ''
-    return construir_menu(request.user,nombre)
+    usuario = request.user
+    docencia = usuario.is_authenticated and usuario.rol in ('DIRECTORA', 'PASTOR_PRINCIPAL') and puede_ejercer(usuario)
+    return construir_menu(usuario, nombre, docencia=docencia)

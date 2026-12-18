@@ -18,6 +18,7 @@ urlpatterns = [
     path('direccion/pendientes/',paneles_views.pendientes,name='direccion_pendientes'),
     path("reportes/", include("reportes.urls")),
     path("usuarios/", usuarios_views.listado, name="usuarios"),
+    path("usuarios/docentes/<int:maestro_id>/vincular/", usuarios_views.vinculo_desde_maestro, name="usuarios_vincular_maestro"),
     path("usuarios/nuevo/", usuarios_views.formulario, name="usuarios_nuevo"),
     path("usuarios/<int:usuario_id>/editar/", usuarios_views.formulario, name="usuarios_editar"),
     path("usuarios/<int:usuario_id>/vincular/", usuarios_views.vinculo, name="usuarios_vincular"),

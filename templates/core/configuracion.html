@@ -8,18 +8,22 @@
 <a class="est-boton" href="{% url 'finanzas_calendario' %}">Calendario financiero</a>
 {% if configura %}
 <a class="est-boton" href="{% url 'catalogo_materias' %}">Catálogo de materias</a>
+<a class="est-boton" href="{% url 'catalogo_maestros' %}">Catálogo de maestros</a>
 <a class="est-boton" href="{% url 'auditoria_institucional' %}">Auditoría</a>{% endif %}
-{% if administra %}<a class="est-boton" href="{% url 'usuarios' %}">Usuarios y accesos</a>{% endif %}
+
 <a class="est-boton" href="{% url 'registros_institucionales' 'estudiantes' %}">Estado de expedientes</a>
 {% if administra %}
 <a class="est-boton" href="{% url 'registros_institucionales' 'cuentas' %}">Estado de cuentas</a>
-<a class="est-boton" href="{% url 'registros_institucionales' 'docentes' %}">Estado de docentes</a>
-<a class="est-boton" href="{% url 'registros_institucionales' 'materias' %}">Estado de materias</a>
 <a class="est-boton" href="{% url 'registros_institucionales' 'conceptos' %}">Conceptos de cobro</a>
 <a class="est-boton" href="{% url 'registros_institucionales' 'categorias-ingreso' %}">Categorías de ingreso</a>
 <a class="est-boton" href="{% url 'registros_institucionales' 'categorias-egreso' %}">Categorías de egreso</a>
 {% endif %}
 </div>
+{% if docentes_inactivos %}
+<section class="panel-curso"><h2>Asignaciones docentes que requieren revisión</h2><ul>
+{% for curso in docentes_inactivos %}<li><a href="{% url 'plan_periodo' curso.ciclo_id %}">{{ curso.ciclo }} · {{ curso.materia }}</a> · {{ curso.maestro }} · Expediente inactivo</li>{% endfor %}
+</ul></section>
+{% endif %}
 <h2>Preparación semestral</h2>
 {% for oferta in ofertas %}
 <section class="panel-curso">

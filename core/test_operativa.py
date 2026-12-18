@@ -90,7 +90,8 @@ class EstudiantesOperativosF83Tests(TestCase):
         datos = {'estudiante': self.estudiante.pk, 'ciclo': self.ciclo.pk, 'numero_matricula': 'F83-MAT', 'fecha_matricula': '2026-01-02'}
         for _ in range(2):
             r = self.client.post(url, datos)
-            self.assertContains(r, 'F83-MAT')
+            self.assertNotContains(r, 'F83-MAT')
+            self.assertContains(r, Matricula.objects.get().numero_matricula)
             self.assertContains(r, 'Volver al expediente')
         self.assertEqual(Matricula.objects.count(), 1)
         self.assertEqual(InscripcionCurso.objects.count(), 6)
@@ -101,7 +102,8 @@ class EstudiantesOperativosF83Tests(TestCase):
         Curso.objects.filter(pk=self.cursos[0].pk).update(estado='CANCELADO')
         r = self.client.post(reverse('estudiante_matricular', args=[self.estudiante.pk]),
             {'ciclo': self.ciclo.pk, 'numero_matricula': 'F83-ERROR', 'fecha_matricula': '2026-01-02'})
-        self.assertContains(r, 'value="F83-ERROR"')
+        self.assertNotContains(r, 'F83-ERROR')
+        self.assertContains(r, 'value="2026-01-02"')
         self.assertContains(r, 'data-errores')
         self.assertFalse(Matricula.objects.exists())
 

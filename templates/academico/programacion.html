@@ -6,7 +6,7 @@
 <p><a href="{% url 'planes_academicos' %}">Volver a períodos</a></p>
 <h2>{{ ciclo }} · {{ ciclo.fecha_inicio|date:"d/m/Y" }} al {{ ciclo.fecha_fin|date:"d/m/Y" }}</h2>
 {% if plan and not plan.confirmado %}
-<p>Borrador, revisión {{ plan.revision }}. Guarde seis materias distintas y luego confirme para habilitar el ciclo.</p>
+<p>Borrador, revisión {{ plan.revision }}. Guarde seis materias distintas y luego confirme para habilitar el ciclo. Los docentes sin acceso pueden programarse. Administración debe vincular o habilitar su cuenta antes de que puedan operar.</p>
 <form method="post">{% csrf_token %}
     {{ formset.management_form }}
     {{ formset.non_form_errors }}
@@ -21,7 +21,7 @@
 {% else %}
 <p>{% if plan %}Confirmada por {{ plan.confirmado_por }} · {{ plan.confirmado|date:"d/m/Y H:i" }}{% else %}Oferta existente. La confirmación conserva sus cursos e historial.{% endif %}</p>
 <ul>
-{% for curso in ciclo.cursos.all %}<li>{{ curso.materia.nombre }} · {{ curso.maestro }} · {{ curso.horario|default:"Horario pendiente" }}</li>{% empty %}<li>Sin cursos registrados.</li>{% endfor %}
+{% for curso in cursos %}<li>{{ curso.materia.nombre }} · {{ curso.maestro }}{% if curso.maestro.estado != "ACTIVO" %} · Docente inactivo: Dirección debe revisar la asignación{% elif not curso.acceso_docente %} · Cuenta docente pendiente de habilitar{% endif %} · {{ curso.horario|default:"Horario pendiente" }}</li>{% empty %}<li>Sin cursos registrados.</li>{% endfor %}
 </ul>
 {% if not plan %}
 <form method="post">{% csrf_token %}<button name="accion" value="confirmar">Confirmar oferta existente</button></form>
