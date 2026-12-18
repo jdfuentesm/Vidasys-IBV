@@ -7,6 +7,7 @@ from django.db.models import Q,Sum
 from django.http import HttpResponseForbidden,HttpResponseNotFound
 from django.shortcuts import render,redirect,get_object_or_404
 from django.views.decorators.http import require_http_methods
+from core.tiempo import fecha_local
 from django.utils import timezone
 from academico.models import Matricula
 from . import aportes
@@ -31,7 +32,7 @@ def panel(request):
         if request.user.rol not in ('DIRECTORA','ADMINISTRADOR'):return HttpResponseForbidden('El directorio consolidado corresponde a Dirección y Administración.')
         return _csv('directorio-donantes',['Nombre','Tipo','Estado','Correo','Teléfono'],[[d.nombre_completo,d.tipo,d.estado,d.correo or '',d.telefono or ''] for d in donantes])
     solicitudes=SolicitudPadrinazgo.objects.select_related('matricula__estudiante','padrinazgo','donante')
-    vencidos=[s for s in solicitudes.filter(estado='APROBADA',padrinazgo__estado='ACTIVO',padrinazgo__fecha_fin__lt=timezone.localdate()) if any(aportes.pendiente(c)>0 for c in s.coberturas.filter(activa=True))]
+    vencidos=[s for s in solicitudes.filter(estado='APROBADA',padrinazgo__estado='ACTIVO',padrinazgo__fecha_fin__lt=fecha_local()) if any(aportes.pendiente(c)>0 for c in s.coberturas.filter(activa=True))]
     return render(request,'financiero/aportes/panel.html',{'pagina':pagina(request,donantes),'q':q,
         'solicitudes':solicitudes[:30],'vencidos':vencidos,'anulaciones':AnulacionDonacion.objects.select_related('recepcion')[:20]})
 
@@ -188,7 +189,7 @@ def reporte(request):
         s=f['solicitud'];seleccion={l['id'] for l in s.propuesta['lineas']}
         original=sum((Decimal(l['saldo']) for l in s.anteriores['obligaciones'] if l['id'] in seleccion),Decimal('0'))
         f['cobertura']='TOTAL' if f['total']==original else 'PARCIAL'
-        f['estado']='CANCELADO' if s.padrinazgo.estado!='ACTIVO' else 'CUMPLIDO' if f['pendiente']==0 else 'VENCIDO' if s.padrinazgo.fecha_fin<timezone.localdate() else 'ACTIVO'
+        f['estado']='CANCELADO' if s.padrinazgo.estado!='ACTIVO' else 'CUMPLIDO' if f['pendiente']==0 else 'VENCIDO' if s.padrinazgo.fecha_fin<fecha_local() else 'ACTIVO'
     if request.GET.get('compromiso') in ('ACTIVO','VENCIDO','CANCELADO','CUMPLIDO'):filas=[f for f in filas if f['estado']==request.GET['compromiso']]
     if request.GET.get('cobertura') in ('TOTAL','PARCIAL'):filas=[f for f in filas if f['cobertura']==request.GET['cobertura']]
     if request.GET.get('formato')=='csv' or request.GET.get('seccion')=='COMPROMISOS':

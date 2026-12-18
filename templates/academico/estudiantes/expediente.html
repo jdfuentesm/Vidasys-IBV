@@ -22,7 +22,7 @@
 <div><dt>Dirección</dt><dd>{{ estudiante.direccion|default:'No registrada'|linebreaksbr }}</dd></div>
 </dl></section></details>
 <section class="est-historial"><h2>Matrículas e historial académico</h2><p>Los estados se muestran tal como están registrados. Esta consulta no modifica el historial.</p>
-{% for matricula in matriculas %}<article class="panel-curso"><h3>{{ matricula.ciclo }}</h3><p>Matrícula <strong>{{ matricula.numero_matricula }}</strong> · {{ matricula.fecha_matricula|date:'d/m/Y' }} · {{ matricula.estado }}</p>
+{% for matricula in matriculas %}<article class="panel-curso"><h3>{{ matricula.ciclo }}</h3><p>Matrícula <strong>{{ matricula.numero_matricula }}</strong> · {{ matricula.fecha_matricula|date:'d/m/Y' }} · {{ matricula.estado }} · <a href="{% url 'ficha_matricula' matricula.pk %}">Imprimir ficha de matrícula</a></p>
 <ul class="est-materias">{% for item in matricula.inscripciones.all %}<li><div><strong>{{ item.curso.materia.nombre }}</strong><small>{{ item.curso.materia.codigo_materia }} · Curso: {{ item.curso.estado }}</small>{% if item.fecha_cierre %}<small>Cierre: {{ item.fecha_cierre|date:'d/m/Y' }}</small>{% endif %}</div><span class="estado">{{ item.estado }}</span></li>{% empty %}<li>Esta matrícula todavía no tiene materias inscritas.</li>{% endfor %}</ul></article>
 {% empty %}<div class="estado-vacio"><h3>Sin matrículas registradas</h3><p>Use «Matricular en un ciclo» para asignar las seis materias mediante el flujo institucional.</p></div>{% endfor %}
 </section>

@@ -2,13 +2,14 @@
 from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.db import models
+from core.tiempo import ahora
 from django.utils import timezone
 
 
 class Caja(models.Model):
     operador = models.ForeignKey('core.Usuario', on_delete=models.PROTECT)
     clave = models.UUIDField(unique=True, editable=False)
-    fecha_apertura = models.DateTimeField(default=timezone.now, editable=False)
+    fecha_apertura = models.DateTimeField(default=ahora, editable=False)
     fondo_inicial = models.DecimalField(max_digits=12, decimal_places=2)
     observaciones = models.TextField(blank=True)
     estado = models.CharField(max_length=8, default='ABIERTA')
@@ -55,7 +56,7 @@ class MovimientoCaja(models.Model):
     pago = models.OneToOneField('financiero.Pago', null=True, blank=True, on_delete=models.PROTECT, related_name='movimiento_caja')
     ingreso = models.OneToOneField('financiero.Ingreso', null=True, blank=True, on_delete=models.PROTECT, related_name='movimiento_caja')
     egreso = models.OneToOneField('financiero.Egreso', null=True, blank=True, on_delete=models.PROTECT, related_name='movimiento_caja')
-    fecha = models.DateTimeField(default=timezone.now, editable=False)
+    fecha = models.DateTimeField(default=ahora, editable=False)
     operador = models.ForeignKey('core.Usuario', on_delete=models.PROTECT)
     metodo = models.CharField(max_length=15)
     importe = models.DecimalField(max_digits=10, decimal_places=2)
@@ -93,7 +94,7 @@ class SolicitudAnulacion(models.Model):
     clave = models.UUIDField(unique=True, editable=False)
     pago = models.ForeignKey('financiero.Pago', on_delete=models.PROTECT, related_name='solicitudes_anulacion')
     solicitante = models.ForeignKey('core.Usuario', on_delete=models.PROTECT, related_name='anulaciones_solicitadas')
-    fecha_solicitud = models.DateTimeField(default=timezone.now, editable=False)
+    fecha_solicitud = models.DateTimeField(default=ahora, editable=False)
     motivo = models.TextField()
     anteriores = models.JSONField()
     estado = models.CharField(max_length=10, default='PENDIENTE')

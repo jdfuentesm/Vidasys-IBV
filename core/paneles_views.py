@@ -5,6 +5,7 @@ from django.core.paginator import Paginator
 from django.db import DatabaseError
 from django.http import HttpResponseForbidden
 from django.shortcuts import render
+from core.tiempo import fecha_local
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
@@ -34,7 +35,7 @@ def inicio(request):
     contexto={'usuario':request.user,'titulo_panel':'Dirección' if request.user.rol=='DIRECTORA' else 'Administración',
         'bajada_panel':'Situación actual y asuntos por revisar.' if request.user.rol=='DIRECTORA' else 'Control de operaciones y situación financiera.'}
     if request.user.rol=='ADMINISTRADOR':
-        hoy=timezone.localdate();parametros={k:request.GET[k] for k in ('desde','hasta') if k in request.GET}
+        hoy=fecha_local();parametros={k:request.GET[k] for k in ('desde','hasta') if k in request.GET}
         if not parametros:parametros={'desde':hoy.replace(day=1).isoformat(),'hasta':hoy.isoformat()}
         form=FiltrosFinancierosForm(parametros,tipo='panel');contexto['form_panel']=form
         if not form.is_valid():return render(request,'core/dashboard.html',contexto,status=400)
@@ -69,8 +70,8 @@ def pendientes(request):
     if f['q']:
         palabras=f['q'].casefold().split()
         filas=[r for r in filas if all(p in (' '.join(str(r[k]) for k in ('persona','solicitante','titulo','clave','motivo','consecuencia'))).casefold() for p in palabras)]
-    if f['desde']:filas=[r for r in filas if timezone.localdate(r['fecha'])>=f['desde']]
-    if f['hasta']:filas=[r for r in filas if timezone.localdate(r['fecha'])<=f['hasta']]
+    if f['desde']:filas=[r for r in filas if fecha_local(r['fecha'])>=f['desde']]
+    if f['hasta']:filas=[r for r in filas if fecha_local(r['fecha'])<=f['hasta']]
     parametros.pop('page',None)
     contexto.update(pagina=Paginator(filas,20).get_page(request.GET.get('page')),cantidad=len(filas),parametros=parametros.urlencode())
     return render(request,'core/paneles/bandeja.html',contexto)

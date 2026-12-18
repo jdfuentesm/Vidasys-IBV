@@ -7,6 +7,7 @@ from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Sum
+from core.tiempo import ahora
 from django.utils import timezone
 from academico.models import Estudiante
 from core.models import Usuario
@@ -168,14 +169,14 @@ def resolver(*, usuario, solicitud_id, decision, observaciones='', revision=''):
                     raise ValidationError('La anulación produciría saldos incompatibles; se revirtió íntegramente.')
                 if c.estado == 'CUMPLIDO' and resumen(c)['saldo'] > 0:
                     c.estado = 'ACTIVO'
-                c.fecha_actualizacion = timezone.now()
+                c.fecha_actualizacion = ahora()
                 c.save(update_fields=['estado', 'fecha_actualizacion'])
             s.aplicados = {'datos': _foto(pago, caja, obligaciones, convenios, cuotas),
                            'solvente': solvente(estudiante), 'devolucion': False,
                            'efectivo_retenido': str(pago.monto_total) if pago.metodo_pago == 'EFECTIVO' else '0.00'}
         s.estado = decision
         s.directora = actor
-        s.fecha_resolucion = timezone.now()
+        s.fecha_resolucion = ahora()
         s.observaciones = observaciones
         s.save(update_fields=['estado', 'directora', 'fecha_resolucion', 'observaciones', 'aplicados'])
         registrar(actor, 'Finanzas', 'Resolver anulación', 'Pago', pago.pk,

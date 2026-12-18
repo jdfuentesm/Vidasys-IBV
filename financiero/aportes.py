@@ -12,6 +12,7 @@ from django.core import signing
 from django.core.exceptions import ValidationError,PermissionDenied
 from django.db import transaction
 from django.db.models import Sum
+from core.tiempo import ahora, fecha_local
 from django.utils import timezone
 from academico.models import Estudiante,Matricula
 from . import caja,comprobantes
@@ -33,7 +34,7 @@ def pendiente(c):
 
 
 def cubierta(o,excluir=None):
-    qs=o.coberturas_padrinazgo.filter(activa=True,solicitud__estado='APROBADA',solicitud__padrinazgo__fecha_inicio__lte=timezone.localdate())
+    qs=o.coberturas_padrinazgo.filter(activa=True,solicitud__estado='APROBADA',solicitud__padrinazgo__fecha_inicio__lte=fecha_local())
     if excluir:qs=qs.exclude(solicitud_id=excluir)
     return min(importes(o)[2],sum((pendiente(c) for c in qs),Decimal('0')))
 
@@ -60,11 +61,11 @@ def guardar_donante(*,usuario,clave,donante_id=None,**datos):
         if previo:
             if previo.operador_id!=actor.pk or previo.datos!=datos or (donante_id and previo.donante_id!=donante_id):raise ValidationError('La clave ya se utilizó con otros datos.')
             return previo.donante
-        d=Donante.objects.select_for_update().get(pk=donante_id) if donante_id else Donante(fecha_registro=timezone.now())
+        d=Donante.objects.select_for_update().get(pk=donante_id) if donante_id else Donante(fecha_registro=ahora())
         anterior={f.attname:str(getattr(d,f.attname)) for f in d._meta.local_fields} if d.pk else {}
         if datos['documento_identidad'] and Donante.objects.filter(documento_identidad=datos['documento_identidad']).exclude(pk=d.pk).exists():raise ValidationError('Ya existe un donante con ese documento. Búsquelo antes de crear otro.')
         for k,v in datos.items():setattr(d,k,v)
-        d.fecha_actualizacion=timezone.now();d.full_clean();d.save()
+        d.fecha_actualizacion=ahora();d.full_clean();d.save()
         HistorialDonante.objects.create(clave=clave,donante=d,operador=actor,datos=datos,anteriores=anterior)
         return d
 
@@ -152,9 +153,9 @@ def resolver(*,usuario,solicitud_id,decision,motivo='',revision='',confirmar=Fal
             if firmado!=contenido:raise ValidationError('La comparación cambió. Revise la solicitud.')
             total=sum(Decimal(f['monto']) for f in s.propuesta['lineas']);base=sum(importes(por_id[f['id']])[2] for f in s.propuesta['lineas'])
             p=Padrinazgo(donante=d,matricula=m,fecha_inicio=s.propuesta['inicio'],fecha_fin=s.propuesta['limite'],
-                porcentaje_cobertura=(total/base*100).quantize(Decimal('.01')),estado='ACTIVO',observaciones=s.propuesta['observaciones'],fecha_registro=timezone.now(),fecha_actualizacion=timezone.now())
+                porcentaje_cobertura=(total/base*100).quantize(Decimal('.01')),estado='ACTIVO',observaciones=s.propuesta['observaciones'],fecha_registro=ahora(),fecha_actualizacion=ahora())
             p.full_clean();p.save();s.padrinazgo=p
-        s.estado=decision;s.directora=actor;s.fecha_resolucion=timezone.now();s.motivo=motivo
+        s.estado=decision;s.directora=actor;s.fecha_resolucion=ahora();s.motivo=motivo
         s.save(update_fields=['estado','directora','fecha_resolucion','motivo','padrinazgo'])
         if decision=='APROBADA':
             for f in s.propuesta['lineas']:CoberturaPadrinazgo.objects.create(solicitud=s,obligacion_id=f['id'],monto=f['monto'])
@@ -208,7 +209,7 @@ def recibir(*,usuario,clave,donante_id,modalidad,monto,fecha,metodo,referencia='
         categoria,_=CategoriaIngreso.objects.get_or_create(nombre='DONACIONES',defaults={'estado':'ACTIVO','descripcion':'Aportes institucionales recibidos; compromisos excluidos.'})
         if categoria.estado!='ACTIVO':raise ValidationError('La categoría de donaciones está inactiva. Administración debe activarla antes de recibir aportes.')
         ingreso=Ingreso(categoria_ingreso=categoria,usuario_registra=actor,fecha_ingreso=fecha,monto=monto,metodo_pago=metodo,
-            referencia=referencia,estado='REGISTRADO',observaciones=observaciones,fecha_creacion=timezone.now())
+            referencia=referencia,estado='REGISTRADO',observaciones=observaciones,fecha_creacion=ahora())
         ingreso.full_clean();ingreso.save()
         r=RecepcionDonacion.objects.create(clave=clave,ingreso=ingreso,donante=d,matricula=m,solicitud=s,datos=datos,comprobante=comprobantes.guardar(doc,actor),
             instantanea={'donante':'Donante anónimo' if d.es_anonimo else d.nombre_completo,'destino':f'{m.estudiante.codigo_estudiante} · {m.estudiante.nombres} {m.estudiante.apellidos} · {m.ciclo}' if m else 'Funcionamiento institucional',
@@ -216,8 +217,8 @@ def recibir(*,usuario,clave,donante_id,modalidad,monto,fecha,metodo,referencia='
         for f in lineas or [{'id':None,'monto':str(monto)}]:
             donacion=Donacion(donante=d,padrinazgo=s.padrinazgo if s else None,obligacion=por_id.get(f['id']),
                 ingreso=ingreso if len(lineas)<=1 else None,usuario_registra=actor,usuario_confirma=actor,monto=f['monto'],
-                fecha_compromiso=s.fecha.date() if s else timezone.localdate(fecha),fecha_ingreso=timezone.localdate(fecha),
-                estado='RECIBIDA',metodo_pago=metodo,referencia=referencia,observaciones=observaciones,fecha_registro=timezone.now(),fecha_actualizacion=timezone.now())
+                fecha_compromiso=s.fecha.date() if s else fecha_local(fecha),fecha_ingreso=fecha_local(fecha),
+                estado='RECIBIDA',metodo_pago=metodo,referencia=referencia,observaciones=observaciones,fecha_registro=ahora(),fecha_actualizacion=ahora())
             donacion.full_clean();donacion.save()
             LineaDonacion.objects.create(recepcion=r,donacion=donacion,cobertura=cs.get(f['id']))
             if f['id']:por_id[f['id']].actualizar_estado()
@@ -248,7 +249,7 @@ def revisar(*,usuario,solicitud_id,clave,accion,motivo,limite=None,donante_id=No
             'coberturas':[{'id':c.pk,'monto':str(c.monto),'pendiente':str(pendiente(c)),'activa':c.activa} for c in cs]}
         if accion=='PRORROGA':
             limite=fecha_dia(limite)
-            if limite<=p.fecha_fin or limite<timezone.localdate():raise ValidationError('La nueva fecha debe ampliar el compromiso y no estar vencida.')
+            if limite<=p.fecha_fin or limite<fecha_local():raise ValidationError('La nueva fecha debe ampliar el compromiso y no estar vencida.')
         if accion=='SUSTITUCION' and (donante_id not in ds or ds[donante_id].estado!='ACTIVO' or donante_id==p.donante_id):raise ValidationError('Seleccione otro donante activo.')
         if accion in ('CANCELACION','BECA') and not notificacion:raise ValidationError('Escriba el mensaje que verá el estudiante, sin datos privados del padrino.')
         contenido={'solicitud':s.pk,'directora':actor.pk,'version':version,'datos':datos}
@@ -276,7 +277,7 @@ def revisar(*,usuario,solicitud_id,clave,accion,motivo,limite=None,donante_id=No
                 _,token=becas.previsualizar(usuario=actor,solicitud_id=sb.pk,**args)
                 beca_id=becas.resolver(usuario=actor,solicitud_id=sb.pk,decision='APROBADA',revision=token,**args).beca_id
             p.estado='CANCELADO'
-        p.fecha_actualizacion=timezone.now();p.full_clean();p.save()
+        p.fecha_actualizacion=ahora();p.full_clean();p.save()
         return RevisionPadrinazgo.objects.create(clave=clave,solicitud=s,directora=actor,accion=accion,motivo=motivo,
             notificacion=notificacion,anteriores=version,aplicados={'datos':datos,'beca':beca_id,'estado':p.estado})
 
@@ -348,13 +349,13 @@ def anular(*,usuario,anulacion_id,decision,resolucion='',revision='',confirmar=F
             try:firmado=signing.loads(revision,salt='anular-aporte',max_age=7200)
             except signing.BadSignature:raise ValidationError('Compare nuevamente antes de confirmar.')
             if firmado!=contenido:raise ValidationError('Cambió el aporte o el disponible; compare nuevamente.')
-            i.estado='ANULADO';i.usuario_anula=actor;i.fecha_anulacion=timezone.now();i.motivo_anulacion=s.motivo;i.save(update_fields=['estado','usuario_anula','fecha_anulacion','motivo_anulacion'])
+            i.estado='ANULADO';i.usuario_anula=actor;i.fecha_anulacion=ahora();i.motivo_anulacion=s.motivo;i.save(update_fields=['estado','usuario_anula','fecha_anulacion','motivo_anulacion'])
             for l in r.lineas.select_related('donacion'):
-                d=l.donacion;d.estado='ANULADA';d.fecha_actualizacion=timezone.now();d.save(update_fields=['estado','fecha_actualizacion'])
+                d=l.donacion;d.estado='ANULADA';d.fecha_actualizacion=ahora();d.save(update_fields=['estado','fecha_actualizacion'])
             afectados=set(r.lineas.values_list('donacion__obligacion_id',flat=True))
             for o in obs:
                 if o.pk in afectados:o.actualizar_estado()
             s.aplicados={'ingreso':i.pk,'devolucion':False,'cobertura_restablecida':bool(r.solicitud_id)}
-        s.estado=decision;s.directora=actor;s.fecha_resolucion=timezone.now();s.resolucion=resolucion
+        s.estado=decision;s.directora=actor;s.fecha_resolucion=ahora();s.resolucion=resolucion
         s.save(update_fields=['estado','directora','fecha_resolucion','resolucion','aplicados'])
         return s

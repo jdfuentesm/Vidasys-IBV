@@ -8,6 +8,7 @@ from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Sum
+from core.tiempo import ahora, fecha_local
 from django.utils import timezone
 from academico.models import Estudiante
 from core.models import Usuario
@@ -45,7 +46,7 @@ def filas_bloqueadas(estudiante):
 
 
 def evaluar(estudiante,obligaciones,condicion,excluir_convenio=None):
-    if any(date.fromisoformat(c['fecha'])<timezone.localdate() for c in condicion['cuotas']):
+    if any(date.fromisoformat(c['fecha'])<fecha_local() for c in condicion['cuotas']):
         raise ValidationError('Una nueva cuota no puede vencer antes de la fecha de autorización.')
     por_id={o.pk:o for o in obligaciones};filas=[];total=Decimal('0')
     for pk in condicion['obligaciones']:
@@ -70,7 +71,7 @@ def evaluar(estudiante,obligaciones,condicion,excluir_convenio=None):
     suma=sum((Decimal(c['monto']) for c in condicion['cuotas']),Decimal('0'))
     if suma!=total:raise ValidationError(f'Las cuotas suman USD {suma:.2f}; deben sumar exactamente el saldo USD {total:.2f}. Sin intereses ni recargos.')
     if total>Decimal('99999999.99'):raise ValidationError('El total supera la capacidad del registro.')
-    return json.loads(json.dumps({'fecha':str(timezone.localdate()),'estudiante':estudiante.pk,
+    return json.loads(json.dumps({'fecha':str(fecha_local()),'estudiante':estudiante.pk,
         'filas':filas,'total':str(total.quantize(Decimal('.01')))},default=str,sort_keys=True))
 
 
@@ -126,9 +127,9 @@ def resolver(*,usuario,solicitud_id,decision,obligaciones=None,cuotas=None,motiv
             try:firmado=signing.loads(revision,salt='convenio-alta',max_age=7200)
             except signing.BadSignature:raise ValidationError('Compare nuevamente antes de aprobar.')
             if firmado!={'solicitud':s.pk,'directora':actor.pk,'condicion':condicion,'plan':plan,'motivo':motivo}:raise ValidationError('Los saldos o condiciones cambiaron. No se creó el convenio.')
-            convenio=ConvenioPago(estudiante=estudiante,usuario_autoriza=actor,fecha_convenio=timezone.localdate(),
+            convenio=ConvenioPago(estudiante=estudiante,usuario_autoriza=actor,fecha_convenio=fecha_local(),
                 monto_convenido=Decimal(plan['total']),numero_cuotas=len(condicion['cuotas']),estado='ACTIVO',
-                fecha_actualizacion=timezone.now(),observaciones=motivo)
+                fecha_actualizacion=ahora(),observaciones=motivo)
             convenio.full_clean();convenio.save()
             for fila in plan['filas']:
                 enlace=ConvenioObligacion(convenio=convenio,obligacion_id=fila['id'],saldo_incluido=Decimal(fila['saldo']))
@@ -138,7 +139,7 @@ def resolver(*,usuario,solicitud_id,decision,obligaciones=None,cuotas=None,motiv
                 cuota.full_clean();cuota.save()
             s.convenio=convenio
             s.aplicados={'plan':plan,'solvente':solvente(estudiante)}
-        s.estado=decision;s.directora=actor;s.fecha_resolucion=timezone.now();s.resolucion=resolucion
+        s.estado=decision;s.directora=actor;s.fecha_resolucion=ahora();s.resolucion=resolucion
         s.save(update_fields=['estado','directora','fecha_resolucion','resolucion','aplicados','convenio'])
         registrar(actor, 'Finanzas', 'Resolver', 'Convenio', s.pk,
                   despues={'estado': decision}, motivo=motivo)
@@ -151,7 +152,7 @@ def resumen(convenio):
         pagado=cuota.aplicaciones_pago.filter(pago__estado='REGISTRADO').aggregate(total=Sum('monto_aplicado'))['total'] or Decimal('0')
         restante=max(cuota.monto_cuota-pagado,Decimal('0')) if cuota.estado!='ANULADA' else Decimal('0')
         abonado+=pagado;saldo+=restante
-        vencida=cuota.estado!='ANULADA' and restante>0 and cuota.fecha_vencimiento<timezone.localdate()
+        vencida=cuota.estado!='ANULADA' and restante>0 and cuota.fecha_vencimiento<fecha_local()
         vencidas+=int(vencida)
         filas.append({'cuota':cuota,'abonado':pagado,'saldo':restante,'vencida':vencida})
     return {'convenio':convenio,'filas':filas,'abonado':abonado,'saldo':saldo,'vencidas':vencidas,
@@ -198,18 +199,18 @@ def revisar(*,usuario,convenio_id,accion,motivo,clave,obligaciones=None,cuotas=N
                     'original':str(o.monto_original),'descuento':str(o.monto_descuento),
                     'pagado':str(pagado),'donado':str(donado),'saldo':str(saldo)})
             plan={'cancelacion':True,'filas':detalle,'total':str(sum((Decimal(f['saldo']) for f in detalle),Decimal('0')))}
-        contenido={'convenio':convenio.pk,'directora':actor.pk,'accion':accion,'motivo':motivo,'condicion':condicion,'version':version,'plan':plan,'fecha':str(timezone.localdate())}
+        contenido={'convenio':convenio.pk,'directora':actor.pk,'accion':accion,'motivo':motivo,'condicion':condicion,'version':version,'plan':plan,'fecha':str(fecha_local())}
         if not confirmar:return {'plan':plan,'revision':signing.dumps(contenido,salt='convenio-revision')}
         try:firmado=signing.loads(revision,salt='convenio-revision',max_age=7200)
         except signing.BadSignature:raise ValidationError('Compare nuevamente la revisión.')
         if firmado!=contenido:raise ValidationError('El convenio cambió. No se modificó nada.')
-        convenio.estado='CANCELADO';convenio.usuario_cancela=actor;convenio.fecha_cancelacion=timezone.now();convenio.motivo_cancelacion=motivo;convenio.fecha_actualizacion=timezone.now()
+        convenio.estado='CANCELADO';convenio.usuario_cancela=actor;convenio.fecha_cancelacion=ahora();convenio.motivo_cancelacion=motivo;convenio.fecha_actualizacion=ahora()
         convenio.full_clean();convenio.save(update_fields=['estado','usuario_cancela','fecha_cancelacion','motivo_cancelacion','fecha_actualizacion'])
         nuevo=None
         if accion=='MODIFICACION':
-            nuevo=ConvenioPago(estudiante=estudiante,usuario_autoriza=actor,fecha_convenio=timezone.localdate(),
+            nuevo=ConvenioPago(estudiante=estudiante,usuario_autoriza=actor,fecha_convenio=fecha_local(),
                 monto_convenido=Decimal(plan['total']),numero_cuotas=len(condicion['cuotas']),estado='ACTIVO',
-                fecha_actualizacion=timezone.now(),observaciones=motivo)
+                fecha_actualizacion=ahora(),observaciones=motivo)
             nuevo.full_clean();nuevo.save()
             for fila in plan['filas']:
                 enlace=ConvenioObligacion(convenio=nuevo,obligacion_id=fila['id'],saldo_incluido=Decimal(fila['saldo']))
@@ -290,7 +291,7 @@ def registrar_abono(*,usuario,convenio_id,token,metodo,referencia,cuotas,obligac
             'detalles':[{'descripcion':originales[pk].descripcion,'matricula':originales[pk].matricula.numero_matricula,
                          'vencimiento':str(originales[pk].fecha_vencimiento),'importe':str(monto)} for pk,monto in sorted(por_obligacion.items())],
             'cuotas':[{'cuota':pk,'numero':saldos_cuotas[pk]['cuota'].numero_cuota,'importe':str(monto)} for pk,monto in sorted(por_cuota.items())]}
-        pago=Pago(id_pago=reserva['id'],numero_recibo=numero,estudiante=estudiante,usuario=actor,fecha_pago=timezone.now(),
+        pago=Pago(id_pago=reserva['id'],numero_recibo=numero,estudiante=estudiante,usuario=actor,fecha_pago=ahora(),
             monto_total=total,metodo_pago=metodo,referencia=referencia,estado='REGISTRADO',
             observaciones='VIDASYS_RECIBO_V1\n'+json.dumps(snapshot,ensure_ascii=False))
         pago.full_clean();pago.save(force_insert=True)
@@ -307,7 +308,7 @@ def registrar_abono(*,usuario,convenio_id,token,metodo,referencia,cuotas,obligac
             cuota.save(update_fields=['estado'])
         if resumen(convenio)['saldo']==0:
             convenio.estado='CUMPLIDO'
-        convenio.fecha_actualizacion=timezone.now()
+        convenio.fecha_actualizacion=ahora()
         convenio.save(update_fields=['estado','fecha_actualizacion'])
         MovimientoCaja.objects.create(caja=caja,pago=pago,operador=actor,metodo=metodo,importe=total,referencia=referencia)
         registrar(actor, 'Finanzas', 'Abonar', 'Convenio', convenio.pk,
@@ -360,14 +361,14 @@ def declarar_incumplimiento(*,usuario,convenio_id,motivo,clave,revision='',confi
             originales.append({'id':o.pk,'estado':o.estado,'descuento':str(o.monto_descuento),
                 'original':str(o.monto_original),'pagado':str(pagado),'donado':str(donado),'saldo':str(saldo)})
         contenido={'convenio':convenio.pk,'directora':actor.pk,'motivo':motivo,
-                   'version':version,'cuotas':cuotas,'obligaciones':originales,'fecha':str(timezone.localdate())}
+                   'version':version,'cuotas':cuotas,'obligaciones':originales,'fecha':str(fecha_local())}
         if not confirmar:
             return {'cuotas':vencidas,'revision':signing.dumps(contenido,salt='convenio-incumplimiento')}
         try:firmado=signing.loads(revision,salt='convenio-incumplimiento',max_age=7200)
         except signing.BadSignature:raise ValidationError('Revise nuevamente las cuotas antes de confirmar.')
         if firmado!=contenido:
             raise ValidationError('El convenio o sus saldos cambiaron. Revise nuevamente; no se aplicó el incumplimiento.')
-        convenio.estado='INCUMPLIDO';convenio.fecha_actualizacion=timezone.now()
+        convenio.estado='INCUMPLIDO';convenio.fecha_actualizacion=ahora()
         convenio.save(update_fields=['estado','fecha_actualizacion'])
         historial=RevisionConvenio(clave=clave,convenio=convenio,directora=actor,accion='INCUMPLIMIENTO',
             motivo=motivo,anteriores=version|{'saldos_cuotas':cuotas,'saldos_obligaciones':originales},

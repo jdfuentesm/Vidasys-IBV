@@ -1,0 +1,36 @@
+{% extends 'reportes/base.html' %}{% load static %}
+{% block title %}Ficha de matrícula{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/ficha_matricula.css' %}">{% endblock %}
+{% block content %}
+<nav class="est-acciones reportes-no-imprimir"><a href="{% url 'estudiante_expediente' estudiante.pk %}">Volver al expediente</a><button type="button" data-imprimir-reporte>Imprimir / Guardar PDF</button></nav>
+<article class="reporte-institucional ficha-matricula">
+<header class="reporte-identidad ficha-cabecera">
+<img src="{% static 'img/logo.png' %}" alt="Escudo institucional" width="56" height="56">
+<div><p>Instituto Bíblico Vida</p><h1>FICHA DE MATRÍCULA</h1><p>{{ matricula.numero_matricula }}</p></div>
+{% if estudiante.foto %}<img class="ficha-foto" src="{% url 'estudiante_fotografia' estudiante.pk %}" alt="Fotografía del estudiante">{% else %}<div class="ficha-foto">Sin fotografía registrada</div>{% endif %}
+</header>
+<h2>Identificación</h2>
+<dl class="ficha-datos">
+<div><dt>Estudiante</dt><dd>{{ estudiante.nombres }} {{ estudiante.apellidos }}</dd></div>
+<div><dt>Código permanente</dt><dd>{{ estudiante.codigo_estudiante }}</dd></div>
+<div><dt>Fecha de matrícula</dt><dd>{{ matricula.fecha_matricula|date:"d/m/Y" }}</dd></div>
+<div><dt>Período</dt><dd>{{ matricula.ciclo }} · {{ matricula.ciclo.fecha_inicio|date:"d/m/Y" }} a {{ matricula.ciclo.fecha_fin|date:"d/m/Y" }}</dd></div>
+<div><dt>Ciclo</dt><dd>{{ matricula.ciclo.numero_ciclo }}</dd></div>
+{% if estudiante.fecha_nacimiento %}<div><dt>Fecha de nacimiento</dt><dd>{{ estudiante.fecha_nacimiento|date:"d/m/Y" }}</dd></div>{% endif %}
+{% if estudiante.telefono %}<div><dt>Teléfono</dt><dd>{{ estudiante.telefono }}</dd></div>{% endif %}
+{% if estudiante.correo %}<div><dt>Correo electrónico</dt><dd>{{ estudiante.correo }}</dd></div>{% endif %}
+{% if estudiante.direccion %}<div><dt>Dirección</dt><dd>{{ estudiante.direccion }}</dd></div>{% endif %}
+</dl>
+<h2>Materias inscritas</h2>
+<table class="ficha-tabla"><thead><tr><th>Materia</th><th>Docente</th><th>Modalidad</th><th>Horario</th></tr></thead><tbody>
+{% for item in inscripciones %}<tr><td>{{ item.curso.materia.nombre }}</td><td>{{ item.curso.maestro }}</td><td>{{ item.curso.get_modalidad_display }}</td><td>{{ item.curso.horario|default:"Sin horario registrado" }}</td></tr>{% empty %}<tr><td colspan="4">Sin inscripciones registradas.</td></tr>{% endfor %}
+</tbody></table>
+<h2>Obligaciones emitidas en esta matrícula</h2>
+<table class="ficha-tabla"><thead><tr><th>Concepto</th><th>Vence</th><th>Original</th><th>Descuento</th></tr></thead><tbody>
+{% for cargo in obligaciones %}<tr><td>{{ cargo.descripcion }}{% if not cargo.ordinario %} · Otro cargo emitido{% endif %}</td><td>{{ cargo.fecha_vencimiento|date:"d/m/Y" }}</td><td>USD {{ cargo.monto_original|floatformat:"2u" }}</td><td>USD {{ cargo.monto_descuento|floatformat:"2u" }}</td></tr>{% empty %}<tr><td colspan="4">Sin obligaciones emitidas.</td></tr>{% endfor %}
+</tbody></table>
+<p><strong>Total ordinario bruto USD {{ total_ordinario|floatformat:"2u" }}</strong> · Descuentos aplicados USD {{ beneficios|floatformat:"2u" }} · Total neto emitido USD {{ total_neto|floatformat:"2u" }}</p>
+<p>Documento de matrícula. Los recibos de pago y la consulta de solvencia se emiten por separado.</p>
+<div class="ficha-firmas"><span>Firma del estudiante</span><span>Firma de Secretaría</span></div>
+</article>
+{% endblock %}

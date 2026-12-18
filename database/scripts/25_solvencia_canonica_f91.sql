@@ -2,7 +2,9 @@
 -- Reversión de emergencia: versión histórica 15 (pierde F6; no usar para operar).
 CREATE OR REPLACE FUNCTION estudiante_esta_solvente(
     p_id_estudiante BIGINT,
-    p_fecha DATE DEFAULT CURRENT_DATE
+    p_fecha DATE DEFAULT (CASE WHEN current_database() = 'vidasys_demo_2027' AND current_user = 'vidasys_demo_2027_web'
+        THEN COALESCE(NULLIF(current_setting('vidasys.fecha_demo', true), '')::date, CURRENT_DATE)
+        ELSE CURRENT_DATE END)
 )
 RETURNS BOOLEAN
 LANGUAGE plpgsql

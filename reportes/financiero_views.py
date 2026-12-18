@@ -5,6 +5,7 @@ from django.core.paginator import Paginator
 from django.db import DatabaseError
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import render
+from core.tiempo import ahora, fecha_local
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
@@ -26,11 +27,11 @@ def reporte(request,tipo='panel'):
     if formato not in ('html','csv','imprimir'):return HttpResponseBadRequest('Use CSV o Imprimir / Guardar PDF.')
     parametros=request.GET.copy()
     if tipo in ('panel','resultados','auditoria') and not any(k in parametros for k in ('desde','hasta')):
-        hoy=timezone.localdate();parametros['desde']=hoy.replace(day=1).isoformat();parametros['hasta']=hoy.isoformat()
+        hoy=fecha_local();parametros['desde']=hoy.replace(day=1).isoformat();parametros['hasta']=hoy.isoformat()
     form=FiltrosFinancierosForm(parametros,tipo=tipo)
     contexto={'form':form,'tipo':tipo,'titulo':REPORTES[tipo][0],
         'menu':[{'tipo':k,'titulo':v[0]} for k,v in REPORTES.items()],
-        'generado':timezone.now(),'imprimir':formato=='imprimir'}
+        'generado':ahora(),'imprimir':formato=='imprimir'}
     contexto['grupos_reportes']=menu_agrupado(contexto['menu'])
     try:
         with lectura_consistente():

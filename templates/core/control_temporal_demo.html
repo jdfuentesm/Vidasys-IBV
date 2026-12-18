@@ -1,0 +1,13 @@
+{% extends 'core/aplicacion.html' %}
+{% block title %}Control temporal de la DEMO{% endblock %}
+{% block content %}
+<h1>Control temporal de la DEMO</h1>
+<p>Hora real {{ real|date:"d/m/Y H:i:s" }} · Fecha institucional efectiva {{ actual|date:"d/m/Y H:i:s" }} · America/El_Salvador</p>
+<form method="post" class="panel-curso est-formulario">
+{% csrf_token %}
+{{ form.as_p }}
+<button type="submit">Aplicar cambio temporal</button>
+</form>
+<h2>Historial de cambios</h2>
+<ul>{% for cambio in historial %}<li>{{ cambio.fecha|date:"d/m/Y H:i:s" }} · {{ cambio.cuenta }} · {{ cambio.antes.fecha_simulada }} → {{ cambio.despues.fecha_simulada }}</li>{% empty %}<li>Sin cambios registrados.</li>{% endfor %}</ul>
+{% endblock %}

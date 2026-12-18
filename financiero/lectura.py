@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from decimal import Decimal
 from django.db import connection,transaction
 from django.db.models import Sum
+from core.tiempo import fecha_local
 from django.utils import timezone
 from academico.models import Estudiante
 from .models import (Obligacion,DetallePago,Donacion,CoberturaPadrinazgo,LineaDonacion,
@@ -25,7 +26,7 @@ def lectura_consistente():
 class EstadoFinanciero:
     """Número acotado de lecturas; cada obligación, cuota y estudiante aparece una vez."""
     def __init__(self,estudiantes=None):
-        self.hoy=timezone.localdate()
+        self.hoy=fecha_local()
         self.estudiantes=list(Estudiante.objects.order_by('apellidos','nombres','pk') if estudiantes is None else estudiantes)
         ids=[e.pk for e in self.estudiantes]
         self.obligaciones=list(Obligacion.objects.filter(matricula__estudiante_id__in=ids).select_related('matricula__estudiante','matricula__ciclo','concepto').order_by('pk'))

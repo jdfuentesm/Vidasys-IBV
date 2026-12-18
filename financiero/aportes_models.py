@@ -1,6 +1,7 @@
 """F6: autorizaciones y aplicaciones exactas, sin DDL en tablas históricas."""
 from django.db import models
 from django.core.exceptions import ValidationError
+from core.tiempo import ahora
 from django.utils import timezone
 from .operaciones_models import Inmutable
 
@@ -9,7 +10,7 @@ class HistorialDonante(Inmutable):
     clave=models.UUIDField(unique=True)
     donante=models.ForeignKey('financiero.Donante',on_delete=models.PROTECT)
     operador=models.ForeignKey('core.Usuario',on_delete=models.PROTECT)
-    fecha=models.DateTimeField(default=timezone.now)
+    fecha=models.DateTimeField(default=ahora)
     datos=models.JSONField()
     anteriores=models.JSONField(default=dict)
     class Meta:db_table='historial_donante'
@@ -20,7 +21,7 @@ class SolicitudPadrinazgo(models.Model):
     donante=models.ForeignKey('financiero.Donante',on_delete=models.PROTECT)
     matricula=models.ForeignKey('academico.Matricula',on_delete=models.PROTECT)
     solicitante=models.ForeignKey('core.Usuario',on_delete=models.PROTECT,related_name='padrinazgos_solicitados')
-    fecha=models.DateTimeField(default=timezone.now)
+    fecha=models.DateTimeField(default=ahora)
     propuesta=models.JSONField()
     anteriores=models.JSONField()
     estado=models.CharField(max_length=10,default='PENDIENTE')
@@ -85,7 +86,7 @@ class RevisionPadrinazgo(Inmutable):
     clave=models.UUIDField(unique=True)
     solicitud=models.ForeignKey(SolicitudPadrinazgo,on_delete=models.PROTECT,related_name='revisiones')
     directora=models.ForeignKey('core.Usuario',on_delete=models.PROTECT)
-    fecha=models.DateTimeField(default=timezone.now)
+    fecha=models.DateTimeField(default=ahora)
     accion=models.CharField(max_length=15)
     motivo=models.TextField()
     notificacion=models.TextField(blank=True)
@@ -98,7 +99,7 @@ class AnulacionDonacion(models.Model):
     clave=models.UUIDField(unique=True)
     recepcion=models.ForeignKey(RecepcionDonacion,on_delete=models.PROTECT,related_name='anulaciones')
     solicitante=models.ForeignKey('core.Usuario',on_delete=models.PROTECT,related_name='anulaciones_aporte_solicitadas')
-    fecha=models.DateTimeField(default=timezone.now)
+    fecha=models.DateTimeField(default=ahora)
     motivo=models.TextField()
     anteriores=models.JSONField()
     estado=models.CharField(max_length=10,default='PENDIENTE')

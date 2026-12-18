@@ -3,6 +3,7 @@ from datetime import date
 from urllib.parse import urlencode
 from core.auditoria import registrar
 from django.core import signing
+from core.tiempo import ahora, fecha_local
 from django.utils import timezone
 from .tarifas import TarifaForm, detalle_calendario, programar, resumen
 from .models import Tarifa
@@ -112,9 +113,9 @@ def tarifas(request):
             try:
                 fecha = date.fromisoformat(request.GET.get('emision', ''))
             except ValueError:
-                fecha = timezone.localdate()
+                fecha = fecha_local()
             inicial = {'concepto': referencia.concepto_id, 'importe': iniciales[sugerida],
-                       'vigencia': max(fecha, timezone.localdate())}
+                       'vigencia': max(fecha, fecha_local())}
     form = TarifaForm(request.POST if request.method == 'POST' else None, initial=inicial)
     if form.is_valid():
         d = form.cleaned_data
@@ -129,7 +130,7 @@ def tarifas(request):
     vigentes = set()
     historial = Tarifa.objects.select_related('concepto', 'responsable').order_by('concepto_id', '-vigencia')
     for tarifa in historial:
-        if tarifa.vigencia > timezone.localdate():
+        if tarifa.vigencia > fecha_local():
             tarifa.estado = 'Programada'
         elif tarifa.concepto_id in vigentes:
             tarifa.estado = 'Histórica'
@@ -182,7 +183,7 @@ def calendario(request):
             detalle = f"{', '.join(map(str, form.ciclos))} · {resumen(ciclo, datos)}"
             form.datos_revision = [str(fechas), str(form.vista_previa)]
             if revisar(request, form, detalle):
-                datos.update(responsable=request.user.pk, registro=timezone.now().isoformat())
+                datos.update(responsable=request.user.pk, registro=ahora().isoformat())
                 with transaction.atomic():
                     ids = [seleccionado.pk for seleccionado in form.ciclos]
                     bloqueados = list(CicloAcademico.objects.select_for_update().filter(pk__in=ids).order_by('pk'))
@@ -341,7 +342,7 @@ def graduacion(request, estudiante_id):
     )
     if form.is_valid():
         try:
-            hoy = timezone.localdate()
+            hoy = fecha_local()
             tarifa = tarifa_graduacion(hoy)
             matricula = form.cleaned_data['matricula']
             detalle = f'{matricula} · USD {tarifa.importe:.2f} · {hoy:%d/%m/%Y} · Tarifa desde {tarifa.vigencia:%d/%m/%Y}'

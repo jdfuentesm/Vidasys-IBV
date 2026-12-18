@@ -1,6 +1,7 @@
 """Metadatos institucionales F5; Ingreso/Egreso y categorías históricos se reutilizan."""
 from django.core.exceptions import ValidationError
 from django.db import models
+from core.tiempo import ahora
 from django.utils import timezone
 
 
@@ -24,7 +25,7 @@ class ComprobantePrivado(Inmutable):
     sha256 = models.CharField(max_length=64)
     tamano = models.PositiveIntegerField()
     operador = models.ForeignKey('core.Usuario', on_delete=models.PROTECT)
-    fecha = models.DateTimeField(default=timezone.now)
+    fecha = models.DateTimeField(default=ahora)
 
     class Meta:
         db_table = 'comprobante_privado'
@@ -57,7 +58,7 @@ class SolicitudEgreso(models.Model):
     observaciones = models.TextField(blank=True)
     comprobante = models.ForeignKey(ComprobantePrivado, null=True, blank=True, on_delete=models.PROTECT)
     solicitante = models.ForeignKey('core.Usuario', on_delete=models.PROTECT, related_name='egresos_solicitados')
-    fecha = models.DateTimeField(default=timezone.now)
+    fecha = models.DateTimeField(default=ahora)
     estado = models.CharField(max_length=10, default='PENDIENTE')
     directora = models.ForeignKey('core.Usuario', on_delete=models.PROTECT, null=True, blank=True, related_name='egresos_resueltos')
     fecha_resolucion = models.DateTimeField(null=True, blank=True)
@@ -108,7 +109,7 @@ class SolicitudAnulacionOperacion(models.Model):
     ingreso = models.ForeignKey(RegistroIngreso, null=True, blank=True, on_delete=models.PROTECT, related_name='anulaciones')
     desembolso = models.ForeignKey(DesembolsoEgreso, null=True, blank=True, on_delete=models.PROTECT, related_name='anulaciones')
     solicitante = models.ForeignKey('core.Usuario', on_delete=models.PROTECT, related_name='anulaciones_operacion_solicitadas')
-    fecha = models.DateTimeField(default=timezone.now)
+    fecha = models.DateTimeField(default=ahora)
     motivo = models.TextField()
     anteriores = models.JSONField()
     estado = models.CharField(max_length=10, default='PENDIENTE')

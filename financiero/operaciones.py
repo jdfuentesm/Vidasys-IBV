@@ -10,6 +10,7 @@ from django.core import signing
 from django.core.exceptions import ValidationError, PermissionDenied
 from django.db import transaction, connection
 from django.db.models import Max
+from core.tiempo import ahora
 from django.utils import timezone
 from . import caja, comprobantes
 from .models import (Ingreso, Egreso, CategoriaIngreso, CategoriaEgreso, RegistroIngreso,
@@ -46,7 +47,7 @@ def _categoria(tipo,pk):
 def _pago(metodo,referencia,fecha):
     referencia=texto(referencia,100)
     if metodo not in ('EFECTIVO','TRANSFERENCIA'):raise ValidationError('Método inválido.')
-    if not hasattr(fecha,'tzinfo') or timezone.is_naive(fecha) or fecha>timezone.now():raise ValidationError('Indique una fecha efectiva válida, con zona horaria y no futura.')
+    if not hasattr(fecha,'tzinfo') or timezone.is_naive(fecha) or fecha>ahora():raise ValidationError('Indique una fecha efectiva válida, con zona horaria y no futura.')
     return referencia
 
 
@@ -68,7 +69,7 @@ def registrar_ingreso(*,usuario,clave,categoria_id,concepto,origen,monto,metodo,
             raise ValidationError('Ya existe un ingreso con los mismos datos. Revise el historial; no se duplicó.')
         categoria=_categoria('INGRESO',categoria_id)
         ingreso=Ingreso(categoria_ingreso=categoria,usuario_registra=actor,fecha_ingreso=fecha,monto=monto,
-            metodo_pago=metodo,referencia=referencia,estado='REGISTRADO',observaciones=observaciones,fecha_creacion=timezone.now())
+            metodo_pago=metodo,referencia=referencia,estado='REGISTRADO',observaciones=observaciones,fecha_creacion=ahora())
         ingreso.full_clean();ingreso.save()
         registro=RegistroIngreso.objects.create(clave=clave,ingreso=ingreso,concepto=concepto,origen=origen,
             comprobante=comprobantes.guardar(documento,actor),datos=datos)
@@ -134,7 +135,7 @@ def decidir_egreso(*,usuario,solicitud_id,decision,resolucion=''):
             _validar_solicitud(s)
             solicitante=Usuario.objects.get(pk=s.solicitante_id)
             if not solicitante.is_active or solicitante.rol not in caja.OPERADORES:raise ValidationError('El solicitante perdió sus permisos; rechace la solicitud obsoleta.')
-        s.estado=decision;s.directora=actor;s.fecha_resolucion=timezone.now();s.resolucion=resolucion
+        s.estado=decision;s.directora=actor;s.fecha_resolucion=ahora();s.resolucion=resolucion
         s.autorizados=_autorizacion_egreso(s) if decision=='APROBADA' else {}
         s.save(update_fields=['estado','directora','fecha_resolucion','resolucion','autorizados'])
         return s
@@ -180,7 +181,7 @@ def desembolsar(*,usuario,clave,solicitud_id,metodo,referencia,fecha,archivo=Non
         egreso=Egreso(id_egreso=numero,numero_egreso=f'EG-{numero:010d}',categoria_egreso=categoria,usuario_registra=actor,
             usuario_autoriza=s.directora,fecha_autorizacion=s.fecha_resolucion,fecha_egreso=fecha,concepto=s.concepto,
             monto=s.monto,metodo_pago=metodo,referencia=referencia,tipo_comprobante='INTERNO',estado='REGISTRADO',
-            observaciones=s.observaciones,fecha_creacion=timezone.now())
+            observaciones=s.observaciones,fecha_creacion=ahora())
         egreso.full_clean();egreso.save(force_insert=True)
         d=DesembolsoEgreso.objects.create(clave=clave,solicitud=s,egreso=egreso,datos=datos,
             comprobante=comprobantes.guardar(documento,actor))
@@ -258,10 +259,10 @@ def decidir_anulacion(*,usuario,solicitud_id,decision,resolucion='',revision='',
             try:firmado=signing.loads(revision,salt='anulacion-operacion',max_age=7200)
             except signing.BadSignature:raise ValidationError('Compare nuevamente antes de confirmar.')
             if firmado!=contenido:raise ValidationError('Los datos o el disponible cambiaron. Compare nuevamente.')
-            origen.estado='ANULADO';origen.usuario_anula=actor;origen.fecha_anulacion=timezone.now();origen.motivo_anulacion=s.motivo
+            origen.estado='ANULADO';origen.usuario_anula=actor;origen.fecha_anulacion=ahora();origen.motivo_anulacion=s.motivo
             origen.save(update_fields=['estado','usuario_anula','fecha_anulacion','motivo_anulacion'])
             s.aplicados={'movimiento':_foto(origen),'devolucion':False,'recuperacion':False}
-        s.estado=decision;s.directora=actor;s.fecha_resolucion=timezone.now();s.resolucion=resolucion
+        s.estado=decision;s.directora=actor;s.fecha_resolucion=ahora();s.resolucion=resolucion
         s.save(update_fields=['estado','directora','fecha_resolucion','resolucion','aplicados'])
         return s
 

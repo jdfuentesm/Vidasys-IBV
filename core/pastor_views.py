@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import DatabaseError
 from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import render
+from core.tiempo import ahora, fecha_local
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
@@ -40,9 +41,9 @@ def panel(request):
         return HttpResponseBadRequest('Formatos disponibles: HTML, CSV e impresión de agregados.')
     parametros=request.GET.copy();parametros.pop('formato',None)
     if not any(k in parametros for k in ('desde','hasta')):
-        hoy=timezone.localdate();parametros['desde']=hoy.replace(day=1).isoformat();parametros['hasta']=hoy.isoformat()
+        hoy=fecha_local();parametros['desde']=hoy.replace(day=1).isoformat();parametros['hasta']=hoy.isoformat()
     form=FiltrosSupervision(parametros)
-    contexto={'titulo':'Supervisión institucional','generado':timezone.now(),'imprimir':formato=='imprimir'}
+    contexto={'titulo':'Supervisión institucional','generado':ahora(),'imprimir':formato=='imprimir'}
     try:
         with lectura_consistente():
             valido=form.is_valid();contexto['form_html']=form.as_div()

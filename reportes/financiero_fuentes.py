@@ -4,6 +4,7 @@ from decimal import Decimal
 from datetime import datetime
 from django.db.models import Prefetch
 from django.urls import reverse
+from core.tiempo import fecha_local
 from django.utils import timezone
 from financiero.models import (Pago,DetallePago,Ingreso,Egreso,Donacion,AplicacionPagoCuota)
 
@@ -45,7 +46,7 @@ class Dinero:
 
 
 def dia(fecha):
-    return timezone.localdate(fecha) if isinstance(fecha,datetime) else fecha
+    return fecha_local(fecha) if isinstance(fecha,datetime) else fecha
 
 
 def acotar(qs,fecha,f):

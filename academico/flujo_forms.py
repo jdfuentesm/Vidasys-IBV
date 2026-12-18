@@ -1,5 +1,6 @@
 """Formularios del flujo integrado; fechas y frecuencia siempre explícitas."""
 from django import forms
+from core.tiempo import ahora
 from django.utils import timezone
 
 from .forms import SesionExtraordinariaForm
@@ -80,7 +81,7 @@ class ExtraordinariaDireccionForm(SesionExtraordinariaForm):
         self.fields['numero_clase'].choices = [(7, 'Clase 7 extraordinaria'), (8, 'Clase 8 extraordinaria')]
         self.fields['estado'].initial = 'PROGRAMADA'
         self.instance.usuario_autoriza = usuario
-        self.instance.fecha_autorizacion = timezone.now()
+        self.instance.fecha_autorizacion = ahora()
         self.fields['curso'].queryset = Curso.objects.filter(estado__in=('PROGRAMADO','ACTIVO'))
 
 

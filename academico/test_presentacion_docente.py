@@ -37,7 +37,7 @@ class LibroPresentacionF84Tests(TestCase):
             for field in fila['form']:
                 self.assertEqual(parser.nombres.count(field.html_name),1)
         self.assertEqual(parser.nombres.count('inscripciones'),2)
-        self.assertContains(r,'Apreciación y extras');self.assertContains(r,'Exámenes')
+        self.assertContains(r,'Participación');self.assertContains(r,'Examen 2')
         self.assertContains(r,'data-componentes',count=2)
 
     def test_guardado_por_lote_preserva_formula_y_estado_provisional(self):

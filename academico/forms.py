@@ -191,6 +191,11 @@ class FilaCalificacionForm(CalificacionForm):
                 campo.disabled = True
 
     @property
+    def componentes_tabla(self):
+        orden = ('nota_asistencia', 'nota_uniforme', 'nota_participacion', 'nota_companerismo',
+                 'puntos_extras', 'tarea_1', 'tarea_2', 'examen_1', 'examen_2')
+        return [self[campo] for campo in orden]
+
     def componentes(self):
         return [self[campo] for campo in Calificacion.COMPONENTES]
 

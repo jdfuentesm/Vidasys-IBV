@@ -1,6 +1,7 @@
 """Emisión explícita de derechos tras completar el ciclo IV."""
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from core.tiempo import fecha_local
 from django.utils import timezone
 
 from academico.models import CicloAcademico, Curso, Estudiante, InscripcionCurso, Matricula
@@ -29,7 +30,7 @@ def emitir(usuario, matricula, *, tarifa_revisada, fecha_revisada):
 
     cursos = list(Curso.objects.select_for_update().filter(ciclo=ciclo).order_by('pk'))
     matricula = Matricula.objects.select_for_update().get(pk=matricula.pk)
-    hoy = timezone.localdate()
+    hoy = fecha_local()
     if ciclo.numero_ciclo != 4 or ciclo.fecha_fin > hoy or matricula.estado != 'ACTIVA' or estudiante.estado != 'ACTIVO':
         raise ValidationError('Seleccione el expediente activo con una matrícula activa de ciclo IV ya terminado.')
     materias = {curso.materia_id for curso in cursos}

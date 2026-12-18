@@ -53,7 +53,7 @@ class ConfiguracionProductivaTests(SimpleTestCase):
     def test_rechaza_configuracion_insegura(self):
         for cambio in ({'SECRET_KEY':''}, {'DB_PASSWORD':''}, {'ALLOWED_HOSTS':'*'},
             {'ALLOWED_HOSTS':'.example.org'}, {'CSRF_TRUSTED_ORIGINS':'http://vidasys.example.org'},
-            {'DB_SSLMODE':'require'}, {'DB_SSLMODE':'disable'}, {'VIDASYS_DEMO':'1'},
+            {'DB_SSLMODE':'require'}, {'DB_SSLMODE':'disable'}, {'VIDASYS_DEMO':'1'}, {'RELOJ_DEMO':'1'},
             {'FINANCIERO_CALENDARIO_BACKEND':'archivo'}):
             with self.subTest(cambio=cambio):
                 r=self.proceso(cambio);self.assertNotEqual(r.returncode,0)

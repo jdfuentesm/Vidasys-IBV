@@ -1,6 +1,7 @@
 import uuid
 from decimal import Decimal
 from django import forms
+from core.tiempo import ahora
 from django.utils import timezone
 from .models import CategoriaIngreso,CategoriaEgreso
 
@@ -14,7 +15,7 @@ class BaseForm(forms.Form):
 class FechaForm(BaseForm):
     metodo=forms.ChoiceField(label='Método de pago',choices=[('EFECTIVO','Efectivo'),('TRANSFERENCIA','Transferencia')])
     referencia=forms.CharField(required=False,max_length=100)
-    fecha=forms.DateTimeField(label='Fecha efectiva',initial=timezone.now,
+    fecha=forms.DateTimeField(label='Fecha efectiva',initial=ahora,
         widget=forms.DateTimeInput(format='%Y-%m-%dT%H:%M',attrs={'type':'datetime-local'}))
 
 

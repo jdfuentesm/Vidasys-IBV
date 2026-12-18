@@ -2,17 +2,18 @@
 import hashlib
 import json
 from datetime import datetime, timedelta
-from uuid import uuid4
 
 from django.core import signing
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
+from core.tiempo import ahora, fecha_local
 from django.utils import timezone
 
 from core.models import Usuario
 from core.auditoria import registrar
 from .bloqueos import bloquear_usuarios
+from .identificacion import reservar_numero_matricula
 from .docencia import ROLES_DOCENTES
 from .models import Asistencia, Calificacion, Maestro, CicloAcademico, Curso, Estudiante, InscripcionCurso, Materia, Matricula, PlanAcademico, SesionClase
 
@@ -69,7 +70,7 @@ def matricular(*, estudiante, ciclo, fecha_matricula, numero_matricula=None, obs
                 raise ValidationError('Ya existe una matrícula para este estudiante y ciclo con datos distintos. No se modificará.')
             matricula = existente
         else:
-            matricula = Matricula(estudiante=estudiante, ciclo=ciclo, numero_matricula=numero_matricula or f"MAT-{uuid4().hex[:26]}",
+            matricula = Matricula(estudiante=estudiante, ciclo=ciclo, numero_matricula=numero_matricula or reservar_numero_matricula(ciclo),
                 fecha_matricula=fecha_matricula, estado='ACTIVA', observaciones=observaciones)
             matricula.full_clean()
             matricula.save()
@@ -268,7 +269,7 @@ def cerrar_curso(curso_id, usuario, revision):
             # Solo el cierre fija resultados definitivos; save() conserva notas provisionales.
             Calificacion.objects.filter(pk=nota.pk).update(nota_final=resultado, estado=estado)
             inscripcion.estado = estado
-            inscripcion.fecha_cierre = timezone.localdate()
+            inscripcion.fecha_cierre = fecha_local()
             inscripcion.motivo_cierre = 'Resultado académico definitivo al cerrar el curso.'
             inscripcion.save(update_fields=['estado', 'fecha_cierre', 'motivo_cierre'])
         curso.estado = 'FINALIZADO'
@@ -309,7 +310,7 @@ def actualizar_sesion(curso_id, sesion_id, usuario, datos, revision):
             raise ValidationError('La sesión ya tiene asistencia: no se puede suspender ni reprogramar sin revisión de Dirección.')
         if not curso.fecha_inicio <= datos['fecha'] <= curso.fecha_fin:
             raise ValidationError('La sesión debe quedar dentro del período del curso.')
-        if estado == 'IMPARTIDA' and datos['fecha'] > timezone.localdate():
+        if estado == 'IMPARTIDA' and datos['fecha'] > fecha_local():
             raise ValidationError('No se puede marcar impartida una sesión futura.')
         if estado == 'IMPARTIDA' and (sesion.estado == 'SUSPENDIDA' or cambio_fecha):
             raise ValidationError('Primero confirme la reprogramación en estado PROGRAMADA; después registre que fue impartida.')
@@ -330,6 +331,6 @@ def autorizar_extra(sesion, usuario):
         if curso.estado in ('FINALIZADO','CANCELADO') or sesion.pk or sesion.numero_clase not in (7,8):
             raise ValidationError('No se puede crear esta clase extraordinaria ni sobrescribir sesiones existentes.')
         sesion.usuario_autoriza = actor
-        sesion.fecha_autorizacion = timezone.now()
+        sesion.fecha_autorizacion = ahora()
         sesion.save()
         return sesion

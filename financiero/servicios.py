@@ -9,6 +9,7 @@ from django.core import signing
 from django.core.exceptions import ValidationError, PermissionDenied
 from django.db import connection, transaction
 from django.db.models import Max
+from core.tiempo import ahora
 from django.utils import timezone
 
 from academico.models import Estudiante
@@ -136,7 +137,7 @@ def registrar_pago(*, usuario, estudiante, token, metodo, referencia, aplicacion
                          'vencimiento': por_id[pk].fecha_vencimiento.isoformat(),
                          'importe': str(monto)} for pk, monto in aplicaciones]}
         pago = Pago(id_pago=reserva['id'], estudiante=estudiante, usuario=usuario, numero_recibo=numero,
-                    fecha_pago=timezone.now(), monto_total=total, metodo_pago=metodo, referencia=referencia,
+                    fecha_pago=ahora(), monto_total=total, metodo_pago=metodo, referencia=referencia,
                     estado='REGISTRADO', observaciones='VIDASYS_RECIBO_V1\n' + json.dumps(snapshot, ensure_ascii=False))
         pago.full_clean()
         pago.save(force_insert=True)

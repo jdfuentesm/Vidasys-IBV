@@ -3,6 +3,7 @@ import hashlib
 from collections import defaultdict
 from decimal import Decimal
 from django.contrib import messages
+from core.tiempo import fecha_local
 from django.utils import timezone
 from django.core.exceptions import PermissionDenied,ValidationError
 from django.core.paginator import Paginator
@@ -199,8 +200,8 @@ def filas_reporte(usuario,filtros):
     for f in filas:
         if any(filtros.get(c) and f[c]!=filtros[c] for c in ('tipo','estado','metodo','operador')):continue
         if filtros.get('categoria') and filtros['categoria'].casefold() not in f['categoria'].casefold():continue
-        if filtros.get('desde') and timezone.localdate(f['fecha'])<filtros['desde']:continue
-        if filtros.get('hasta') and timezone.localdate(f['fecha'])>filtros['hasta']:continue
+        if filtros.get('desde') and fecha_local(f['fecha'])<filtros['desde']:continue
+        if filtros.get('hasta') and fecha_local(f['fecha'])>filtros['hasta']:continue
         resultado.append(f)
     return sorted(resultado,key=lambda f:(f['fecha'],f['tipo'],f['id']),reverse=True)
 

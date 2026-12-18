@@ -2,6 +2,7 @@ from django.contrib import admin, messages
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError
 from django.http import HttpResponseRedirect
+from core.tiempo import ahora
 from django.utils import timezone
 
 from .flujo_forms import MatriculaAutomaticaAdminForm
@@ -386,7 +387,7 @@ class SesionClaseAdmin(ProteccionCursoCerradoAdmin):
                 if numero_clase in (7, 8):
                     self.instance.es_extraordinaria = True
                     self.instance.usuario_autoriza = usuario_actual
-                    self.instance.fecha_autorizacion = timezone.now()
+                    self.instance.fecha_autorizacion = ahora()
 
                 else:
                     self.instance.es_extraordinaria = False

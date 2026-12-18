@@ -168,3 +168,12 @@ class EventoAuditoria(models.Model):
 
     class Meta:
         ordering = ('-fecha', '-pk')
+
+
+class RelojDemo(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    instante = models.DateTimeField(null=True)
+    revision = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(id=1), name='unico_reloj_demo')]

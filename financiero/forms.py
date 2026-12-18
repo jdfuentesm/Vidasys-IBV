@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django import forms
+from core.tiempo import fecha_local
 from django.utils import timezone
 
 from academico.models import CicloAcademico
@@ -42,7 +43,7 @@ class CalendarioForm(forms.Form):
             self.add_error('anio', 'El año debe coincidir con el ciclo seleccionado.')
             return datos
         emision = datos['emision'] or ciclo.fecha_inicio
-        if emision != ciclo.fecha_inicio and not timezone.localdate() <= emision <= ciclo.fecha_inicio:
+        if emision != ciclo.fecha_inicio and not fecha_local() <= emision <= ciclo.fecha_inicio:
             self.add_error('emision', 'La emisión especial debe ser de hoy en adelante y hasta el inicio de clases.')
             return datos
         self.ciclos = sorted({ciclo, *datos['adicionales']}, key=lambda seleccionado: seleccionado.pk)

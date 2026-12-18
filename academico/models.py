@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
+from core.tiempo import ahora
 from django.utils import timezone
 
 
@@ -769,7 +770,7 @@ class Calificacion(models.Model):
             self.nota_final = self.calcular_nota()
             self.estado = "PENDIENTE"
             if self.fecha_registro is None:
-                self.fecha_registro = timezone.now()
+                self.fecha_registro = ahora()
             if kwargs.get("update_fields") is not None:
                 kwargs["update_fields"] = set(kwargs["update_fields"]) | set(self.COMPONENTES) | {
                     "nota_final", "estado", "fecha_registro",
@@ -800,7 +801,7 @@ class SolicitudAcademica(models.Model):
     estado = models.CharField(max_length=12, default="PENDIENTE", choices=[(s, s.title()) for s in ("PENDIENTE", "APROBADA", "RECHAZADA")])
     directora = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="decisiones_academicas")
     motivo_decision = models.TextField(blank=True)
-    fecha_solicitud = models.DateTimeField(default=timezone.now, editable=False)
+    fecha_solicitud = models.DateTimeField(default=ahora, editable=False)
     fecha_decision = models.DateTimeField(null=True, blank=True)
     anteriores = models.JSONField()
     propuestos = models.JSONField(default=dict)
@@ -837,3 +838,8 @@ class SolicitudAcademica(models.Model):
             models.UniqueConstraint(fields=["sesion"], condition=models.Q(estado="PENDIENTE"), name="sol_acad_unica_pendiente"),
             models.CheckConstraint(condition=(~models.Q(estado="RECHAZADA") | models.Q(motivo_decision__regex=r"\S")), name="sol_acad_rechazo_motivado"),
         ]
+
+
+class CorrelativoMatricula(models.Model):
+    periodo = models.CharField(max_length=7, primary_key=True)
+    ultimo = models.PositiveBigIntegerField(default=0)

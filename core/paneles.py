@@ -2,6 +2,7 @@
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count
 from django.urls import reverse
+from core.tiempo import ahora
 from django.utils import timezone
 from academico.models import Estudiante,Curso,InscripcionCurso,SolicitudAcademica
 from financiero.lectura import EstadoFinanciero
@@ -103,7 +104,7 @@ def indicadores_direccion(usuario):
     pendientes=[r for r in bandeja if r['atencion']]
     decisiones=sum(r['estado']=='PENDIENTE' for r in bandeja)
     insolventes=dict(fin['totales'])['Insolvente'];total=dict(fin['totales'])['Estudiantes distintos de la selección']
-    return dict(rol='DIRECTORA',generado=timezone.now(),activos=Estudiante.objects.filter(estado='ACTIVO').count(),
+    return dict(rol='DIRECTORA',generado=ahora(),activos=Estudiante.objects.filter(estado='ACTIVO').count(),
         cursos=cursos,estados=[(etiquetas.get(k,k),n) for k,n in sorted(estados.items())],
         inscripciones=sum(estados.values()),solventes=total-insolventes,insolventes=insolventes,
         expedientes=total,decisiones=decisiones,seguimientos=len(pendientes)-decisiones,
@@ -115,7 +116,7 @@ def indicadores_administracion(usuario,filtros):
     autorizar_lectura(usuario,('ADMINISTRADOR',))
     financiero=panel_financiero(filtros);totales=dict(financiero['totales']);actuales={r['titulo']:r for r in financiero['tarjetas_actuales']}
     caja=cajas({})
-    return dict(rol='ADMINISTRADOR',generado=timezone.now(),desde=filtros.get('desde'),hasta=filtros.get('hasta'),
+    return dict(rol='ADMINISTRADOR',generado=ahora(),desde=filtros.get('desde'),hasta=filtros.get('hasta'),
         periodo=[dict(titulo='Ingresos efectivos',valor=valor(totales['Ingresos efectivos vigentes verificados']),url=url_reporte('resultados',desde=str(filtros.get('desde') or ''),hasta=str(filtros.get('hasta') or ''))),
             dict(titulo='Egresos desembolsados',valor=valor(totales['Egresos efectivos vigentes']),url=url_reporte('resultados',origen='EGRESO',desde=str(filtros.get('desde') or ''),hasta=str(filtros.get('hasta') or ''))),
             dict(titulo='Resultado de efectivo',valor=valor(totales['Resultado del período seleccionado']),url=url_reporte('resultados',desde=str(filtros.get('desde') or ''),hasta=str(filtros.get('hasta') or '')))],

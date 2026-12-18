@@ -3,6 +3,7 @@
 from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from core.tiempo import ahora
 from django.utils import timezone
 
 from core.auditoria import registrar
@@ -95,7 +96,7 @@ def confirmar(*, actor, ciclo_id, revision=None):
             )
         ciclo.estado = 'ACTIVO'
         ciclo.save(update_fields=['estado'])
-    plan.confirmado = timezone.now()
+    plan.confirmado = ahora()
     plan.confirmado_por = actor
     plan.save(update_fields=['confirmado', 'confirmado_por'])
     _registrar(actor, plan, CHANGE, f'Programación confirmada en revisión {plan.revision}.')

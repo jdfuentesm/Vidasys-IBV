@@ -1,6 +1,7 @@
 import uuid
 from decimal import Decimal
 from django import forms
+from core.tiempo import fecha_local
 from django.utils import timezone
 from .models import Donante,SolicitudPadrinazgo
 from .aportes import reservada
@@ -65,7 +66,7 @@ class SolicitudForm(LineasMixin,Secciones,forms.Form):
     seleccion_porcentaje=True
     clave=forms.UUIDField(initial=uuid.uuid4,widget=forms.HiddenInput)
     donante=DonanteChoice(queryset=Donante.objects.none())
-    inicio=forms.DateField(label='Inicio de la cobertura',initial=timezone.localdate,widget=forms.DateInput(format='%Y-%m-%d',attrs={'type':'date'}))
+    inicio=forms.DateField(label='Inicio de la cobertura',initial=fecha_local,widget=forms.DateInput(format='%Y-%m-%d',attrs={'type':'date'}))
     limite=forms.DateField(label='Fecha límite del aporte (puede superar el fin del ciclo)',widget=forms.DateInput(format='%Y-%m-%d',attrs={'type':'date'}))
     modalidad=forms.ChoiceField(choices=[('FIJO','Importes fijos por obligación'),('PORCENTAJE','Porcentaje del saldo libre seleccionado')])
     porcentaje=forms.DecimalField(label='Porcentaje (solo modalidad porcentaje)',required=False,min_value=Decimal('.01'),max_value=100,max_digits=5,decimal_places=2)

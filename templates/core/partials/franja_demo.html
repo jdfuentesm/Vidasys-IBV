@@ -2,5 +2,7 @@
 <div class="franja-demo">
     <strong>{{ demo_titulo }}</strong>
     <span>{{ demo_aviso }}</span>
+    {% if demo_fecha %}<span>Fecha efectiva {{ demo_fecha|date:"d/m/Y H:i" }}</span>{% endif %}
+    {% if demo_puede_simular %}<a class="reporte-no-imprimir" href="{% url 'demo_reloj' %}">Control temporal de la DEMO</a>{% endif %}
 </div>
 {% endif %}

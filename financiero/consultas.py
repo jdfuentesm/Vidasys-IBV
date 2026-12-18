@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.db import connection
 from django.db.models import Sum
+from core.tiempo import fecha_local
 from django.utils import timezone
 
 from .models import DetallePago, Donacion, Obligacion, ConvenioPago
@@ -20,7 +21,7 @@ def importes(obligacion):
 def solvente_sql(estudiante):
     # Única decisión institucional: SQL F9.1, incluida cobertura efectiva F6.
     with connection.cursor() as cursor:
-        cursor.execute('SELECT estudiante_esta_solvente(%s, %s)', [estudiante.pk, timezone.localdate()])
+        cursor.execute('SELECT estudiante_esta_solvente(%s, %s)', [estudiante.pk, fecha_local()])
         return bool(cursor.fetchone()[0])
 
 
@@ -36,7 +37,7 @@ def cuenta(estudiante):
         anulada = obligacion.estado == 'ANULADA'
         from .aportes import cubierta, reservada
         cobertura = cubierta(obligacion) if not anulada else CERO
-        exigible = not anulada and saldo-cobertura > CERO and obligacion.fecha_vencimiento < timezone.localdate()
+        exigible = not anulada and saldo-cobertura > CERO and obligacion.fecha_vencimiento < fecha_local()
         filas.append({'obligacion': obligacion, 'pagado': pagado, 'donado': donado, 'saldo': saldo,
                       'anulada': anulada, 'exigible': exigible, 'reserva_padrinazgo':reservada(obligacion) if not anulada else CERO,'cobertura':cobertura,'saldo_estudiante':max(saldo-cobertura,CERO),
                       'becas': list(obligacion.aplicaciones_beca.filter(estado='APLICADA').select_related('beca'))})

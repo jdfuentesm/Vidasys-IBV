@@ -2,6 +2,7 @@
 from uuid import uuid4
 
 from django import forms
+from core.tiempo import fecha_local
 from django.utils import timezone
 
 from .fotografias import optimizar
@@ -41,7 +42,7 @@ class EstudianteForm(forms.ModelForm):
             self.fields['fecha_ingreso'].disabled = True
             self.fields['fecha_ingreso'].help_text = 'Se conserva para proteger el historial.'
         else:
-            self.initial.setdefault('fecha_ingreso', timezone.localdate())
+            self.initial.setdefault('fecha_ingreso', fecha_local())
             self.initial.setdefault('estado', 'ACTIVO')
 
     def clean_fotografia(self):
@@ -54,7 +55,7 @@ class EstudianteForm(forms.ModelForm):
             self.add_error('retirar_fotografia', 'Elija retirar o reemplazar la fotografía.')
 
         nacimiento, ingreso = datos.get('fecha_nacimiento'), datos.get('fecha_ingreso')
-        if nacimiento and nacimiento > timezone.localdate():
+        if nacimiento and nacimiento > fecha_local():
             self.add_error('fecha_nacimiento', 'La fecha de nacimiento no puede ser futura.')
         if nacimiento and ingreso and nacimiento > ingreso:
             self.add_error('fecha_nacimiento', 'La fecha de nacimiento debe ser anterior o igual a la fecha de ingreso.')

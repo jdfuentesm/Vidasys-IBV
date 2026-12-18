@@ -132,3 +132,31 @@ def estudiante_fotografia(request, estudiante_id):
     respuesta['Cache-Control'] = 'private, no-store'
     respuesta['X-Content-Type-Options'] = 'nosniff'
     return respuesta
+
+
+@gestion_estudiantes
+@require_http_methods(['GET'])
+def ficha_matricula(request, matricula_id):
+    from decimal import Decimal
+
+    from financiero.models import ReferenciaConcepto
+
+    matricula = get_object_or_404(Matricula.objects.select_related('ciclo', 'estudiante'), pk=matricula_id)
+    inscripciones = matricula.inscripciones.select_related('curso__materia', 'curso__maestro').order_by('curso__materia__nombre')
+    obligaciones = list(matricula.obligaciones.exclude(estado='ANULADA').select_related('concepto')
+                       .order_by('fecha_vencimiento', 'pk'))
+    ordinarios = set(ReferenciaConcepto.objects.filter(clave__in=('MATRICULA', 'MENSUALIDAD'))
+                    .values_list('concepto_id', flat=True))
+    cero = Decimal('0.00')
+    for cargo in obligaciones:
+        cargo.ordinario = (cargo.concepto_id in ordinarios or
+                           cargo.concepto.nombre.upper().replace('Í', 'I').strip() in ('MATRICULA', 'MENSUALIDAD'))
+    respuesta = render(request, 'academico/estudiantes/ficha_matricula.html', {
+        'matricula': matricula, 'estudiante': matricula.estudiante,
+        'inscripciones': inscripciones, 'obligaciones': obligaciones,
+        'total_ordinario': sum((cargo.monto_original for cargo in obligaciones if cargo.ordinario), cero),
+        'beneficios': sum((cargo.monto_descuento for cargo in obligaciones), cero),
+        'total_neto': sum((cargo.monto_final for cargo in obligaciones), cero),
+    })
+    respuesta['Cache-Control'] = 'private, no-store'
+    return respuesta

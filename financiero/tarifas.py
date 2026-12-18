@@ -4,6 +4,7 @@ from decimal import Decimal
 from django import forms
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from core.tiempo import fecha_local
 from django.utils import timezone
 
 from core.auditoria import registrar
@@ -23,7 +24,7 @@ class TarifaForm(forms.Form):
 
     def clean_vigencia(self):
         fecha = self.cleaned_data['vigencia']
-        if fecha < timezone.localdate():
+        if fecha < fecha_local():
             raise ValidationError('Seleccione hoy o una fecha futura.')
         return fecha
 
@@ -33,7 +34,7 @@ def programar(usuario, concepto, importe, vigencia, motivo):
     if not usuario.is_active or usuario.rol != 'DIRECTORA':
         raise PermissionDenied
     concepto = ConceptoCobro.objects.select_for_update().get(pk=concepto.pk)
-    if vigencia < timezone.localdate() or not motivo.strip():
+    if vigencia < fecha_local() or not motivo.strip():
         raise ValidationError('Revise el motivo y la fecha. No se permiten cambios retroactivos.')
     tarifa = Tarifa(concepto=concepto, importe=importe, vigencia=vigencia,
                     responsable=usuario, motivo=motivo)

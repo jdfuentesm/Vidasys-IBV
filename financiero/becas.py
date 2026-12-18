@@ -6,6 +6,7 @@ from core.auditoria import registrar
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from core.tiempo import ahora, fecha_local
 from django.utils import timezone
 
 from academico.models import Estudiante, Matricula
@@ -108,7 +109,7 @@ def plan(matricula, obligaciones, resolucion):
     if matricula.estado!='ACTIVA':
         raise ValidationError('La matrícula ya no está activa.')
     seleccion={o.pk:o for o in obligaciones}
-    hoy=timezone.localdate()
+    hoy=fecha_local()
     filas=[]
     for pk in resolucion['obligaciones']:
         o=seleccion.get(pk)
@@ -183,14 +184,14 @@ def resolver(*,usuario,solicitud_id,decision,revision='',**datos):
                 raise ValidationError('Los datos cambiaron. Compare nuevamente; no se aplicó la beca.')
             fechas=[o.fecha_vencimiento for o in obligaciones if o.pk in resolucion['obligaciones']]
             beca=Beca(matricula=matricula,usuario_autoriza=actor,porcentaje=resolucion['porcentaje'],
-                fecha_aprobacion=timezone.localdate(),fecha_inicio=min(fechas),fecha_fin=max(fechas),
+                fecha_aprobacion=fecha_local(),fecha_inicio=min(fechas),fecha_fin=max(fechas),
                 estado='ACTIVA',observaciones=resolucion['observaciones'])
             beca.full_clean();beca.save()
             por_id={o.pk:o for o in obligaciones}
             for fila in propuesta['filas']:
                 o=por_id[fila['id']]
                 aplicacion=AplicacionBeca(beca=beca,obligacion=o,monto_aplicado=Decimal(fila['descuento']),
-                    fecha_aplicacion=timezone.now(),estado='APLICADA')
+                    fecha_aplicacion=ahora(),estado='APLICADA')
                 aplicacion.full_clean();aplicacion.save()
                 o.monto_descuento=Decimal(fila['descuento'])
                 o.full_clean();o.save(update_fields=['monto_descuento'])
@@ -200,7 +201,7 @@ def resolver(*,usuario,solicitud_id,decision,revision='',**datos):
             solicitud.aplicados={'plan':propuesta,'solvente':solvente(estudiante),'beca':beca.pk}
         solicitud.estado=decision
         solicitud.directora=actor
-        solicitud.fecha_resolucion=timezone.now()
+        solicitud.fecha_resolucion=ahora()
         solicitud.resolucion=resolucion
         solicitud.save(update_fields=['estado','directora','fecha_resolucion','resolucion','aplicados','beca'])
         registrar(actor, 'Finanzas', 'Resolver', 'Beca', solicitud.pk, despues={'estado': decision})

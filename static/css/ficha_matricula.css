@@ -1,0 +1,25 @@
+.ficha-matricula { max-width: 46rem; margin: auto; overflow-wrap: anywhere; }
+.ficha-cabecera .ficha-foto { margin-left: auto; width: 5rem; height: 6rem; object-fit: contain; border: 1px solid #b5c7d7; display: grid; place-content: center; text-align: center; font-size: .8em; }
+.ficha-datos { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .4em 1em; }
+.ficha-datos dd { margin: 0; font-weight: 600; }
+.ficha-tabla { width: 100%; border-collapse: collapse; }
+.ficha-tabla th, .ficha-tabla td { padding: .25em .45em; border-bottom: 1px solid #b5c7d7; text-align: left; vertical-align: top; }
+.ficha-firmas { display: grid; grid-template-columns: repeat(2,1fr); gap: 2rem; margin-top: 2.5rem; break-inside: avoid; }
+.ficha-firmas span { border-top: 1px solid currentColor; text-align: center; }
+@media print {
+    .ficha-matricula { max-width: none; font-size: 9.5pt; }
+    .ficha-matricula h2 { font-size: 12pt; margin: .6em 0 .25em; }
+    .ficha-tabla thead { display: table-header-group; }
+    .ficha-tabla tr { break-inside: avoid; }
+}
+@media print {
+    body:has(.ficha-matricula) .franja-demo { font-size: 8pt; padding: .25rem; margin: 0 0 .35rem; }
+    .ficha-matricula { font-size: 9pt; line-height: 1.25; }
+    .ficha-matricula p { margin: .3em 0; }
+    .ficha-cabecera { gap: .55rem; margin-bottom: .35rem; padding-bottom: .35rem; }
+    .ficha-cabecera h1 { font-size: 16pt; }
+    .ficha-cabecera .ficha-foto { width: 3.2rem; height: 4rem; }
+    .ficha-datos { margin: .35em 0; }
+    .ficha-tabla th, .ficha-tabla td { padding: .15em .35em; }
+    .ficha-firmas { margin-top: 1.3rem; }
+}

@@ -9,6 +9,7 @@ from core.auditoria import registrar
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from core.tiempo import ahora
 from django.utils import timezone
 from core.models import Usuario
 from .models import Caja, MovimientoCaja
@@ -150,7 +151,7 @@ def cerrar(*, usuario, caja_id, contado, observaciones='', revision):
                        'observaciones': observaciones, 'totales': foto}:
             raise ValidationError('Hubo movimientos desde la comparación. Revise el arqueo actualizado.')
         caja.estado = 'CERRADA'
-        caja.fecha_cierre = timezone.now()
+        caja.fecha_cierre = ahora()
         caja.efectivo_contado = contado
         caja.efectivo_esperado = Decimal(foto['esperado'])
         caja.diferencia = contado - caja.efectivo_esperado

@@ -9,6 +9,7 @@ from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
+from core.tiempo import ahora
 from django.utils import timezone
 
 from academico.docencia import puede_ejercer
@@ -55,7 +56,7 @@ def reporte(request,tipo):
     if formato not in ('html','csv','imprimir'):
         return HttpResponseBadRequest('Formato no disponible. Use CSV o Imprimir / Guardar PDF.')
     form=FiltrosReporteForm(request.GET,usuario=request.user)
-    contexto={'form':form,'titulo':titulo,'tipo':tipo,'fecha_filtro':fecha,'generado':timezone.now(),'imprimir':formato=='imprimir','cursos_propios':request.user.rol in CURSOS_PROPIOS}
+    contexto={'form':form,'titulo':titulo,'tipo':tipo,'fecha_filtro':fecha,'generado':ahora(),'imprimir':formato=='imprimir','cursos_propios':request.user.rol in CURSOS_PROPIOS}
     if not form.is_valid():
         return render(request,'reportes/reporte.html',contexto,status=400)
     try:

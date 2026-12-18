@@ -7,6 +7,9 @@ _required = ('SECRET_KEY', 'ALLOWED_HOSTS', 'CSRF_TRUSTED_ORIGINS',
              'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_HOST', 'DB_PORT')
 if any(not os.environ.get(key) for key in _required):
     raise ImproperlyConfigured('Producción requiere todas las variables explícitas de conexión, hosts y clave.')
+if os.environ.get('RELOJ_DEMO') or (os.environ.get('DB_NAME') == 'vidasys_demo_2027'
+                                   and os.environ.get('DJANGO_SETTINGS_MODULE') != 'config.settings_migration'):
+    raise ImproperlyConfigured('El reloj de capacitación está excluido del perfil institucional.')
 if os.environ.get('VIDASYS_DEMO') or os.environ.get('ENSAYO_ACTIVO'):
     raise ImproperlyConfigured('Producción no admite los perfiles de demo o ensayo.')
 if any(arg in ('flush', 'test', 'runserver', 'sembrar_demo_pg', 'preparar_demo_pg') for arg in sys.argv[1:]):

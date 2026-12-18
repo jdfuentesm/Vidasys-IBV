@@ -14,7 +14,11 @@ def contexto_demo(request):
     nombre = ''
     if request.user.is_authenticated and request.user.numero_usuario in dict(PERSONAL):
         nombre = cargar_nomina()['personal'][request.user.numero_usuario]
-    return {'demo_titulo': TITULO, 'demo_aviso': AVISO, 'demo_nombre_personal': nombre}
+    from core.tiempo import ahora
+    reloj = getattr(request, 'reloj_demo', None)
+    return {'demo_fecha': ahora() if reloj else None,
+            'demo_puede_simular': reloj is not None and request.user.is_active and request.user.rol == 'ADMINISTRADOR',
+            'demo_titulo': TITULO, 'demo_aviso': AVISO, 'demo_nombre_personal': nombre}
 
 
 class IdentificarExportacionDemo:

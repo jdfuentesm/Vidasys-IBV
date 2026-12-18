@@ -48,3 +48,6 @@ connection_created.connect(_verificar_destino, weak=False, dispatch_uid='vidasys
 
 X_FRAME_OPTIONS = 'DENY'
 SILENCED_SYSTEM_CHECKS = ['security.W005', 'security.W021', 'mail.E001']
+
+RELOJ_DEMO = True
+MIDDLEWARE += ['demo_institucional.reloj.RelojInstitucional']

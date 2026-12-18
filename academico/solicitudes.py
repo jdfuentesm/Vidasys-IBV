@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from decimal import Decimal
 
 from django.db import transaction, connection
+from core.tiempo import ahora
 from django.utils import timezone
 from .models import Curso, SesionClase, Asistencia, SolicitudAcademica, Maestro, Calificacion, InscripcionCurso
 from .bloqueos import bloquear_usuarios
@@ -121,7 +122,7 @@ def decidir(*, solicitud_id, usuario, decision, motivo=""):
             solicitud.aplicados = instantanea(curso, sesion)
         solicitud.estado = decision
         solicitud.directora = actor
-        solicitud.fecha_decision = timezone.now()
+        solicitud.fecha_decision = ahora()
         solicitud.motivo_decision = motivo
         solicitud.save(update_fields=["estado", "directora", "fecha_decision", "motivo_decision", "aplicados"])
         registrar(actor, 'Académico', 'Resolver', 'Corrección' if correccion else 'Solicitud académica',

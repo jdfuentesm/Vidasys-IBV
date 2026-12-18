@@ -2,7 +2,6 @@
 
 import argparse
 import json
-from contextlib import nullcontext
 from ipaddress import IPv4Address, IPv4Network
 import os
 from pathlib import Path
@@ -53,6 +52,8 @@ def main():
             escenario = generar_demo_local()
             resultado = validar(escenario)
             adicionales = completar_escenarios_locales(escenario)
+            from core.models import RelojDemo
+            RelojDemo.objects.update_or_create(pk=1, defaults={'instante': escenario.reloj})
             informe = {'escenario_2027': escenario.resumen, 'casos_adicionales': adicionales,
                        'comprobaciones_2027': resultado['comprobaciones'],
                        'paridad': resumen_paridad(escenario)}
@@ -63,9 +64,8 @@ def main():
                 with os.fdopen(fd, 'w', encoding='utf-8') as archivo:
                     json.dump(escenario.claves, archivo, indent=2)
                 print(f'Credenciales en archivo privado temporal {ruta}', flush=True)
-                with nullcontext() if args.limpia else escenario.reloj_acotado():
-                    call_command('runserver', f'{direccion}:8000',
-                                 use_reloader=False, use_threading=False, insecure=True)
+                call_command('runserver', f'{direccion}:8000',
+                             use_reloader=False, use_threading=False, insecure=True)
             finally:
                 Path(ruta).unlink(missing_ok=True)
     finally:

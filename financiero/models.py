@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from core.tiempo import ahora, fecha_local
 from django.utils import timezone
 
 
@@ -162,7 +163,7 @@ class Obligacion(models.Model):
                 return
             pagado, donado, saldo = importes(self)
             self.estado = ('PAGADA' if saldo == 0 else
-                           'VENCIDA' if self.fecha_vencimiento < timezone.localdate() else
+                           'VENCIDA' if self.fecha_vencimiento < fecha_local() else
                            'PARCIAL' if pagado + donado > 0 else 'PENDIENTE')
             self.save(update_fields=['estado'])
 
@@ -1267,7 +1268,7 @@ class SolicitudBeca(models.Model):
     clave = models.UUIDField(unique=True, editable=False)
     matricula = models.ForeignKey('academico.Matricula', on_delete=models.PROTECT)
     solicitante = models.ForeignKey('core.Usuario', on_delete=models.PROTECT, related_name='solicitudes_beca')
-    fecha_solicitud = models.DateTimeField(default=timezone.now, editable=False)
+    fecha_solicitud = models.DateTimeField(default=ahora, editable=False)
     porcentaje_solicitado = models.DecimalField(max_digits=5, decimal_places=2)
     conceptos_solicitados = models.JSONField()
     contexto = models.JSONField(default=dict)
@@ -1314,7 +1315,7 @@ class SolicitudConvenio(models.Model):
     clave = models.UUIDField(unique=True, editable=False)
     estudiante = models.ForeignKey('academico.Estudiante', on_delete=models.PROTECT)
     solicitante = models.ForeignKey('core.Usuario', on_delete=models.PROTECT, related_name='solicitudes_convenio')
-    fecha_solicitud = models.DateTimeField(default=timezone.now, editable=False)
+    fecha_solicitud = models.DateTimeField(default=ahora, editable=False)
     justificacion = models.TextField()
     propuesta = models.JSONField()
     anteriores = models.JSONField()
@@ -1354,7 +1355,7 @@ class RevisionConvenio(models.Model):
     convenio=models.ForeignKey(ConvenioPago,on_delete=models.PROTECT,related_name='revisiones')
     nuevo=models.OneToOneField(ConvenioPago,null=True,blank=True,on_delete=models.PROTECT,related_name='revision_origen')
     directora=models.ForeignKey('core.Usuario',on_delete=models.PROTECT)
-    fecha=models.DateTimeField(default=timezone.now,editable=False)
+    fecha=models.DateTimeField(default=ahora,editable=False)
     accion=models.CharField(max_length=15,choices=[('MODIFICACION','Modificación'),('CANCELACION','Cancelación'),('INCUMPLIMIENTO','Declaración de incumplimiento')])
     motivo=models.TextField()
     anteriores=models.JSONField()

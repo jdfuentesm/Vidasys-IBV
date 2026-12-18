@@ -6,7 +6,7 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.db import connection
 
-from core.models import Usuario
+from core.models import RelojDemo, Usuario
 from financiero.calendario import legado_sintetico
 from simulacion.generador import _generar_escenario
 
@@ -26,5 +26,6 @@ def cargar_escenario_pg():
     with legado_sintetico():
         escenario = _generar_escenario(EscenarioInstitucional())
     _completar_escenarios(escenario)
+    RelojDemo.objects.update_or_create(pk=1, defaults={'instante': escenario.reloj})
     Usuario.objects.update(debe_cambiar_password=True)
     return escenario
