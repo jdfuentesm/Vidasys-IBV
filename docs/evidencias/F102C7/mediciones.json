@@ -1,0 +1,615 @@
+[
+  {
+    "estudiantes": 1,
+    "ampliado": false,
+    "viewport": [
+      1366,
+      768
+    ],
+    "escala": 1,
+    "densidad": 1,
+    "altura_cabecera": 37,
+    "fila": 44,
+    "filas_completas": 1,
+    "columnas": [
+      204,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      68,
+      148,
+      106
+    ],
+    "campo": [
+      46,
+      30
+    ],
+    "desborde_pagina": 0,
+    "desborde_cuadricula": 0,
+    "superpuestas": false,
+    "guardar_visible": true
+  },
+  {
+    "estudiantes": 1,
+    "ampliado": true,
+    "viewport": [
+      1366,
+      768
+    ],
+    "escala": 1,
+    "densidad": 1,
+    "altura_cabecera": 37,
+    "fila": 44,
+    "filas_completas": 1,
+    "columnas": [
+      204,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      68,
+      148,
+      106
+    ],
+    "campo": [
+      46,
+      30
+    ],
+    "desborde_pagina": 0,
+    "desborde_cuadricula": 0,
+    "superpuestas": false,
+    "guardar_visible": true
+  },
+  {
+    "estudiantes": 10,
+    "ampliado": false,
+    "viewport": [
+      1366,
+      768
+    ],
+    "escala": 1,
+    "densidad": 1,
+    "altura_cabecera": 37,
+    "fila": 44,
+    "filas_completas": 6,
+    "columnas": [
+      204,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      68,
+      148,
+      106
+    ],
+    "campo": [
+      46,
+      30
+    ],
+    "desborde_pagina": 0,
+    "desborde_cuadricula": 0,
+    "superpuestas": false,
+    "guardar_visible": true
+  },
+  {
+    "estudiantes": 10,
+    "ampliado": true,
+    "viewport": [
+      1366,
+      768
+    ],
+    "escala": 1,
+    "densidad": 1,
+    "altura_cabecera": 37,
+    "fila": 44,
+    "filas_completas": 8,
+    "columnas": [
+      204,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      68,
+      148,
+      106
+    ],
+    "campo": [
+      46,
+      30
+    ],
+    "desborde_pagina": 0,
+    "desborde_cuadricula": 0,
+    "superpuestas": false,
+    "guardar_visible": true
+  },
+  {
+    "estudiantes": 30,
+    "ampliado": false,
+    "viewport": [
+      1366,
+      768
+    ],
+    "escala": 1,
+    "densidad": 1,
+    "altura_cabecera": 37,
+    "fila": 44,
+    "filas_completas": 6,
+    "columnas": [
+      204,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      68,
+      148,
+      106
+    ],
+    "campo": [
+      46,
+      30
+    ],
+    "desborde_pagina": 0,
+    "desborde_cuadricula": 0,
+    "superpuestas": false,
+    "guardar_visible": true
+  },
+  {
+    "estudiantes": 30,
+    "ampliado": true,
+    "viewport": [
+      1366,
+      768
+    ],
+    "escala": 1,
+    "densidad": 1,
+    "altura_cabecera": 37,
+    "fila": 44,
+    "filas_completas": 8,
+    "columnas": [
+      204,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      68,
+      148,
+      106
+    ],
+    "campo": [
+      46,
+      30
+    ],
+    "desborde_pagina": 0,
+    "desborde_cuadricula": 0,
+    "superpuestas": false,
+    "guardar_visible": true
+  },
+  {
+    "estudiantes": 50,
+    "ampliado": false,
+    "viewport": [
+      1366,
+      768
+    ],
+    "escala": 1,
+    "densidad": 1,
+    "altura_cabecera": 37,
+    "fila": 44,
+    "filas_completas": 6,
+    "columnas": [
+      204,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      68,
+      148,
+      106
+    ],
+    "campo": [
+      46,
+      30
+    ],
+    "desborde_pagina": 0,
+    "desborde_cuadricula": 0,
+    "superpuestas": false,
+    "guardar_visible": true
+  },
+  {
+    "estudiantes": 50,
+    "ampliado": true,
+    "viewport": [
+      1366,
+      768
+    ],
+    "escala": 1,
+    "densidad": 1,
+    "altura_cabecera": 37,
+    "fila": 44,
+    "filas_completas": 8,
+    "columnas": [
+      204,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      68,
+      148,
+      106
+    ],
+    "campo": [
+      46,
+      30
+    ],
+    "desborde_pagina": 0,
+    "desborde_cuadricula": 0,
+    "superpuestas": false,
+    "guardar_visible": true
+  },
+  {
+    "estudiantes": 1,
+    "ampliado": false,
+    "viewport": [
+      1920,
+      1080
+    ],
+    "escala": 1,
+    "densidad": 1,
+    "altura_cabecera": 37,
+    "fila": 44,
+    "filas_completas": 1,
+    "columnas": [
+      204,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      68,
+      148,
+      106
+    ],
+    "campo": [
+      46,
+      30
+    ],
+    "desborde_pagina": 0,
+    "desborde_cuadricula": 0,
+    "superpuestas": false,
+    "guardar_visible": true
+  },
+  {
+    "estudiantes": 1,
+    "ampliado": true,
+    "viewport": [
+      1920,
+      1080
+    ],
+    "escala": 1,
+    "densidad": 1,
+    "altura_cabecera": 37,
+    "fila": 44,
+    "filas_completas": 1,
+    "columnas": [
+      204,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      68,
+      148,
+      106
+    ],
+    "campo": [
+      46,
+      30
+    ],
+    "desborde_pagina": 0,
+    "desborde_cuadricula": 0,
+    "superpuestas": false,
+    "guardar_visible": true
+  },
+  {
+    "estudiantes": 10,
+    "ampliado": false,
+    "viewport": [
+      1920,
+      1080
+    ],
+    "escala": 1,
+    "densidad": 1,
+    "altura_cabecera": 37,
+    "fila": 44,
+    "filas_completas": 10,
+    "columnas": [
+      204,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      68,
+      148,
+      106
+    ],
+    "campo": [
+      46,
+      30
+    ],
+    "desborde_pagina": 0,
+    "desborde_cuadricula": 0,
+    "superpuestas": false,
+    "guardar_visible": true
+  },
+  {
+    "estudiantes": 10,
+    "ampliado": true,
+    "viewport": [
+      1920,
+      1080
+    ],
+    "escala": 1,
+    "densidad": 1,
+    "altura_cabecera": 37,
+    "fila": 44,
+    "filas_completas": 10,
+    "columnas": [
+      204,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      68,
+      148,
+      106
+    ],
+    "campo": [
+      46,
+      30
+    ],
+    "desborde_pagina": 0,
+    "desborde_cuadricula": 0,
+    "superpuestas": false,
+    "guardar_visible": true
+  },
+  {
+    "estudiantes": 30,
+    "ampliado": false,
+    "viewport": [
+      1920,
+      1080
+    ],
+    "escala": 1,
+    "densidad": 1,
+    "altura_cabecera": 37,
+    "fila": 44,
+    "filas_completas": 12,
+    "columnas": [
+      204,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      68,
+      148,
+      106
+    ],
+    "campo": [
+      46,
+      30
+    ],
+    "desborde_pagina": 0,
+    "desborde_cuadricula": 0,
+    "superpuestas": false,
+    "guardar_visible": true
+  },
+  {
+    "estudiantes": 30,
+    "ampliado": true,
+    "viewport": [
+      1920,
+      1080
+    ],
+    "escala": 1,
+    "densidad": 1,
+    "altura_cabecera": 37,
+    "fila": 44,
+    "filas_completas": 12,
+    "columnas": [
+      204,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      68,
+      148,
+      106
+    ],
+    "campo": [
+      46,
+      30
+    ],
+    "desborde_pagina": 0,
+    "desborde_cuadricula": 0,
+    "superpuestas": false,
+    "guardar_visible": true
+  },
+  {
+    "estudiantes": 50,
+    "ampliado": false,
+    "viewport": [
+      1920,
+      1080
+    ],
+    "escala": 1,
+    "densidad": 1,
+    "altura_cabecera": 37,
+    "fila": 44,
+    "filas_completas": 12,
+    "columnas": [
+      204,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      68,
+      148,
+      106
+    ],
+    "campo": [
+      46,
+      30
+    ],
+    "desborde_pagina": 0,
+    "desborde_cuadricula": 0,
+    "superpuestas": false,
+    "guardar_visible": true
+  },
+  {
+    "estudiantes": 50,
+    "ampliado": true,
+    "viewport": [
+      1920,
+      1080
+    ],
+    "escala": 1,
+    "densidad": 1,
+    "altura_cabecera": 37,
+    "fila": 44,
+    "filas_completas": 12,
+    "columnas": [
+      204,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      68,
+      148,
+      106
+    ],
+    "campo": [
+      46,
+      30
+    ],
+    "desborde_pagina": 0,
+    "desborde_cuadricula": 0,
+    "superpuestas": false,
+    "guardar_visible": true
+  },
+  {
+    "estudiantes": 30,
+    "ampliado": false,
+    "javascript": false,
+    "viewport": [
+      1366,
+      768
+    ],
+    "escala": 1,
+    "densidad": 1,
+    "altura_cabecera": 37,
+    "fila": 44,
+    "filas_completas": 6,
+    "columnas": [
+      204,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      57,
+      68,
+      148,
+      106
+    ],
+    "campo": [
+      46,
+      30
+    ],
+    "desborde_pagina": 0,
+    "desborde_cuadricula": 0,
+    "superpuestas": false,
+    "guardar_visible": true
+  }
+]

@@ -32,8 +32,8 @@
       panel.addEventListener('change', actualizar);
     }
     filtro.querySelector('input').addEventListener('input', actualizar);
-    document.querySelectorAll('.f84-indice a').forEach(enlace => enlace.addEventListener('click', () => {
-      if (alumno) alumno.value = enlace.hash.replace('#alumno-', '');
+    document.querySelectorAll('[data-ir-estudiante]').forEach(enlace => enlace.addEventListener('click', () => {
+      if (alumno) alumno.value = enlace.dataset.irEstudiante;
       filtro.querySelector('input').value = '';
       actualizar();
     }));
@@ -50,7 +50,8 @@
         }
         fila.hidden = false;
       }
-      const detalle = event.target.closest('[data-componentes]'); if (detalle) detalle.open = true;
+      const detalle = event.target.closest('[data-componentes]');
+      if (detalle?.matches('[popover]:not(:popover-open)')) detalle.showPopover();
     }, true);
     form.addEventListener('submit', event => {
       if (form.dataset.enviando === 'si') { event.preventDefault(); return; }

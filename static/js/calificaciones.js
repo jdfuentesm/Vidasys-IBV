@@ -1,6 +1,18 @@
 /* La vista previa usa el cálculo del servidor, sin duplicar la fórmula académica. */
 (() => {
     const libro = document.getElementById('libro');
+    const ampliar = document.querySelector('[data-libro-ampliar]');
+    if (ampliar) {
+        ampliar.hidden = false;
+        ampliar.addEventListener('click', () => {
+            const activo = document.body.classList.toggle('libro-ampliado');
+            ampliar.setAttribute('aria-pressed', String(activo));
+            ampliar.textContent = activo ? 'Restaurar navegación' : 'Ampliar libro';
+        });
+        window.matchMedia('(max-width: 1000px)').addEventListener('change', evento => {
+            if (evento.matches && ampliar.getAttribute('aria-pressed') === 'true') ampliar.click();
+        });
+    }
     if (!libro) return;
     const estado = document.getElementById('estado-guardado');
     let pendiente = libro.dataset.unsaved === 'true';
