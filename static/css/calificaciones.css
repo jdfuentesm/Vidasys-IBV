@@ -69,21 +69,43 @@ body:has(.libro-pagina) .contexto-curso a { min-height: 30px; padding: .2rem .35
 .cuadricula-notas :is(.nota-campo, .resultado, .libro-observaciones) { text-align: center; }
 #libro .cuadricula-notas input[type=number] {
     box-sizing: border-box;
-    inline-size: 46px;
+    inline-size: 48px;
     min-height: 30px;
     height: 30px;
-    padding: 2px 4px;
+    padding: 2px 1px;
+    font-size: .8125rem;
+    appearance: textfield;
     text-align: end;
     font-variant-numeric: tabular-nums;
 }
-.cuadricula-notas .resultado { font-size: .8rem; font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
-.cuadricula-notas .estado { display: inline; white-space: normal; font-size: .75rem; }
+#libro .cuadricula-notas input[type=number]::-webkit-inner-spin-button,
+#libro .cuadricula-notas input[type=number]::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+}
+.cuadricula-notas td.resultado { padding-inline: 2px; font-size: .75rem; font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
+.cuadricula-notas .libro-estado { text-align: center; }
+#libro .libro-etiqueta-estado {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 24px;
+    padding: 2px 8px;
+    border-color: currentColor;
+    vertical-align: middle;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+    font-size: .75rem;
+}
+#libro .libro-etiqueta-estado:hover { text-decoration: underline; }
+.libro-panel-estado { text-align: start; white-space: normal; overflow-wrap: anywhere; }
+.libro-panel-estado h2 { margin: 0 0 .5rem; font-size: 1rem; }
 .cuadricula-notas .sin-guardar-fila { margin: 0; font-size: .7rem; }
 .cuadricula-notas .nota-error { background: #fff0ed; }
 .cuadricula-notas .nota-error input { border-color: #a52219; }
 .cuadricula-notas .errorlist { white-space: normal; overflow-wrap: anywhere; }
-.libro-panel-observaciones { width: min(33rem, calc(100vw - 2rem)); padding: 1rem; border: 1px solid #8297ae; border-radius: .6rem; }
-.libro-panel-observaciones::backdrop { background: #112b4580; }
+:is(.libro-panel-observaciones, .libro-panel-estado) { width: min(33rem, calc(100vw - 2rem)); padding: 1rem; border: 1px solid #8297ae; border-radius: .6rem; }
+:is(.libro-panel-observaciones, .libro-panel-estado)::backdrop { background: #112b4580; }
 .libro-panel-observaciones input { width: 100%; margin-block: .4rem; }
 
 body.libro-ampliado .app-frame { display: block; background: var(--ui-fondo); }

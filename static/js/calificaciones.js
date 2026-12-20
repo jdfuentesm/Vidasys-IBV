@@ -49,12 +49,9 @@
                     const elemento = libro.querySelector(`[data-inscripcion="${fila.id}"]`);
                     if (!elemento || elemento.classList.contains('bloqueada') || elemento.dataset.editado !== 'true') continue;
                     elemento.querySelector('[data-nota]').textContent = fila.nota;
-                    const indicador = elemento.querySelector('[data-estado]');
-                    indicador.textContent = fila.estado;
-                    const clase = fila.estado === 'Aprobada' ? 'aprobada' :
-                        fila.estado === 'Reprobada académicamente' ? 'reprobada' :
-                        fila.estado === 'Bloqueada por inasistencia' ? 'bloqueada' : 'pendiente';
-                    indicador.className = `estado estado--${clase}`;
+                    elemento.querySelector('[data-estado-detalle]').textContent = fila.estado;
+                    elemento.querySelector('[data-estado]').textContent =
+                        fila.estado === 'Provisional · pendiente de cierre' ? 'Provisional' : fila.estado;
                 }
                 estado.textContent = 'Vista previa calculada. Pulse Guardar calificaciones para confirmar.';
             } catch (error) {

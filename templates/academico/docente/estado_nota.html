@@ -1,1 +1,14 @@
-<span data-estado class="estado {% if fila.inscripcion.estado == 'REPROBADA_POR_INASISTENCIA' %}estado--bloqueada{% elif fila.inscripcion.estado == 'APROBADA' %}estado--aprobada{% elif fila.inscripcion.estado == 'REPROBADA_ACADEMICAMENTE' %}estado--reprobada{% else %}estado--pendiente{% endif %}">{% if fila.inscripcion.estado == 'REPROBADA_POR_INASISTENCIA' %}Bloqueada por inasistencia{% elif fila.inscripcion.estado == 'APROBADA' %}Aprobada{% elif fila.inscripcion.estado == 'REPROBADA_ACADEMICAMENTE' %}Reprobada académicamente{% elif fila.inscripcion.estado != 'CURSANDO' %}{{ fila.inscripcion.estado }}{% elif fila.nota and curso.estado == 'ACTIVO' %}Provisional · pendiente de cierre{% else %}Pendiente{% endif %}</span><small class="sin-guardar-fila" data-preview hidden>Vista previa · sin guardar</small>
+{% with inscripcion=fila.inscripcion %}
+<button type="button" class="estado libro-etiqueta-estado {% if inscripcion.estado == 'REPROBADA_POR_INASISTENCIA' %}estado--bloqueada{% elif inscripcion.estado == 'APROBADA' %}estado--aprobada{% elif inscripcion.estado == 'REPROBADA_ACADEMICAMENTE' %}estado--reprobada{% else %}estado--pendiente{% endif %}"
+        popovertarget="estado-{{ inscripcion.pk }}"
+        aria-labelledby="etiqueta-estado-{{ inscripcion.pk }} alumno-{{ inscripcion.pk }}">
+  <span data-estado id="etiqueta-estado-{{ inscripcion.pk }}">{% if inscripcion.estado == 'REPROBADA_POR_INASISTENCIA' %}Inasistencia{% elif inscripcion.estado == 'APROBADA' %}Aprobada{% elif inscripcion.estado == 'REPROBADA_ACADEMICAMENTE' %}Reprobada{% elif inscripcion.estado != 'CURSANDO' %}{{ inscripcion.estado }}{% elif fila.nota and curso.estado == 'ACTIVO' %}Provisional{% else %}Pendiente{% endif %}</span>
+</button>
+<div popover id="estado-{{ inscripcion.pk }}" class="libro-panel-estado" role="dialog" aria-labelledby="titulo-estado-{{ inscripcion.pk }}">
+  <h2 id="titulo-estado-{{ inscripcion.pk }}">Estado académico</h2>
+  <p data-estado-detalle>{% if inscripcion.estado == 'REPROBADA_POR_INASISTENCIA' %}Bloqueada por inasistencia{% elif inscripcion.estado == 'REPROBADA_ACADEMICAMENTE' %}Reprobada académicamente{% elif inscripcion.estado != 'CURSANDO' %}{% if inscripcion.estado == 'APROBADA' %}Aprobada{% else %}{{ inscripcion.estado }}{% endif %}{% elif fila.nota and curso.estado == 'ACTIVO' %}Provisional · pendiente de cierre{% else %}Pendiente{% endif %}</p>
+  {% if inscripcion.motivo_cierre %}<p>{{ inscripcion.motivo_cierre }}</p>{% endif %}
+  <button type="button" class="boton-secundario" popovertarget="estado-{{ inscripcion.pk }}" popovertargetaction="hide" autofocus>Cerrar</button>
+</div>
+<small class="sin-guardar-fila" data-preview hidden>Vista previa · sin guardar</small>
+{% endwith %}

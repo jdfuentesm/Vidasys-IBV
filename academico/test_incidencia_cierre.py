@@ -77,7 +77,7 @@ class IncidenciaCierreTests(TestCase):
         self.cerrar()
         response = self.client.get(reverse('registrar_calificacion'), {'curso': self.curso.pk})
         self.assertNotContains(response, 'Bloqueada por inasistencia')
-        self.assertContains(response, 'Aprobada', count=2)
+        self.assertContains(response, '>Aprobada</span>', count=2)
 
     def test_etiqueta_inasistencia_solo_para_inscripcion_realmente_reprobada(self):
         for registro in Asistencia.objects.filter(inscripcion=self.inscripciones[0]).order_by('pk')[:2]:
@@ -86,6 +86,8 @@ class IncidenciaCierreTests(TestCase):
         self.cerrar()
         response = self.client.get(reverse('registrar_calificacion'), {'curso': self.curso.pk})
         self.assertContains(response, 'Bloqueada por inasistencia', count=1)
+        self.assertContains(response, '>Inasistencia</span>', count=1)
+        self.assertContains(response, 'Acumuló dos ausencias injustificadas.', count=1)
         self.assertContains(response, '>Aprobada</span>', count=1)
 
     def test_reprobacion_academica_no_se_presenta_como_inasistencia(self):
@@ -96,5 +98,6 @@ class IncidenciaCierreTests(TestCase):
         self.cerrar()
         response = self.client.get(reverse('registrar_calificacion'), {'curso': self.curso.pk})
         self.assertContains(response, 'Reprobada académicamente', count=1)
+        self.assertContains(response, '>Reprobada</span>', count=1)
         self.assertNotContains(response, 'Bloqueada por inasistencia')
         self.assertContains(response, '>Aprobada</span>', count=1)
