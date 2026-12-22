@@ -5,8 +5,8 @@ from datetime import datetime, timedelta
 
 from django.core import signing
 from django.core.exceptions import ValidationError
-from django.db import transaction
-from django.db.models import Q
+from django.db import connection, transaction
+from django.db.models import F
 from core.tiempo import ahora, fecha_local
 from django.utils import timezone
 
@@ -44,58 +44,61 @@ def cursos_del_ciclo(ciclo, bloquear=False):
 
 def matricular(*, estudiante, ciclo, fecha_matricula, numero_matricula=None, observaciones='', actor=None):
     with transaction.atomic():
+        from financiero.calendario import permite_legado_sintetico
+        from .antecedentes import aprobaciones_hasta, comprobar_continuidad
+        from .semestres import clave
+        from .trayectoria import Trayectoria
+
+        if connection.vendor == 'sqlite':
+            Estudiante.objects.filter(pk=estudiante.pk).update(estado=F('estado'))
         ciclo = CicloAcademico.objects.select_for_update().get(pk=ciclo.pk)
         estudiante = Estudiante.objects.select_for_update().get(pk=estudiante.pk)
+        semestre = clave(ciclo.fecha_inicio)
+        previas = Matricula.objects.select_for_update().filter(estudiante=estudiante, semestre_institucional=semestre)
+        existente = previas.filter(estado='ACTIVA').first()
+        if existente and existente.ciclo_id == ciclo.pk:
+            if (numero_matricula and existente.numero_matricula != numero_matricula
+                    or existente.fecha_matricula != fecha_matricula):
+                raise ValidationError('Ya existe una matrícula en este semestre con datos distintos. No se modificará.')
+            return existente, list(existente.inscripciones.order_by('curso_id')), False
+        if previas.exists():
+            raise ValidationError('El estudiante ya tiene una matrícula en este semestre. Consulte el expediente antes de continuar.')
         if estudiante.estado != 'ACTIVO':
             raise ValidationError('El expediente está inactivo. Revise su estado antes de matricular.')
         cursos = cursos_del_ciclo(ciclo, bloquear=True)
-        existente = Matricula.objects.select_for_update().filter(estudiante=estudiante, ciclo=ciclo).first()
         plan_confirmado = PlanAcademico.objects.filter(ciclo=ciclo, confirmado__isnull=False).exists()
-        if existente is None and not plan_confirmado:
-            from financiero.calendario import permite_legado_sintetico
-            if not permite_legado_sintetico():
+        if not permite_legado_sintetico():
+            if not plan_confirmado:
                 raise ValidationError('Dirección debe confirmar la programación antes de matricular.')
-        from .antecedentes import comprobar_continuidad, materias_aprobadas
-        if existente is None:
-            comprobar_continuidad(estudiante, ciclo, fecha_matricula)
-        aprobadas = set()
-        if plan_confirmado:
-            aprobadas = set(InscripcionCurso.objects.filter(
-                matricula__estudiante=estudiante, estado='APROBADA',
-                curso__materia_id__in=[curso.materia_id for curso in cursos],
-                curso__ciclo__fecha_inicio__lt=ciclo.fecha_inicio,
-            ).filter(Q(fecha_cierre__isnull=True) | Q(fecha_cierre__lte=fecha_matricula)
-                     ).values_list('curso__materia_id', flat=True))
-            aprobadas |= materias_aprobadas(estudiante)
-            if existente is None and all(curso.materia_id in aprobadas for curso in cursos):
-                raise ValidationError('El estudiante ya aprobó todas las materias de este plan.')
-        if existente:
-            if existente.estado != 'ACTIVA' or (numero_matricula is not None and existente.numero_matricula != numero_matricula) or existente.fecha_matricula != fecha_matricula:
-                raise ValidationError('Ya existe una matrícula para este estudiante y ciclo con datos distintos. No se modificará.')
-            matricula = existente
+            trayectoria = Trayectoria(estudiante, fecha_matricula)
+            error = trayectoria.error(ciclo)
+            if error:
+                raise ValidationError(error)
         else:
-            matricula = Matricula(estudiante=estudiante, ciclo=ciclo, numero_matricula=numero_matricula or reservar_numero_matricula(ciclo),
-                fecha_matricula=fecha_matricula, estado='ACTIVA', observaciones=observaciones)
-            matricula.full_clean()
-            matricula.save()
-        registros = list(InscripcionCurso.objects.select_for_update().filter(matricula=matricula))
-        if any(i.curso_id not in {c.pk for c in cursos} for i in registros):
-            raise ValidationError('La matrícula tiene inscripciones de cursos incompatibles. No se modificó nada.')
-        por_curso = {i.curso_id: i for i in registros}
+            comprobar_continuidad(estudiante, ciclo, fecha_matricula)
+        aprobadas = aprobaciones_hasta(estudiante, fecha_matricula) if plan_confirmado else set()
+        if all(curso.materia_id in aprobadas for curso in cursos):
+            raise ValidationError('El estudiante ya aprobó todas las materias de este plan.')
+        matricula = Matricula(estudiante=estudiante, ciclo=ciclo,
+            numero_matricula=numero_matricula or reservar_numero_matricula(ciclo),
+            fecha_matricula=fecha_matricula, estado='ACTIVA', semestre_institucional=semestre,
+            observaciones=observaciones)
+        matricula.full_clean()
+        matricula.save()
+        inscripciones = []
         for curso in cursos:
-            if curso.pk not in por_curso and curso.materia_id not in aprobadas:
+            if curso.materia_id not in aprobadas:
                 inscripcion = InscripcionCurso(matricula=matricula, curso=curso,
                     fecha_inscripcion=fecha_matricula, estado='CURSANDO')
                 inscripcion.full_clean()
                 inscripcion.save()
-                por_curso[curso.pk] = inscripcion
-        if existente is None:
-            from financiero.servicios import generar_obligaciones
-            generar_obligaciones(matricula)
-            if actor is not None:
-                registrar(actor, 'Académico', 'Matricular', 'Matrícula', matricula.pk,
-                          despues={'obligaciones': matricula.obligaciones.count()})
-        return matricula, [por_curso[c.pk] for c in cursos if c.pk in por_curso], existente is None
+                inscripciones.append(inscripcion)
+        from financiero.servicios import generar_obligaciones
+        generar_obligaciones(matricula)
+        if actor is not None:
+            registrar(actor, 'Académico', 'Matricular', 'Matrícula', matricula.pk,
+                      despues={'obligaciones': matricula.obligaciones.count()})
+        return matricula, inscripciones, True
 
 
 def firma_calendario(curso, sesiones):

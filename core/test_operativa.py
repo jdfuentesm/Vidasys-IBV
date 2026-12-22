@@ -78,9 +78,9 @@ class EstudiantesOperativosF83Tests(TestCase):
 
     def test_matricula_vista_previa_no_genera_datos(self):
         with CaptureQueriesContext(connection) as consultas:
-            r = self.client.get(reverse('estudiante_matricular', args=[self.estudiante.pk]))
+            r = self.client.get(reverse('estudiante_matricular', args=[self.estudiante.pk]), {'semestre': '2026-01'})
         self.assertEqual(len(r.context['vista_ciclos'][0]['cursos']), 6)
-        self.assertContains(r, 'No registra un pago')
+        self.assertContains(r, 'sin pago previo')
         self.assertFalse(Matricula.objects.exists())
         self.assertFalse(Obligacion.objects.exists())
         self.assertFalse([q for q in consultas if q['sql'].lstrip().upper().startswith(('INSERT', 'UPDATE', 'DELETE'))])
@@ -109,7 +109,7 @@ class EstudiantesOperativosF83Tests(TestCase):
 
     def test_vista_previa_indisponible_no_inventa_cursos(self):
         with patch('academico.presentacion_operativa.ciclos_para_matricula', side_effect=DatabaseError):
-            r = self.client.get(reverse('matricula_secretaria'))
+            r = self.client.get(reverse('estudiante_matricular', args=[self.estudiante.pk]), {'semestre': '2026-01'})
         self.assertEqual(r.status_code,200)
         self.assertContains(r, 'No se pudo consultar la vista previa')
         self.assertEqual(r.context['vista_ciclos'], [])

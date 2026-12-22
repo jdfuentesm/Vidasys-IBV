@@ -191,6 +191,7 @@ def confirmar(actor, lote):
             **datos, 'materia': materia,
             'nota_final': Decimal(datos['nota_final']) if datos['nota_final'] is not None else None,
         })
+        antecedente.lote_importacion = lote
         antecedente.full_clean()
         antecedente.save()
         _auditar(actor, 'Importar', antecedente)

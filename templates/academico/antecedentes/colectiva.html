@@ -1,0 +1,46 @@
+{% extends 'academico/estudiantes/base.html' %}
+{% block title %}Validación colectiva de antecedentes{% endblock %}
+{% block content %}
+<nav aria-label="Ruta de navegación"><a href="{% url 'antecedentes_bandeja' %}">Incorporación de antecedentes</a></nav>
+<h1>Validación colectiva de antecedentes</h1>
+<p>{% if alcance == 'lote' %}Lote {{ objeto.pk }}{% else %}{{ objeto }}{% endif %}</p>
+{% if error %}<p role="alert" class="mensaje">{{ error }}</p>{% endif %}
+{% if operacion %}
+  <p role="status" class="mensaje">{{ operacion.cantidad }} antecedentes autorizados. La operación quedó registrada.</p>
+{% elif confirmacion %}
+  <section class="panel-curso">
+    <h2>Confirmar {{ confirmacion.cantidad }} antecedentes</h2>
+    <p>Fundamento: {{ confirmacion.fundamento }}</p>
+    <details><summary>Ver los antecedentes seleccionados</summary><ul>{% for fila in confirmacion.filas %}
+      <li>{{ fila.estudiante }} · {{ fila.materia.nombre }} · {{ fila.resultado_visible }}</li>
+    {% endfor %}</ul></details>
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="revision" value="{{ confirmacion.revision }}">
+      <label><input type="checkbox" name="confirmar" value="si" required> Confirmo la autorización de estos {{ confirmacion.cantidad }} antecedentes.</label>
+      <button name="accion" value="autorizar">Autorizar {{ confirmacion.cantidad }} antecedentes</button>
+    </form>
+    <p><a href="{{ request.path }}">Volver a la selección</a></p>
+  </section>
+{% elif cantidad %}
+  <p>{{ estudiantes }} estudiantes · {{ cantidad }} antecedentes pendientes de validación.</p>
+  <p>Desmarque cualquier antecedente que quiera revisar por separado. Los avisos sobre diferencias con la regla vigente se resuelven individualmente. Las materias sin respaldo se conservan como faltantes.</p>
+  <form method="post" class="formulario-academico">{% csrf_token %}
+    <input type="hidden" name="revision" value="{{ revision }}">
+    {% for grupo in grupos %}
+    <details class="panel-curso">
+      <summary>{{ grupo.estudiante }} · {{ grupo.filas|length }} antecedentes</summary>
+      <p>Reconocidas {{ grupo.conteos.reconocidas }} · Notas reales {{ grupo.conteos.notas }} · Pendientes o reprobadas {{ grupo.conteos.pendientes }} · Advertencias {{ grupo.conteos.advertencias }} · Materias sin respaldo {{ grupo.faltantes }}</p>
+      <p><a href="{% url 'estudiante_expediente' grupo.estudiante.pk %}">Consultar trayectoria y materias sin respaldo</a></p>
+      <ul>{% for fila in grupo.filas %}
+        <li><label><input type="checkbox" name="elegidos" value="{{ fila.pk }}" {% if fila.requiere_revision_historica %}disabled{% else %}checked{% endif %}> {{ fila.materia.nombre }} · {{ fila.resultado_visible }}{% if fila.nota_final != None %} · {{ fila.nota_final|floatformat:2 }}{% endif %}</label>
+          <a href="{% url 'antecedentes_detalle' fila.pk %}">{% if fila.requiere_revision_historica %}Resolver individualmente{% else %}Ver detalle{% endif %}</a></li>
+      {% endfor %}</ul>
+    </details>
+    {% endfor %}
+    <p><label for="fundamento">Fundamento de la autorización</label><input id="fundamento" name="fundamento" maxlength="300" required></p>
+    <button name="accion" value="revisar">Revisar selección y cantidad</button>
+  </form>
+{% else %}
+  <p>Esta selección ya no tiene antecedentes pendientes.</p>
+{% endif %}
+{% endblock %}

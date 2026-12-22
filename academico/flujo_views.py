@@ -26,33 +26,82 @@ def mostrar_error(form, error):
 
 @login_required
 def matricula_secretaria(request, estudiante_id=None):
-    if not permitido(request.user, ('SECRETARIA','DIRECTORA','ADMINISTRADOR')):
+    from core.tiempo import fecha_local
+
+    from .models import CicloAcademico, Matricula
+    from .presentacion_operativa import ciclos_para_matricula
+    from .semestres import clave
+    from .trayectoria import Trayectoria
+
+    if not permitido(request.user, ('SECRETARIA', 'DIRECTORA', 'ADMINISTRADOR')):
         return HttpResponseForbidden('La matrícula requiere Secretaría o un rol administrativo autorizado.')
-    estudiante = get_object_or_404(Estudiante, pk=estudiante_id) if estudiante_id else None
-    form = MatriculaSecretariaForm(request.POST if request.method == 'POST' else None)
+
+    hoy = fecha_local()
+    ciclos = list(CicloAcademico.objects.filter(estado='ACTIVO').order_by('fecha_inicio', 'numero_ciclo'))
+    periodos = sorted({clave(c.fecha_inicio) for c in ciclos} | {clave(hoy)})
+    periodo = request.GET.get('semestre', clave(hoy))
+    if periodo not in periodos:
+        periodo = clave(hoy)
+    seleccion = estudiante_id or request.GET.get('estudiante')
+    estudiante = None
+    if seleccion:
+        if not str(seleccion).isascii() or not str(seleccion).isdecimal() or len(str(seleccion)) > 18:
+            return HttpResponseForbidden('Seleccione un expediente válido.')
+        estudiante = get_object_or_404(Estudiante, pk=seleccion)
+
+    form = MatriculaSecretariaForm(request.POST if request.method == 'POST' else None,
+                                  initial={'fecha_matricula': hoy.isoformat()})
     if estudiante:
         form.fields['estudiante'].queryset = Estudiante.objects.filter(pk=estudiante.pk)
         form.fields['estudiante'].initial = estudiante.pk
         form.fields['estudiante'].disabled = True
     confirmacion = None
     if request.method == 'POST' and form.is_valid():
+        estudiante = form.cleaned_data['estudiante']
+        periodo = clave(form.cleaned_data['ciclo'].fecha_inicio)
         try:
             matricula, inscripciones, creada = matricular(actor=request.user, **form.cleaned_data)
-            confirmacion = {'matricula':matricula, 'inscripciones':inscripciones}
-            if creada and len(inscripciones) < 6:
-                messages.info(request, 'Las materias ya aprobadas se conservaron en el historial y no se inscribieron nuevamente.')
-            messages.success(request, 'Matrícula registrada con las materias que corresponden al estudiante.' if creada else 'Matrícula existente verificada. Se conservaron sus registros y cierres.')
+            confirmacion = {'matricula': matricula, 'inscripciones': inscripciones}
+            messages.success(request, 'Matrícula registrada con las materias que corresponden al estudiante.' if creada
+                             else 'Matrícula existente verificada. Se conservaron sus registros y cierres.')
         except (ValidationError, DatabaseError) as error:
-            mostrar_error(form,error)
-    from .presentacion_operativa import ciclos_para_matricula
-    try:
-        vista_ciclos = ciclos_para_matricula(form)
-        error_vista = ''
-    except DatabaseError:
-        vista_ciclos = []
-        error_vista = 'No se pudo consultar la vista previa del ciclo. Revise la configuración antes de confirmar.'
-    return render(request,'academico/matricula_secretaria.html',{'form':form,'confirmacion':confirmacion,'estudiante':estudiante,
-        'vista_ciclos':vista_ciclos,'error_vista':error_vista})
+            mostrar_error(form, error)
+    activas = Matricula.objects.filter(estado='ACTIVA', semestre_institucional=periodo)
+    existentes = activas.filter(estudiante=estudiante).select_related('ciclo').first() if estudiante else None
+    selector = Estudiante.objects.filter(estado='ACTIVO').exclude(pk__in=activas.values('estudiante_id'))
+    selector = selector.order_by('apellidos', 'nombres', 'pk')
+    momento = form.cleaned_data.get('fecha_matricula', hoy) if hasattr(form, 'cleaned_data') else hoy
+    trayectoria = Trayectoria(estudiante, momento) if estudiante else None
+    avisos = []
+    elegibles = []
+    if trayectoria and not existentes:
+        for ciclo in ciclos:
+            if clave(ciclo.fecha_inicio) != periodo:
+                continue
+            error = trayectoria.error(ciclo)
+            if not error and hasattr(ciclo, 'plan') and ciclo.plan.confirmado:
+                elegibles.append(ciclo.pk)
+            else:
+                avisos.append((ciclo, error or 'No hay programación académica confirmada.'))
+    if request.method != 'POST':
+        form.fields['ciclo'].queryset = form.fields['ciclo'].queryset.filter(pk__in=elegibles)
+    vista = []
+    error_vista = ''
+    if not existentes and elegibles:
+        form.fields['ciclo'].queryset = form.fields['ciclo'].queryset.filter(pk__in=elegibles)
+        try:
+            vista = ciclos_para_matricula(form)
+            for oferta in vista:
+                oferta['omitidas'] = [c for c in oferta['cursos'] if c.materia_id in trayectoria.aprobadas]
+                oferta['cursos'] = [c for c in oferta['cursos'] if c.materia_id not in trayectoria.aprobadas]
+        except DatabaseError:
+            error_vista = 'No se pudo consultar la vista previa de la oferta. Recargue antes de confirmar.'
+    return render(request, 'academico/matricula_secretaria.html', {
+        'form': form, 'confirmacion': confirmacion, 'estudiante': estudiante, 'selector': selector,
+        'matricula_existente': existentes, 'registro': existentes or (confirmacion['matricula'] if confirmacion else None),
+        'trayectoria': trayectoria.resumen() if trayectoria else None,
+        'periodo': periodo, 'periodos': periodos, 'avisos': avisos, 'vista_ciclos': vista, 'error_vista': error_vista,
+    })
 
 
 @login_required

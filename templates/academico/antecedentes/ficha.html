@@ -4,6 +4,7 @@
 <nav aria-label="Ruta de navegación"><a href="{% url 'antecedentes_bandeja' %}">Incorporación de antecedentes</a> · <a href="{% url 'estudiante_expediente' estudiante.pk %}">Expediente</a></nav>
 <h1>{{ estudiante.nombres }} {{ estudiante.apellidos }}</h1>
 <p>{{ estudiante.codigo_estudiante }} · <a href="{% url 'antecedentes_saldos' estudiante.pk %}">Saldos iniciales</a></p>
+{% if request.user.rol == 'DIRECTORA' %}<p><a class="est-boton" href="{% url 'antecedentes_colectiva' 'estudiante' estudiante.pk %}">Revisar en conjunto los antecedentes del estudiante</a></p>{% endif %}
 {% include 'academico/antecedentes/historial.html' with enlazar=True %}
 {% if formulario %}
 <section class="panel-curso">

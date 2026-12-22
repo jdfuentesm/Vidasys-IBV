@@ -1,6 +1,6 @@
 {% extends 'reportes/base.html' %}{% load static %}
 {% block title %}Ficha de matrícula{% endblock %}
-{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/ficha_matricula.css' %}">{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/estudiantes.css' %}"><link rel="stylesheet" href="{% static 'css/ficha_matricula.css' %}">{% endblock %}
 {% block content %}
 <nav class="est-acciones reportes-no-imprimir"><a href="{% url 'estudiante_expediente' estudiante.pk %}">Volver al expediente</a><button type="button" data-imprimir-reporte>Imprimir / Guardar PDF</button></nav>
 <article class="reporte-institucional ficha-matricula">
@@ -32,5 +32,6 @@
 <p><strong>Total ordinario bruto USD {{ total_ordinario|floatformat:"2u" }}</strong> · Descuentos aplicados USD {{ beneficios|floatformat:"2u" }} · Total neto emitido USD {{ total_neto|floatformat:"2u" }}</p>
 <p>Documento de matrícula. Los recibos de pago y la consulta de solvencia se emiten por separado.</p>
 <div class="ficha-firmas"><span>Firma del estudiante</span><span>Firma de Secretaría</span></div>
+{% include 'academico/estudiantes/trayectoria.html' with impresa=True %}
 </article>
 {% endblock %}

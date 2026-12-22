@@ -17,6 +17,7 @@ from core.auditoria import registrar
 from .estudiante_forms import EstudianteForm
 from .flujo_views import permitido
 from .identificacion import reservar_alta
+from .trayectoria import Trayectoria
 from .models import CicloAcademico, Estudiante, FotoEstudiante, InscripcionCurso, Matricula
 
 
@@ -47,6 +48,8 @@ def estudiantes(request):
     else:
         ciclo = ''
     pagina = Paginator(filas, 20).get_page(request.GET.get('page'))
+    for estudiante in pagina:
+        estudiante.resumen_trayectoria = Trayectoria(estudiante).resumen()
     parametros = request.GET.copy()
     parametros.pop('page', None)
     return render(request, 'academico/estudiantes/listado.html', {
@@ -120,12 +123,11 @@ def estudiante_expediente(request, estudiante_id):
         estado_financiero = {'solvente': solvente(estudiante)}
     except DatabaseError:
         estado_financiero = {'error_cuenta': 'No se pudo consultar la situación financiera. Intente desde el estado de cuenta.'}
-    from .antecedentes import avance_por_ciclo, promedio_historico_documentado, validados
-    from core.tiempo import fecha_local
+    from .antecedentes import promedio_historico_documentado, validados
     historial = validados(estudiante).select_related('materia').order_by('ciclo_original', 'periodo_original', 'pk')
     return render(request, 'academico/estudiantes/expediente.html', {'estudiante': estudiante, 'matriculas': matriculas,
         'estado_financiero': estado_financiero, 'historial': historial,
-        'avance': avance_por_ciclo(estudiante, fecha_local()),
+        'trayectoria': Trayectoria(estudiante).resumen(),
         'promedio_historico': promedio_historico_documentado(estudiante)})
 
 
@@ -158,6 +160,7 @@ def ficha_matricula(request, matricula_id):
                            cargo.concepto.nombre.upper().replace('Í', 'I').strip() in ('MATRICULA', 'MENSUALIDAD'))
     respuesta = render(request, 'academico/estudiantes/ficha_matricula.html', {
         'matricula': matricula, 'estudiante': matricula.estudiante,
+        'trayectoria': Trayectoria(matricula.estudiante).resumen(),
         'inscripciones': inscripciones, 'obligaciones': obligaciones,
         'total_ordinario': sum((cargo.monto_original for cargo in obligaciones if cargo.ordinario), cero),
         'beneficios': sum((cargo.monto_descuento for cargo in obligaciones), cero),

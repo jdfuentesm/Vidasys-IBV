@@ -24,6 +24,7 @@ REVOKE UPDATE, DELETE, TRUNCATE ON financiero_derechograduacion FROM :"rol_web";
 REVOKE DELETE, TRUNCATE ON academico_antecedenteacademico, financiero_saldoinicial FROM :"rol_web";
 REVOKE UPDATE, DELETE, TRUNCATE ON academico_decisioncontinuidad FROM :"rol_web";
 REVOKE DELETE, TRUNCATE ON academico_loteantecedentes FROM :"rol_web";
+REVOKE UPDATE, DELETE, TRUNCATE ON academico_validacioncolectiva FROM :"rol_web";
 COMMIT;
 -- No ALTER DEFAULT PRIVILEGES global: volver a revisar concesiones sobre tablas nuevas
 -- tras cada actualización autorizada, manteniendo DDL y ejecución separados.

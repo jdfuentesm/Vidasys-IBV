@@ -6,6 +6,7 @@ from . import views, flujo_views, estudiante_views, solicitudes_views, planes_vi
 urlpatterns = [
     path('antecedentes/estudiante/<int:estudiante_id>/saldos/', saldos, name='antecedentes_saldos'),
     path('antecedentes/estudiante/<int:estudiante_id>/saldos/<int:saldo_id>/', saldos, name='antecedentes_saldo'),
+    path('antecedentes/validar/<slug:alcance>/<int:pk>/', antecedentes_views.colectiva, name='antecedentes_colectiva'),
     path('antecedentes/importar/', antecedentes_views.importar, name='antecedentes_importar'),
     path('antecedentes/importar/<int:lote_id>/', antecedentes_views.importar, name='antecedentes_lote'),
     path('antecedentes/plantilla/', antecedentes_views.plantilla_excel, name='antecedentes_plantilla'),

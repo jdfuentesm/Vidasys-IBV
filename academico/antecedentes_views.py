@@ -58,11 +58,14 @@ def bandeja(request):
     pendientes = Antecedente.objects.filter(estado=Antecedente.Estado.PENDIENTE).select_related(
         'estudiante', 'materia').order_by('pk')[:30]
     from financiero.models import SaldoInicial
+    from .models import LoteAntecedentes
 
     saldos = SaldoInicial.objects.filter(estado=SaldoInicial.Estado.PENDIENTE).select_related(
         'estudiante').order_by('pk')[:30]
     return render(request, 'academico/antecedentes/bandeja.html', {
         'q': q, 'estudiantes': estudiantes[:30], 'pendientes': pendientes, 'saldos_pendientes': saldos,
+        'lotes_revision': (LoteAntecedentes.objects.filter(antecedentes__estado='PENDIENTE').distinct()
+                           .order_by('-confirmado_el')[:30]) if request.user.rol == 'DIRECTORA' else [],
     })
 
 
@@ -210,4 +213,90 @@ def importar(request, lote_id=None):
                  for fila in lote.filas]
     return render(request, 'academico/antecedentes/importar.html', {
         'formulario': formulario, 'lote': lote, 'vista': vista, 'error': error,
+    })
+
+
+@login_required
+@require_http_methods(['GET', 'POST'])
+def colectiva(request, alcance, pk):
+    from collections import Counter
+    from uuid import UUID, uuid4
+
+    from .models import LoteAntecedentes, Materia
+
+    antecedentes._autorizar(request.user, 'DIRECTORA')
+    if alcance == 'lote':
+        objeto = get_object_or_404(LoteAntecedentes, pk=pk, confirmado_el__isnull=False)
+        registros = objeto.antecedentes.all()
+    elif alcance == 'estudiante':
+        objeto = get_object_or_404(Estudiante, pk=pk)
+        registros = objeto.antecedentes.all()
+    else:
+        from django.http import Http404
+        raise Http404
+    sal = 'validacion-colectiva'
+    contexto = [request.user.pk, alcance, pk]
+    pendientes = list(registros.filter(estado=Antecedente.Estado.PENDIENTE)
+                      .select_related('materia', 'estudiante').order_by('estudiante__apellidos', 'estudiante_id', 'pk'))
+    disponibles = {a.pk: a.revision for a in pendientes if not a.requiere_revision_historica}
+    operacion = None
+    confirmacion = None
+    error = None
+    if request.method == 'POST':
+        try:
+            origen, versiones, clave, motivo = signing.loads(request.POST.get('revision', ''), salt=sal, max_age=7200)
+            if origen != contexto:
+                raise signing.BadSignature
+            versiones = {int(k): v for k, v in versiones.items()}
+            if request.POST.get('accion') == 'autorizar' and clave and request.POST.get('confirmar') == 'si':
+                operacion = antecedentes.validar_colectivamente(request.user, UUID(clave), versiones, motivo)
+            elif request.POST.get('accion') == 'revisar' and not clave:
+                seleccion = {int(pk) for pk in request.POST.getlist('elegidos')}
+                motivo = request.POST.get('fundamento', '').strip()
+                if not seleccion or not motivo or len(motivo) > 300:
+                    raise ValidationError('Seleccione antecedentes e indique un único fundamento de hasta 300 caracteres.')
+                if any(pk not in versiones or disponibles.get(pk) != versiones[pk] for pk in seleccion):
+                    raise ValidationError('La selección cambió o requiere revisión individual. Consulte nuevamente las fichas.')
+                confirmacion = {
+                    'filas': [a for a in pendientes if a.pk in seleccion],
+                    'cantidad': len(seleccion), 'fundamento': motivo,
+                    'revision': signing.dumps([contexto, {pk: versiones[pk] for pk in seleccion},
+                                               str(uuid4()), motivo], salt=sal),
+                }
+            else:
+                raise ValidationError('Confirme expresamente el conjunto revisado.')
+        except (signing.BadSignature, ValueError):
+            error = 'La revisión no está vigente. Abra de nuevo la lista de antecedentes.'
+        except ValidationError as exc:
+            error = ' '.join(exc.messages)
+
+    grupos = {}
+    for fila in pendientes:
+        grupo = grupos.setdefault(fila.estudiante_id, {'estudiante': fila.estudiante, 'filas': [],
+                                                      'conteos': Counter()})
+        grupo['filas'].append(fila)
+        grupo['conteos']['reconocidas'] += fila.modalidad == Antecedente.Modalidad.RECONOCIDO
+        grupo['conteos']['notas'] += fila.nota_final is not None
+        grupo['conteos']['pendientes'] += fila.resultado != Antecedente.Resultado.APROBADA
+        grupo['conteos']['advertencias'] += fila.requiere_revision_historica
+    catalogo = {}
+    for numero, materia in Materia.objects.exclude(numero_ciclo_formativo__isnull=True).values_list(
+        'numero_ciclo_formativo', 'pk',
+    ):
+        catalogo.setdefault(numero, set()).add(materia)
+    historiales = {}
+    for est, numero, materia in Antecedente.objects.filter(estudiante_id__in=grupos).exclude(
+        estado=Antecedente.Estado.RECHAZADO,
+    ).values_list('estudiante_id', 'ciclo_original', 'materia_id'):
+        historiales.setdefault(est, {}).setdefault(numero, set()).add(materia)
+    for estudiante_id, grupo in grupos.items():
+        ciclos = historiales.get(estudiante_id, {})
+        grupo['faltantes'] = sum(len(catalogo.get(numero, set()) - ciclos.get(numero, set()))
+                                 for numero in range(1, max(ciclos, default=0) + 1))
+    if alcance == 'lote' and not registros.exists():
+        error = 'Los lotes previos a esta actualización no tienen sus filas vinculadas. Revise por estudiante.'
+    return render(request, 'academico/antecedentes/colectiva.html', {
+        'grupos': grupos.values(), 'estudiantes': len(grupos), 'cantidad': len(pendientes),
+        'objeto': objeto, 'alcance': alcance, 'operacion': operacion, 'confirmacion': confirmacion, 'error': error,
+        'revision': signing.dumps([contexto, disponibles, None, None], salt=sal),
     })

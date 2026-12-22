@@ -46,3 +46,35 @@
     font-size: 1.5rem;
     font-weight: 700;
 }
+
+.trayectoria .trayectoria-ciclos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: .5rem;
+    padding: 0;
+}
+.trayectoria .trayectoria-ciclos li {
+    display: grid;
+    justify-items: start;
+    gap: .3rem;
+    min-width: 0;
+    padding: .55rem;
+    border: 1px solid var(--ui-borde);
+    border-radius: .4rem;
+    overflow-wrap: anywhere;
+}
+.trayectoria .estado {
+    min-width: 0;
+    padding: .2rem .45rem;
+    white-space: normal;
+}
+.trayectoria .estado--autorizada {
+    color: #253d70;
+    background: #e2ebff;
+}
+@media print {
+    .ficha-matricula .trayectoria { padding: .35rem 0; margin: .35rem 0; }
+    .ficha-matricula .trayectoria p { margin: .2rem 0; }
+    .ficha-matricula .trayectoria-ciclos { grid-template-columns: repeat(4, 1fr); gap: .25rem; }
+    .ficha-matricula .trayectoria-ciclos li { padding: .2rem; }
+}

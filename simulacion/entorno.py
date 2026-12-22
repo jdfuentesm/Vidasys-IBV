@@ -16,5 +16,7 @@ def preparar_tablas():
                 if not model._meta.managed:editor.create_model(model)
     with connection.cursor() as cursor:
         cursor.execute('ALTER TABLE obligacion ADD COLUMN monto_final NUMERIC GENERATED ALWAYS AS (monto_original - monto_descuento) VIRTUAL')
+    from academico.semestres import proteger_sqlite
+    proteger_sqlite(connection)
     from financiero.test_sqlite import registrar_solvencia
     registrar_solvencia(connection)

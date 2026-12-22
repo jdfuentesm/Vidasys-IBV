@@ -9,7 +9,8 @@ from .models import CicloAcademico, Curso, Estudiante, Matricula, SesionClase
 
 class MatriculaSecretariaForm(forms.Form):
     estudiante = forms.ModelChoiceField(queryset=Estudiante.objects.none())
-    ciclo = forms.ModelChoiceField(queryset=CicloAcademico.objects.none(), label='Ciclo académico')
+    ciclo = forms.ModelChoiceField(queryset=CicloAcademico.objects.none(), label='Oferta del ciclo habilitado',
+                                   empty_label='Seleccione una oferta')
     fecha_matricula = forms.DateField(widget=forms.DateInput(attrs={'type':'date'}), label='Fecha de matrícula')
     observaciones = forms.CharField(required=False, widget=forms.Textarea(attrs={'rows':2}))
 

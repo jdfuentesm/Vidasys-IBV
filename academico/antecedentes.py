@@ -19,9 +19,9 @@ def _autorizar(actor, *roles):
         raise PermissionDenied
 
 
-def _auditar(actor, accion, antecedente, *, antes=None):
+def _auditar(actor, accion, antecedente, *, antes=None, correlacion=None):
     registrar(actor, 'Académico', accion, 'Antecedente académico', antecedente.pk,
-              antes=antes, despues=_resumen(antecedente))
+              antes=antes, despues=_resumen(antecedente), correlacion=correlacion)
 
 
 def _resumen(antecedente):
@@ -131,13 +131,24 @@ def aprobaciones_hasta(estudiante, fecha):
     from .models import InscripcionCurso
 
     vigentes = InscripcionCurso.objects.filter(
-        matricula__estudiante=estudiante, estado='APROBADA',
+        matricula__estudiante=estudiante, matricula__estado='ACTIVA', estado='APROBADA',
         curso__estado='FINALIZADO', fecha_cierre__lte=fecha,
     ).values_list('curso__materia_id', flat=True)
     return materias_aprobadas(estudiante) | set(vigentes)
 
 
 def pendientes_para(estudiante, ciclo, fecha):
+    from .trayectoria import Trayectoria
+
+    trayectoria = Trayectoria(estudiante, fecha)
+    if trayectoria.configurado:
+        from .models import Materia
+
+        return Materia.objects.filter(pk__in=trayectoria.alcance(ciclo.numero_ciclo)).order_by('codigo_materia')
+    return pendientes_documentadas(estudiante, ciclo, fecha)
+
+
+def pendientes_documentadas(estudiante, ciclo, fecha):
     from .models import InscripcionCurso, Materia
 
     historicas = validados(estudiante).exclude(resultado=Antecedente.Resultado.APROBADA).filter(
@@ -176,7 +187,10 @@ def decidir_continuidad(actor, estudiante, ciclo, autorizada, motivo, *, revisio
         raise ValidationError('La decisión cambió. Revise la situación vigente.')
     if ciclo.estado != 'ACTIVO' or not pendientes or not motivo.strip():
         raise ValidationError('Seleccione un período activo con materias pendientes e indique el motivo.')
-    if Matricula.objects.filter(estudiante=estudiante, ciclo=ciclo, estado='ACTIVA').exists():
+    from .semestres import clave
+
+    if Matricula.objects.filter(estudiante=estudiante, semestre_institucional=clave(ciclo.fecha_inicio),
+                                estado='ACTIVA').exists():
         raise ValidationError('La matrícula ya está activa. La decisión de continuidad conserva su historial.')
     decision = DecisionContinuidad.objects.create(
         estudiante=estudiante, ciclo_destino=ciclo, autorizada=autorizada,
@@ -200,3 +214,43 @@ def avance_por_ciclo(estudiante, fecha):
         filas.append({'ciclo': numero, 'nombre': nombre, 'total': len(catalogo),
                       'aprobadas': len(catalogo) - len(pendientes), 'pendientes': pendientes})
     return filas
+
+
+@transaction.atomic
+def validar_colectivamente(actor, clave, revisiones, fundamento):
+    from .models import ValidacionColectiva
+
+    _autorizar(actor, 'DIRECTORA')
+    fundamento = fundamento.strip()
+    if not revisiones or not fundamento or len(fundamento) > 300 or len(revisiones) > 300:
+        raise ValidationError('Revise la selección e indique un fundamento para la autorización colectiva.')
+    operacion, nueva = ValidacionColectiva.objects.get_or_create(clave=clave, defaults={
+        'responsable': actor, 'cantidad': len(revisiones), 'fundamento': fundamento, 'fecha': ahora(),
+    })
+    if not nueva:
+        if operacion.responsable_id != actor.pk:
+            raise PermissionDenied
+        return operacion
+    estudiantes = Antecedente.objects.filter(pk__in=revisiones).values('estudiante_id')
+    list(Estudiante.objects.select_for_update().filter(pk__in=estudiantes).order_by('pk'))
+    filas = list(Antecedente.objects.select_for_update().filter(pk__in=revisiones).order_by('pk'))
+    if len(filas) != len(revisiones) or any(
+        retiro.revision != revisiones[retiro.pk] or retiro.estado != Antecedente.Estado.PENDIENTE
+        for retiro in filas
+    ):
+        raise ValidationError('Al menos un antecedente cambió. Vuelva a revisar el conjunto antes de autorizar.')
+    for antecedente in filas:
+        if antecedente.requiere_revision_historica:
+            raise ValidationError('Los antecedentes con diferencias de regla requieren validación individual.')
+        antes = _resumen(antecedente)
+        antecedente.estado = Antecedente.Estado.VALIDADO
+        antecedente.revision += 1
+        antecedente.revisado_por = actor
+        antecedente.revisado_el = operacion.fecha
+        antecedente.motivo_revision = fundamento
+        antecedente.full_clean()
+        antecedente.save()
+        _auditar(actor, 'Validado', antecedente, antes=antes, correlacion=clave)
+    registrar(actor, 'Académico', 'Validar conjunto', 'Validación colectiva', clave,
+              despues={'campos': {'cantidad': len(filas)}}, correlacion=clave)
+    return operacion

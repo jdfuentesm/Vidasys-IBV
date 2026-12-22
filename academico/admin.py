@@ -212,8 +212,15 @@ class MatriculaAdmin(admin.ModelAdmin):
             self.message_user(request, "No se pudo guardar la matrícula; recargue y revise la configuración. No se guardó parcialmente.", level=messages.ERROR)
             return HttpResponseRedirect(request.path)
 
+    def get_readonly_fields(self, request, obj=None):
+        if obj:
+            return ('estudiante', 'ciclo', 'numero_matricula', 'fecha_matricula', 'estado')
+        return super().get_readonly_fields(request, obj)
+
     def save_model(self, request, obj, form, change):
-        if not change and obj.estado == "ACTIVA":
+        if not change:
+            if obj.estado != 'ACTIVA':
+                raise ValidationError('Las altas ordinarias se registran como activas mediante la matrícula institucional.')
             from .flujo import matricular
             matricula, _, _ = matricular(actor=request.user, estudiante=obj.estudiante, ciclo=obj.ciclo,
                 numero_matricula=obj.numero_matricula, fecha_matricula=obj.fecha_matricula,

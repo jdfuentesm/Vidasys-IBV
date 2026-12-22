@@ -1,6 +1,7 @@
 {% extends 'core/portal/base.html' %}{% block title %}Mis materias y resultados{% endblock %}
 {% block content %}
 <p><a href="{% url 'portal_inicio' %}">← Mi portal</a></p><p class="seccion">CONSULTA ACADÉMICA · {{ estudiante.codigo_estudiante }}</p><h1>Mis materias y resultados</h1><p>{{ estudiante.nombres }} {{ estudiante.apellidos }} · Información de solo consulta.</p>
+{% include 'academico/estudiantes/trayectoria.html' %}
 {% for matricula in matriculas %}<section class="p85-ciclo"><h2>{{ matricula.ciclo }}</h2><p>Matrícula {{ matricula.numero_matricula }} · {{ matricula.estado }}</p>
 {% for item in matricula.inscripciones.all %}<article class="p85-ficha"><h3>{{ item.curso.materia.nombre }}</h3><p class="p85-meta">{{ item.curso.materia.codigo_materia }} · Curso: {{ item.curso.get_estado_display }}</p><p>Estado académico registrado: <strong>{% include 'core/portal/estado_academico.html' %}</strong></p>
 <section><h4>Calificación</h4>{% if item.calificacion %}{% if item.calificacion.nota_final != None %}<p>{% if item.curso.estado == 'FINALIZADO' %}Nota definitiva:{% else %}Nota provisional (resultado pendiente de cierre):{% endif %} <strong>{% if item.calificacion.nota_final != None %}{{ item.calificacion.nota_final|floatformat:2 }}{% else %}Pendiente{% endif %}</strong>{% if item.curso.estado == 'FINALIZADO' %} · {{ item.calificacion.get_estado_display }}{% else %} · Esta nota todavía no establece aprobación o reprobación definitiva.{% endif %}</p>{% else %}<p>Calificación incompleta. Consulte a Secretaría para revisar su registro.</p>{% endif %}

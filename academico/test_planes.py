@@ -94,8 +94,10 @@ class PlanAcademicoTests(TestCase):
         self.assertEqual(self.materias[0].numero_ciclo_formativo, 2)
 
     def test_matricula_repite_reprobada_y_conserva_aprobacion_y_obligaciones(self):
-        previo = self.confirmar(self.abrir())
-        nuevo = self.confirmar(self.abrir(mes=7))
+        previo = self.confirmar(self.abrir(numero=1))
+        nuevo = self.confirmar(self.abrir(mes=7, numero=1))
+        Materia.objects.filter(cursos__ciclo=previo.ciclo).update(numero_ciclo_formativo=1)
+        Curso.objects.filter(ciclo=previo.ciclo).update(estado='FINALIZADO')
         matricula_antigua = Matricula.objects.create(
             estudiante=self.estudiante, ciclo=previo.ciclo, estado='ACTIVA',
             numero_matricula='ANTERIOR', fecha_matricula=date(2027, 1, 1),

@@ -92,7 +92,12 @@ def validar(ciclo, datos, *, para_emision=False):
         if list(datos['meses']) != esperados:
             raise ValidationError('Las seis mensualidades deben corresponder a meses consecutivos.')
     if version == 3:
-        esperados = meses_semestre(ciclo.anio, datos.get('semestre'))
+        from academico.semestres import clave
+        semestre = datos.get('semestre')
+        esperado = 1 if clave(ciclo.fecha_inicio).endswith('-01') else 8
+        if semestre != esperado or ciclo.anio != ciclo.fecha_inicio.year:
+            raise ValidationError('El calendario debe corresponder al semestre institucional de inicio del ciclo.')
+        esperados = meses_semestre(ciclo.anio, semestre)
         if list(datos['meses']) != esperados or matricula != ciclo.fecha_inicio:
             raise ValidationError('Mantenga los cinco meses del semestre y el vencimiento de matrícula en el inicio de clases.')
         if para_emision and conceptos != conceptos_institucionales():

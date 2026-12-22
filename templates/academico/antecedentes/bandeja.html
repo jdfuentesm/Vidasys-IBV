@@ -3,6 +3,12 @@
 {% block content %}
 <h1>Incorporación de antecedentes</h1>
 {% if request.user.rol == 'ADMINISTRADOR' %}<p><a href="{% url 'antecedentes_importar' %}">Importar antecedentes desde Excel</a></p>{% endif %}
+  {% if lotes_revision %}
+  <section class="panel-curso">
+    <h2>Lotes pendientes de revisión por Dirección</h2>
+    <ul>{% for lote in lotes_revision %}<li><a href="{% url 'antecedentes_colectiva' 'lote' lote.pk %}">Revisar lote {{ lote.pk }} · {{ lote.cantidad }} antecedentes importados</a></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
 <form method="get" class="panel-curso">
   <label for="buscar">Nombre, apellido o código del estudiante</label>
   <input type="search" name="q" id="buscar" maxlength="100" value="{{ q }}">

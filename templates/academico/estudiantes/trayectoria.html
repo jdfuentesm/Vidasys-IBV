@@ -1,0 +1,28 @@
+{% if trayectoria %}
+<section class="panel-curso trayectoria">
+  <h2>Trayectoria académica</h2>
+  <p><strong>{{ estudiante.codigo_estudiante }}</strong> · Año académico {{ trayectoria.anio }} · Avance {{ trayectoria.avance|floatformat:1 }} %.</p>
+  <p>Ciclo actual: {{ trayectoria.actual|default:"Sin matrícula vigente" }} · Último completado: {{ trayectoria.ultimo|default:"Ninguno" }}.
+     Próxima oferta habilitada: {% for ciclo in trayectoria.siguiente %}ciclo {{ ciclo }}{% if not forloop.last %}, {% endif %}{% empty %}Sin nueva oferta habilitada{% if trayectoria.ciclo_normal and not trayectoria.matricula %} para el ciclo {{ trayectoria.ciclo_normal }}{% endif %}{% endfor %}.</p>
+  {% if trayectoria.matricula %}<p>Matrícula vigente {{ trayectoria.matricula.numero_matricula }} · {{ trayectoria.matricula.semestre_institucional }}.</p>{% endif %}
+  <ol class="est-materias trayectoria-ciclos">
+    {% for ciclo in trayectoria.ciclos %}
+    <li><strong>{{ ciclo.nombre }}</strong><span class="estado estado--{{ ciclo.clase }}">{{ ciclo.estado }}</span><span>{{ ciclo.aprobadas }} de {{ ciclo.total }} aprobadas</span></li>
+    {% endfor %}
+  </ol>
+  <p>{{ trayectoria.aprobadas }} aprobadas · {{ trayectoria.reprobadas }} reprobadas sin recuperar · {{ trayectoria.pendientes }} por aprobar.</p>
+  {% if trayectoria.materias_reprobadas %}<p>Reprobadas pendientes de recuperación · {% for materia in trayectoria.materias_reprobadas %}{{ materia.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+  {% if not impresa %}
+  <details><summary>Ver materias por aprobar</summary>
+    {% for ciclo in trayectoria.ciclos %}{% if ciclo.pendientes %}<p><strong>{{ ciclo.nombre }}</strong> · {% for materia in ciclo.pendientes %}{{ materia.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}{% endfor %}
+  </details>
+  {% endif %}
+  {% if trayectoria.incompletos %}
+  <p>Antecedentes históricos incompletos · {% for materia in trayectoria.incompletos %}{{ materia.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+  {% endif %}
+  {% if trayectoria.decisiones %}
+    <p>Decisiones de Dirección · {% for decision in trayectoria.decisiones %}{{ decision.ciclo_destino }} ({{ decision.autorizada|yesno:"autorizada,rechazada" }}){% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+  {% endif %}
+  <p>Graduación · {{ trayectoria.graduacion }}.</p>
+</section>
+{% endif %}

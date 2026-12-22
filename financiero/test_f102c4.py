@@ -61,6 +61,8 @@ class FinanzasF102C4Tests(TestCase):
         CicloAcademico.objects.filter(pk=self.ciclo.pk).update(fecha_inicio=inicio, fecha_fin=fin, numero_ciclo=4)
         Curso.objects.filter(ciclo=self.ciclo).update(fecha_inicio=inicio, fecha_fin=fin)
         self.ciclo.refresh_from_db()
+        Materia.objects.filter(cursos__ciclo=self.ciclo).update(numero_ciclo_formativo=4)
+        self.trayectoria_previa = self.confirmar_trayectoria_previa()
         datos = {
             'version': 3, 'semestre': semestre, 'emision': str(inicio), 'matricula': str(inicio),
             'concepto_matricula': ReferenciaConcepto.objects.get(clave='MATRICULA').concepto_id,
@@ -106,8 +108,7 @@ class FinanzasF102C4Tests(TestCase):
         InscripcionCurso.objects.filter(matricula=matricula).update(
             estado='APROBADA', fecha_cierre=date(2026, 12, 16), motivo_cierre='Cierre ficticio',
         )
-        Materia.objects.filter(cursos__ciclo=self.ciclo).update(numero_ciclo_formativo=4)
-        registro = self.confirmar_trayectoria_previa()[-1]
+        registro = self.trayectoria_previa[-1]
         AntecedenteAcademico.objects.filter(pk=registro.pk).update(estado='PENDIENTE')
         vista = self.client.post(url, datos)
         self.assertContains(self.client.post(url, datos | {'firma': vista.context['form'].firma}),

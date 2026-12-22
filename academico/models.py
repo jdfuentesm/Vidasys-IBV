@@ -333,6 +333,7 @@ class Matricula(models.Model):
 
     numero_matricula = models.CharField(max_length=30, unique=True)
     fecha_matricula = models.DateField()
+    semestre_institucional = models.CharField(max_length=7, editable=False)
     estado = models.CharField(max_length=20)
     observaciones = models.TextField(null=True, blank=True)
 
@@ -342,6 +343,10 @@ class Matricula(models.Model):
 
         constraints = (
             models.UniqueConstraint(
+                fields=['estudiante', 'semestre_institucional'], condition=models.Q(estado='ACTIVA'),
+                name='uq_matricula_ordinaria_semestre',
+            ),
+            models.UniqueConstraint(
                 fields=["estudiante", "ciclo"],
                 name="uq_matricula_estudiante_ciclo",
             ),
@@ -349,6 +354,13 @@ class Matricula(models.Model):
 
         verbose_name = "Matrícula"
         verbose_name_plural = "Matrículas"
+
+    def save(self, *args, **kwargs):
+        from .semestres import clave
+
+        if self.ciclo_id is not None and not self.semestre_institucional:
+            self.semestre_institucional = clave(self.ciclo.fecha_inicio)
+        return super().save(*args, **kwargs)
 
     def __str__(self):
         return self.numero_matricula
@@ -863,6 +875,8 @@ class AntecedenteAcademico(models.Model):
         CORREGIR = 'CORREGIR', 'Requiere corrección'
 
     estudiante = models.ForeignKey(Estudiante, on_delete=models.PROTECT, related_name='antecedentes')
+    lote_importacion = models.ForeignKey('LoteAntecedentes', on_delete=models.PROTECT,
+                                       null=True, blank=True, related_name='antecedentes')
     materia = models.ForeignKey(Materia, on_delete=models.PROTECT)
     ciclo_original = models.SmallIntegerField(choices=Materia.CICLOS_FORMATIVOS)
     periodo_original = models.CharField(max_length=100)
@@ -955,3 +969,11 @@ class LoteAntecedentes(models.Model):
     filas = models.JSONField()
     cantidad = models.PositiveIntegerField()
     confirmado_el = models.DateTimeField(null=True)
+
+
+class ValidacionColectiva(models.Model):
+    clave = models.UUIDField(primary_key=True)
+    responsable = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    cantidad = models.PositiveIntegerField()
+    fundamento = models.CharField(max_length=300)
+    fecha = models.DateTimeField()

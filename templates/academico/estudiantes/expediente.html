@@ -27,11 +27,5 @@
 {% empty %}<div class="estado-vacio"><h3>Sin matrículas registradas</h3><p>Use «Matricular en un ciclo» para asignar las seis materias mediante el flujo institucional.</p></div>{% endfor %}
 </section>
 {% include 'academico/antecedentes/historial.html' with gestionar=True %}
-<section class="panel-curso">
-  <h2>Avance por ciclo</h2>
-  <ul>{% for grupo in avance %}
-    <li>{{ grupo.nombre }} · {{ grupo.aprobadas }} de {{ grupo.total }} materias aprobadas
-      {% if grupo.pendientes %}<details><summary>Materias por aprobar</summary><ul>{% for materia in grupo.pendientes %}<li>{{ materia.nombre }}</li>{% endfor %}</ul></details>{% endif %}</li>
-  {% endfor %}</ul>
-</section>
+{% include 'academico/estudiantes/trayectoria.html' %}
 {% endblock %}
