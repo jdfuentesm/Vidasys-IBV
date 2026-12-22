@@ -1,0 +1,15 @@
+{% extends 'academico/estudiantes/base.html' %}
+{% block title %}Autorización de continuidad{% endblock %}
+{% block content %}
+<nav aria-label="Ruta de navegación"><a href="{% url 'antecedentes_ficha' estudiante.pk %}">Antecedentes del estudiante</a></nav>
+<h1>Continuidad académica</h1>
+<p>{{ estudiante }} · {{ ciclo }}</p>
+<section class="panel-curso">
+  <h2>Materias pendientes de recuperación</h2>
+  <ul>{% for materia in pendientes %}<li>{{ materia }}</li>{% empty %}<li>No hay materias pendientes que requieran esta autorización.</li>{% endfor %}</ul>
+  {% if pendientes %}
+  <p>La recuperación se realiza en una futura oferta ordinaria del ciclo de origen.</p>
+  <form method="post" class="formulario-academico">{% csrf_token %}{{ formulario.as_p }}<button>Registrar decisión</button></form>
+  {% endif %}
+</section>
+{% endblock %}

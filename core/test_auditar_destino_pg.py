@@ -33,7 +33,7 @@ class AuditoriaTLSClienteTests(SimpleTestCase):
         self.conexion.introspection.table_names.return_value = []
         self.cursor = self.conexion.cursor.return_value.__enter__.return_value
         sql = (Path(settings.BASE_DIR)
-               / 'database/scripts/25_solvencia_canonica_f91.sql').read_text()
+               / 'database/scripts/27_solvencia_saldos_iniciales.sql').read_text()
         self.filas = [
             (170012,), (False,) * 6, (False,),
             (sql.split('$$')[1],), ('función',),

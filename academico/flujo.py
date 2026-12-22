@@ -55,6 +55,9 @@ def matricular(*, estudiante, ciclo, fecha_matricula, numero_matricula=None, obs
             from financiero.calendario import permite_legado_sintetico
             if not permite_legado_sintetico():
                 raise ValidationError('Dirección debe confirmar la programación antes de matricular.')
+        from .antecedentes import comprobar_continuidad, materias_aprobadas
+        if existente is None:
+            comprobar_continuidad(estudiante, ciclo, fecha_matricula)
         aprobadas = set()
         if plan_confirmado:
             aprobadas = set(InscripcionCurso.objects.filter(
@@ -63,6 +66,7 @@ def matricular(*, estudiante, ciclo, fecha_matricula, numero_matricula=None, obs
                 curso__ciclo__fecha_inicio__lt=ciclo.fecha_inicio,
             ).filter(Q(fecha_cierre__isnull=True) | Q(fecha_cierre__lte=fecha_matricula)
                      ).values_list('curso__materia_id', flat=True))
+            aprobadas |= materias_aprobadas(estudiante)
             if existente is None and all(curso.materia_id in aprobadas for curso in cursos):
                 raise ValidationError('El estudiante ya aprobó todas las materias de este plan.')
         if existente:

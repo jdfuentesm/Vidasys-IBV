@@ -27,7 +27,9 @@ def construir_menu(usuario,nombre='', *, docencia=False):
         'registrar_asistencia','registrar_calificacion','programar_sesiones','cierre_curso',
         'gestionar_sesion','solicitar_cancelacion','solicitar_correccion'))
     if rol in ('SECRETARIA','DIRECTORA','ADMINISTRADOR'):
-        menu['principales'] += [estudiantes,matricula]
+        menu['principales'] += [estudiantes, matricula, enlace(
+            'antecedentes_bandeja', 'Incorporación de antecedentes', 'estudiantes', prefijo='antecedentes_',
+        )]
         finanzas=[cuentas,enlace('caja_listado','Caja y cierres','cuenta',prefijo='caja_'),
             enlace('operaciones_panel','Ingresos y egresos','finanzas',prefijo='operaciones_'),
             enlace('becas_listado','Becas','matricula',prefijo='becas_'),

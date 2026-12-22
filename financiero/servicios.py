@@ -119,7 +119,7 @@ def registrar_pago(*, usuario, estudiante, token, metodo, referencia, aplicacion
         por_id = {o.pk: o for o in obligaciones}
         for pk, monto in aplicaciones:
             obligacion = por_id[pk]
-            if obligacion.matricula.estudiante_id != estudiante.pk or obligacion.estado == 'ANULADA':
+            if obligacion.titular_id != estudiante.pk or obligacion.estado == 'ANULADA':
                 raise ValidationError('La obligación no pertenece al estudiante o está anulada.')
             if ConvenioObligacion.objects.filter(obligacion=obligacion, convenio__estado__in=('ACTIVO', 'CUMPLIDO', 'INCUMPLIDO')).exists():
                 raise ValidationError('Esta obligación está cubierta por un convenio. Registre el cobro desde Convenios de pago con desglose por cuota y obligación.')
@@ -133,8 +133,9 @@ def registrar_pago(*, usuario, estudiante, token, metodo, referencia, aplicacion
         snapshot = {'estudiante': f'{estudiante.codigo_estudiante} · {estudiante.nombres} {estudiante.apellidos}',
             'registrado_por': usuario.numero_usuario,
             'detalles': [{'descripcion': por_id[pk].descripcion,
-                         'matricula': por_id[pk].matricula.numero_matricula,
-                         'vencimiento': por_id[pk].fecha_vencimiento.isoformat(),
+                         'matricula': por_id[pk].matricula.numero_matricula if por_id[pk].matricula_id else '',
+                         'origen': 'Saldo inicial' if por_id[pk].es_saldo_inicial else '',
+                         'vencimiento': por_id[pk].fecha_vencimiento.isoformat() if por_id[pk].fecha_vencimiento else '',
                          'importe': str(monto)} for pk, monto in aplicaciones]}
         pago = Pago(id_pago=reserva['id'], estudiante=estudiante, usuario=usuario, numero_recibo=numero,
                     fecha_pago=ahora(), monto_total=total, metodo_pago=metodo, referencia=referencia,

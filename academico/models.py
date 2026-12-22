@@ -843,3 +843,115 @@ class SolicitudAcademica(models.Model):
 class CorrelativoMatricula(models.Model):
     periodo = models.CharField(max_length=7, primary_key=True)
     ultimo = models.PositiveBigIntegerField(default=0)
+
+
+class AntecedenteAcademico(models.Model):
+    class Modalidad(models.TextChoices):
+        DETALLADO = 'DETALLADO', 'Historial detallado'
+        RECONOCIDO = 'RECONOCIDO', 'Reconocimiento certificado'
+
+    class Resultado(models.TextChoices):
+        APROBADA = 'APROBADA', 'Aprobada'
+        REPROBADA_ACADEMICAMENTE = 'REPROBADA_ACADEMICAMENTE', 'Reprobada académicamente'
+        REPROBADA_POR_INASISTENCIA = 'REPROBADA_POR_INASISTENCIA', 'Reprobada por inasistencia'
+        PENDIENTE = 'PENDIENTE', 'Pendiente'
+
+    class Estado(models.TextChoices):
+        PENDIENTE = 'PENDIENTE', 'Pendiente de validación'
+        VALIDADO = 'VALIDADO', 'Validado'
+        RECHAZADO = 'RECHAZADO', 'Rechazado'
+        CORREGIR = 'CORREGIR', 'Requiere corrección'
+
+    estudiante = models.ForeignKey(Estudiante, on_delete=models.PROTECT, related_name='antecedentes')
+    materia = models.ForeignKey(Materia, on_delete=models.PROTECT)
+    ciclo_original = models.SmallIntegerField(choices=Materia.CICLOS_FORMATIVOS)
+    periodo_original = models.CharField(max_length=100)
+    intento = models.PositiveSmallIntegerField(default=1)
+    modalidad = models.CharField(max_length=12, choices=Modalidad)
+    nota_final = models.DecimalField(max_digits=5, decimal_places=2, blank=True, null=True)
+    resultado = models.CharField(max_length=30, choices=Resultado)
+    referencia = models.CharField(max_length=200)
+    motivo_reconocimiento = models.CharField(max_length=300, blank=True)
+    observaciones = models.CharField(max_length=500, blank=True)
+    estado = models.CharField(max_length=10, choices=Estado, default=Estado.PENDIENTE)
+    registrado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                      related_name='antecedentes_registrados')
+    registrado_el = models.DateTimeField()
+    revisado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                     related_name='antecedentes_revisados', null=True, blank=True)
+    revisado_el = models.DateTimeField(null=True, blank=True)
+    motivo_revision = models.CharField(max_length=300, blank=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                models.F('estudiante'), models.F('materia'), models.F('ciclo_original'),
+                models.functions.Lower('periodo_original'), models.F('intento'),
+                name='academico_antecedente_intento_unico',
+            ),
+            models.CheckConstraint(condition=models.Q(intento__gte=1), name='antecedente_intento_positivo'),
+            models.CheckConstraint(
+                condition=models.Q(nota_final__isnull=True) | models.Q(nota_final__range=(0, 100)),
+                name='antecedente_nota_en_rango',
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(modalidad='RECONOCIDO')
+                | models.Q(resultado='APROBADA', nota_final__isnull=True),
+                name='antecedente_reconocido_sin_nota',
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        self.periodo_original = ' '.join(self.periodo_original.split())
+        self.referencia = self.referencia.strip()
+        self.motivo_reconocimiento = self.motivo_reconocimiento.strip()
+        if not self.periodo_original or not self.referencia:
+            raise ValidationError('Indique el período original y el respaldo documental.')
+        if self.modalidad == self.Modalidad.RECONOCIDO:
+            if self.resultado != self.Resultado.APROBADA or self.nota_final is not None:
+                raise ValidationError('El reconocimiento certifica una aprobación sin nota.')
+            if not self.motivo_reconocimiento:
+                raise ValidationError('Indique el motivo del reconocimiento.')
+        elif self.nota_final is None and self.resultado in (
+            self.Resultado.APROBADA, self.Resultado.REPROBADA_ACADEMICAMENTE
+        ):
+            raise ValidationError('El historial detallado requiere la nota final documentada.')
+
+    @property
+    def requiere_revision_historica(self):
+        return (
+            self.modalidad == self.Modalidad.DETALLADO
+            and self.nota_final is not None
+            and self.resultado in (self.Resultado.APROBADA, self.Resultado.REPROBADA_ACADEMICAMENTE)
+            and Calificacion.estado_para_nota(self.nota_final) != self.resultado
+        )
+
+    @property
+    def resultado_visible(self):
+        if self.modalidad == self.Modalidad.RECONOCIDO:
+            return 'Aprobada por reconocimiento histórico'
+        return self.get_resultado_display()
+
+
+class DecisionContinuidad(models.Model):
+    estudiante = models.ForeignKey(Estudiante, on_delete=models.PROTECT)
+    ciclo_destino = models.ForeignKey(CicloAcademico, on_delete=models.PROTECT)
+    autorizada = models.BooleanField()
+    materias_pendientes = models.JSONField()
+    motivo = models.CharField(max_length=300)
+    responsable = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    fecha = models.DateTimeField()
+
+    class Meta:
+        ordering = ('-pk',)
+
+
+class LoteAntecedentes(models.Model):
+    huella = models.CharField(max_length=64, unique=True)
+    preparado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    preparado_el = models.DateTimeField()
+    filas = models.JSONField()
+    cantidad = models.PositiveIntegerField()
+    confirmado_el = models.DateTimeField(null=True)

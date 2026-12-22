@@ -326,7 +326,7 @@ def presentar_recibo(request, pago, *, portal=False):
 @financiero()
 @require_http_methods(['GET', 'POST'])
 def graduacion(request, estudiante_id):
-    from .graduacion import emitir, tarifa_graduacion
+    from .graduacion import emitir, evaluar, tarifa_graduacion
     from .models import DerechoGraduacion
 
     if request.user.rol != 'DIRECTORA':
@@ -339,7 +339,9 @@ def graduacion(request, estudiante_id):
     form.fields['matricula'] = forms.ModelChoiceField(
         label='Matrícula de cierre de ciclo IV',
         queryset=Matricula.objects.filter(estudiante=estudiante, ciclo__numero_ciclo=4).order_by('-fecha_matricula'),
+        empty_label='Seleccione la matrícula',
     )
+    evaluacion = None
     if form.is_valid():
         try:
             hoy = fecha_local()
@@ -351,6 +353,12 @@ def graduacion(request, estudiante_id):
                 messages.success(request, 'Derechos de graduación emitidos.' if creado else
                                  'Ya se emitieron los derechos de graduación de este expediente.')
                 return redirect('finanzas_cuenta', estudiante_id)
+            try:
+                evaluar(matricula, hoy)
+            except ValidationError as error:
+                evaluacion = ' '.join(error.messages)
+            else:
+                evaluacion = 'Cumple los requisitos académicos de graduación.'
         except (ValidationError, DatabaseError) as error:
             error_formulario(form, error)
-    return render(request, 'financiero/graduacion.html', {'form': form, 'estudiante': estudiante})
+    return render(request, 'financiero/graduacion.html', {'form': form, 'estudiante': estudiante, 'evaluacion': evaluacion})

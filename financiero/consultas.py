@@ -32,12 +32,13 @@ def solvente(estudiante):
 def cuenta(estudiante):
     filas = []
     pendientes = CERO
-    for obligacion in Obligacion.objects.filter(matricula__estudiante=estudiante).select_related('matricula__ciclo', 'concepto').order_by('fecha_vencimiento', 'pk'):
+    for obligacion in Obligacion.de_estudiantes([estudiante.pk]).select_related('matricula__ciclo', 'concepto', 'saldo_inicial').order_by('fecha_vencimiento', 'pk'):
         pagado, donado, saldo = importes(obligacion)
         anulada = obligacion.estado == 'ANULADA'
         from .aportes import cubierta, reservada
         cobertura = cubierta(obligacion) if not anulada else CERO
-        exigible = not anulada and saldo-cobertura > CERO and obligacion.fecha_vencimiento < fecha_local()
+        exigible = (not anulada and saldo - cobertura > CERO and obligacion.fecha_vencimiento is not None
+                    and obligacion.fecha_vencimiento < fecha_local())
         filas.append({'obligacion': obligacion, 'pagado': pagado, 'donado': donado, 'saldo': saldo,
                       'anulada': anulada, 'exigible': exigible, 'reserva_padrinazgo':reservada(obligacion) if not anulada else CERO,'cobertura':cobertura,'saldo_estudiante':max(saldo-cobertura,CERO),
                       'becas': list(obligacion.aplicaciones_beca.filter(estado='APLICADA').select_related('beca'))})

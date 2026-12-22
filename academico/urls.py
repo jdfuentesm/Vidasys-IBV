@@ -1,8 +1,19 @@
 from django.urls import path
+from financiero.saldos_iniciales_views import saldos
 
-from . import views, flujo_views, estudiante_views, solicitudes_views, planes_views, catalogo_views
+from . import views, flujo_views, estudiante_views, solicitudes_views, planes_views, catalogo_views, antecedentes_views
 
 urlpatterns = [
+    path('antecedentes/estudiante/<int:estudiante_id>/saldos/', saldos, name='antecedentes_saldos'),
+    path('antecedentes/estudiante/<int:estudiante_id>/saldos/<int:saldo_id>/', saldos, name='antecedentes_saldo'),
+    path('antecedentes/importar/', antecedentes_views.importar, name='antecedentes_importar'),
+    path('antecedentes/importar/<int:lote_id>/', antecedentes_views.importar, name='antecedentes_lote'),
+    path('antecedentes/plantilla/', antecedentes_views.plantilla_excel, name='antecedentes_plantilla'),
+    path('antecedentes/', antecedentes_views.bandeja, name='antecedentes_bandeja'),
+    path('antecedentes/estudiante/<int:estudiante_id>/', antecedentes_views.ficha, name='antecedentes_ficha'),
+    path('antecedentes/registro/<int:antecedente_id>/', antecedentes_views.detalle, name='antecedentes_detalle'),
+    path('antecedentes/estudiante/<int:estudiante_id>/continuidad/<int:ciclo_id>/', antecedentes_views.continuidad,
+         name='antecedentes_continuidad'),
     path('configuracion/materias/<int:pk>/', catalogo_views.materias, name='catalogo_materia_editar'),
     path('configuracion/maestros/', catalogo_views.maestros, name='catalogo_maestros'),
     path('configuracion/maestros/<int:pk>/', catalogo_views.maestros, name='catalogo_maestro_editar'),

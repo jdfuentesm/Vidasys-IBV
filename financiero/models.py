@@ -45,6 +45,12 @@ class Obligacion(models.Model):
         on_delete=models.PROTECT,
         db_column="id_matricula",
         related_name="obligaciones",
+        null=True,
+        blank=True,
+    )
+    estudiante_origen = models.ForeignKey(
+        "academico.Estudiante", on_delete=models.PROTECT, db_column="id_estudiante_origen",
+        null=True, blank=True, editable=False, related_name="obligaciones_iniciales",
     )
 
     concepto = models.ForeignKey(
@@ -56,7 +62,7 @@ class Obligacion(models.Model):
 
     descripcion = models.CharField(max_length=200)
     fecha_emision = models.DateField()
-    fecha_vencimiento = models.DateField()
+    fecha_vencimiento = models.DateField(null=True, blank=True)
 
     monto_original = models.DecimalField(
         max_digits=10,
@@ -94,6 +100,12 @@ class Obligacion(models.Model):
         db_table = "obligacion"
 
         constraints = (
+            models.CheckConstraint(
+                condition=(models.Q(estudiante_origen__isnull=True, matricula__isnull=False,
+                                    fecha_vencimiento__isnull=False)
+                           | models.Q(estudiante_origen__isnull=False, matricula__isnull=True)),
+                name="obligacion_origen_exclusivo",
+            ),
             models.UniqueConstraint(
                 fields=["matricula", "concepto", "fecha_vencimiento"],
                 name="uq_obligacion_matricula_concepto_vencimiento",
@@ -103,6 +115,23 @@ class Obligacion(models.Model):
         verbose_name = "Obligación"
         verbose_name_plural = "Obligaciones"
 
+    @classmethod
+    def de_estudiantes(cls, estudiantes):
+        return cls.objects.filter(models.Q(matricula__estudiante__in=estudiantes)
+                                  | models.Q(estudiante_origen__in=estudiantes))
+
+    @property
+    def titular(self):
+        return self.estudiante_origen if self.estudiante_origen_id else self.matricula.estudiante
+
+    @property
+    def titular_id(self):
+        return self.estudiante_origen_id if self.estudiante_origen_id else self.matricula.estudiante_id
+
+    @property
+    def es_saldo_inicial(self):
+        return self.estudiante_origen_id is not None
+
     @property
     def monto_final(self):
         if self.monto_original is None:
@@ -111,6 +140,11 @@ class Obligacion(models.Model):
 
     def clean(self):
         errores = {}
+        if bool(self.matricula_id) == bool(self.estudiante_origen_id):
+            errores["matricula"] = "Toda obligación debe tener un único origen."
+        if self.matricula_id and self.fecha_vencimiento is None:
+            errores["fecha_vencimiento"] = "Indique el vencimiento de la obligación ordinaria."
+
 
         if self.monto_original is not None and self.monto_original <= Decimal("0.00"):
             errores["monto_original"] = "El monto original debe ser mayor que cero."
@@ -138,7 +172,8 @@ class Obligacion(models.Model):
                 errores["monto_final"] = f"El monto final debe ser {monto_esperado}."
 
         if (
-            self.fecha_emision
+            self.matricula_id
+            and self.fecha_emision
             and self.fecha_vencimiento
             and self.fecha_vencimiento < self.fecha_emision
         ):
@@ -163,7 +198,7 @@ class Obligacion(models.Model):
                 return
             pagado, donado, saldo = importes(self)
             self.estado = ('PAGADA' if saldo == 0 else
-                           'VENCIDA' if self.fecha_vencimiento < fecha_local() else
+                           'VENCIDA' if self.fecha_vencimiento and self.fecha_vencimiento < fecha_local() else
                            'PARCIAL' if pagado + donado > 0 else 'PENDIENTE')
             self.save(update_fields=['estado'])
 
@@ -1437,3 +1472,58 @@ class DerechoGraduacion(models.Model):
     obligacion = models.OneToOneField(Obligacion, on_delete=models.PROTECT)
     autorizado_por = models.ForeignKey('core.Usuario', on_delete=models.PROTECT)
     autorizado = models.DateTimeField(auto_now_add=True)
+
+
+class SaldoInicial(models.Model):
+    class Estado(models.TextChoices):
+        PENDIENTE = 'PENDIENTE', 'Pendiente de validación'
+        VALIDADO = 'VALIDADO', 'Validado'
+        RECHAZADO = 'RECHAZADO', 'Rechazado'
+        CORREGIR = 'CORREGIR', 'Requiere corrección'
+
+    estudiante = models.ForeignKey('academico.Estudiante', on_delete=models.PROTECT, related_name='saldos_iniciales')
+    concepto = models.ForeignKey(ConceptoCobro, on_delete=models.PROTECT)
+    importe = models.DecimalField(max_digits=10, decimal_places=2)
+    descripcion = models.CharField(max_length=170)
+    periodo = models.CharField(max_length=100)
+    fecha_origen = models.DateField(null=True, blank=True)
+    vencimiento_original = models.DateField(null=True, blank=True)
+    referencia = models.CharField(max_length=200)
+    observaciones = models.CharField(max_length=500, blank=True)
+    estado = models.CharField(max_length=10, choices=Estado, default=Estado.PENDIENTE)
+    registrado_por = models.ForeignKey('core.Usuario', on_delete=models.PROTECT, related_name='saldos_registrados')
+    registrado_el = models.DateTimeField()
+    revisado_por = models.ForeignKey('core.Usuario', on_delete=models.PROTECT, null=True, related_name='saldos_revisados', blank=True)
+    revisado_el = models.DateTimeField(null=True, blank=True)
+    motivo_revision = models.CharField(max_length=300, blank=True)
+    revision = models.PositiveIntegerField(default=1)
+    obligacion = models.OneToOneField(Obligacion, on_delete=models.PROTECT, null=True, blank=True,
+                                      related_name='saldo_inicial')
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                models.F('estudiante'), models.functions.Lower('periodo'), models.functions.Lower('referencia'),
+                models.functions.Lower('descripcion'), name='financiero_saldo_inicial_documento_unico',
+            ),
+            models.CheckConstraint(condition=models.Q(importe__gt=0), name='saldo_inicial_positivo'),
+            models.CheckConstraint(
+                condition=(models.Q(estado='VALIDADO', obligacion__isnull=False)
+                           | (~models.Q(estado='VALIDADO') & models.Q(obligacion__isnull=True))),
+                name='saldo_inicial_autorizacion_exclusiva',
+            ),
+        ]
+
+    def clean(self):
+        from datetime import date
+
+        super().clean()
+        self.descripcion = ' '.join(self.descripcion.split())
+        self.periodo = ' '.join(self.periodo.split())
+        self.referencia = ' '.join(self.referencia.split())
+        if not all((self.descripcion, self.periodo, self.referencia)):
+            raise ValidationError('Registre concepto, período y referencia del respaldo.')
+        if self.fecha_origen and self.fecha_origen >= date(2027, 1, 4):
+            raise ValidationError('La obligación de origen debe ser anterior al 4 de enero de 2027.')
+        if self.vencimiento_original and self.fecha_origen and self.vencimiento_original < self.fecha_origen:
+            raise ValidationError('Revise la fecha de origen y el vencimiento documentado.')

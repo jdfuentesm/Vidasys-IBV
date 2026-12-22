@@ -61,11 +61,11 @@ def worker(integracion=False, recuperacion=False):
                     if not model._meta.proxy:editor.create_model(model)
             with connection.cursor() as c:
                 c.execute('ALTER TABLE obligacion ADD COLUMN monto_final NUMERIC(10,2) GENERATED ALWAYS AS (monto_original-monto_descuento) STORED')
-                for nombre in ('25_solvencia_canonica_f91.sql','16_vw_acceso_portal_estudiante.sql',
-                    '17_vista_estado_cuenta_estudiante.sql','14_vw_resumen_cuenta_estudiante.sql','26_resumen_saldo_anuladas_f93.sql','demo_recalcular_estado.sql'):
+                for nombre in ('27_solvencia_saldos_iniciales.sql','16_vw_acceso_portal_estudiante.sql',
+                    '28_estado_cuenta_saldos_iniciales.sql','14_vw_resumen_cuenta_estudiante.sql','26_resumen_saldo_anuladas_f93.sql','demo_recalcular_estado.sql'):
                     c.execute((RAIZ/'database/scripts'/nombre).read_text())
                 # Reaplicar la función no elimina vistas ni datos: migración idempotente.
-                c.execute((RAIZ/'database/scripts/25_solvencia_canonica_f91.sql').read_text())
+                c.execute((RAIZ/'database/scripts/27_solvencia_saldos_iniciales.sql').read_text())
             return {}
         def teardown_databases(self,*args,**kwargs):connection.close()
     return Runner(verbosity=2,interactive=False).run_tests(['financiero.test_solvencia_f91'])

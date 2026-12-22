@@ -1,0 +1,27 @@
+{% extends 'academico/estudiantes/base.html' %}
+{% block title %}Importación de antecedentes{% endblock %}
+{% block content %}
+<nav aria-label="Ruta de navegación"><a href="{% url 'antecedentes_bandeja' %}">Incorporación de antecedentes</a></nav>
+<h1>Importación de antecedentes</h1>
+{% if error %}<p role="alert" class="mensaje">{{ error }}</p>{% endif %}
+{% if not lote %}
+<section class="panel-curso">
+  <p><a href="{% url 'antecedentes_plantilla' %}">Descargar plantilla Excel</a></p>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}{{ formulario.as_p }}<button>Revisar archivo</button></form>
+</section>
+{% elif lote.confirmado_el %}
+<p class="mensaje" role="status">{{ lote.cantidad }} antecedentes quedaron pendientes de validación por Dirección.</p>
+<p><a href="{% url 'antecedentes_importar' %}">Preparar otra importación</a></p>
+{% else %}
+<section class="panel-curso">
+  <h2>Vista previa · {{ lote.cantidad }} antecedentes</h2>
+  <p>Revise los datos antes de registrar el lote para validación por Dirección.</p>
+  <ol>{% for fila in vista %}
+    <li>{{ fila.estudiante }} · {{ fila.materia }} · Ciclo {{ fila.ciclo_original }} · {{ fila.periodo_original }}
+      · Intento {{ fila.intento }} · {{ fila.modalidad }} · {{ fila.resultado }}{% if fila.nota_final != None %} · {{ fila.nota_final }}{% endif %}
+      · Referencia {{ fila.referencia }}{% if fila.motivo_reconocimiento %} · {{ fila.motivo_reconocimiento }}{% endif %}{% if fila.observaciones %} · {{ fila.observaciones }}{% endif %}</li>
+  {% endfor %}</ol>
+  <form method="post">{% csrf_token %}<button>Confirmar importación</button></form>
+</section>
+{% endif %}
+{% endblock %}

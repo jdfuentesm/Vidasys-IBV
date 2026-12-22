@@ -1,0 +1,26 @@
+{% extends 'academico/estudiantes/base.html' %}
+{% block title %}Revisión de antecedente académico{% endblock %}
+{% block content %}
+<nav aria-label="Ruta de navegación"><a href="{% url 'antecedentes_ficha' registro.estudiante_id %}">Antecedentes del estudiante</a></nav>
+<h1>{{ registro.materia.nombre }}</h1>
+<p>{{ registro.estudiante }} · {{ registro.get_estado_display }}</p>
+<section class="panel-curso">
+  <h2>Documento histórico</h2>
+  <dl>
+    <dt>Procedencia</dt><dd>Ciclo {{ registro.ciclo_original }} · {{ registro.periodo_original }} · Intento {{ registro.intento }}</dd>
+    <dt>Resultado</dt><dd>{{ registro.resultado_visible }}{% if registro.nota_final != None %} · {{ registro.nota_final|floatformat:2 }}{% endif %}</dd>
+    <dt>Respaldo documental</dt><dd>{{ registro.referencia }}</dd>
+    {% if registro.motivo_reconocimiento %}<dt>Motivo del reconocimiento</dt><dd>{{ registro.motivo_reconocimiento }}</dd>{% endif %}
+    {% if registro.observaciones %}<dt>Observaciones</dt><dd>{{ registro.observaciones }}</dd>{% endif %}
+    <dt>Registrado por</dt><dd>{{ registro.registrado_por }} · {{ registro.registrado_el|date:"d/m/Y H:i" }}</dd>
+    {% if registro.revisado_por %}<dt>Revisión de Dirección</dt><dd>{{ registro.revisado_por }} · {{ registro.revisado_el|date:"d/m/Y H:i" }} · {{ registro.motivo_revision }}</dd>{% endif %}
+  </dl>
+  {% if registro.requiere_revision_historica %}<p class="mensaje">El resultado documentado difiere de la regla de calificación vigente. Dirección debe fundamentar su resolución.</p>{% endif %}
+</section>
+{% if formulario %}
+<section class="panel-curso">
+  <h2>{% if revisable %}Resolver antecedente{% else %}Corregir antecedente{% endif %}</h2>
+  <form method="post" class="formulario-academico">{% csrf_token %}{{ formulario.as_p }}<button>Confirmar</button></form>
+</section>
+{% endif %}
+{% endblock %}

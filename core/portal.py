@@ -91,11 +91,14 @@ def academico(request):
             Prefetch('asistencias', queryset=Asistencia.objects.filter(inscripcion__matricula__estudiante=request.estudiante).select_related('sesion').order_by('sesion__fecha', 'sesion__numero_clase')))
         matriculas = Matricula.objects.filter(estudiante=request.estudiante).select_related('ciclo').order_by('-fecha_matricula', '-pk').prefetch_related(
             Prefetch('inscripciones', queryset=inscripciones))
+        from academico.antecedentes import promedio_historico_documentado, validados
+        historial = list(validados(request.estudiante).select_related('materia').order_by('ciclo_original', 'periodo_original', 'pk'))
+        promedio = promedio_historico_documentado(request.estudiante)
         matriculas=list(matriculas)
     except DatabaseError:
         return render(request, 'core/portal/aviso.html', {'titulo':'Consulta académica no disponible',
             'mensaje':'No se pudo consultar su historial completo. Intente más tarde o contacte a Secretaría.'}, status=503)
-    return render(request, 'core/portal/academico.html', {'estudiante': request.estudiante, 'matriculas': matriculas})
+    return render(request, 'core/portal/academico.html', {'estudiante': request.estudiante, 'matriculas': matriculas, 'historial': historial, 'promedio_historico': promedio})
 
 
 @acceso_portal()

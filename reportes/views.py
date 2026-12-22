@@ -56,6 +56,15 @@ def reporte(request,tipo):
     if formato not in ('html','csv','imprimir'):
         return HttpResponseBadRequest('Formato no disponible. Use CSV o Imprimir / Guardar PDF.')
     form=FiltrosReporteForm(request.GET,usuario=request.user)
+    filtros_de_trayectoria = {
+        'trayectoria': {'estudiante'},
+        'graduacion': {'estudiante', 'ciclo'},
+        'saldos-iniciales': {'estudiante', 'desde', 'hasta'},
+    }
+    if tipo in filtros_de_trayectoria:
+        for nombre in tuple(form.fields):
+            if nombre not in filtros_de_trayectoria[tipo]:
+                del form.fields[nombre]
     contexto={'form':form,'titulo':titulo,'tipo':tipo,'fecha_filtro':fecha,'generado':ahora(),'imprimir':formato=='imprimir','cursos_propios':request.user.rol in CURSOS_PROPIOS}
     if not form.is_valid():
         return render(request,'reportes/reporte.html',contexto,status=400)

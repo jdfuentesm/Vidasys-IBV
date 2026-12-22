@@ -1,0 +1,29 @@
+{% extends 'academico/estudiantes/base.html' %}
+{% block title %}Incorporación de antecedentes{% endblock %}
+{% block content %}
+<h1>Incorporación de antecedentes</h1>
+{% if request.user.rol == 'ADMINISTRADOR' %}<p><a href="{% url 'antecedentes_importar' %}">Importar antecedentes desde Excel</a></p>{% endif %}
+<form method="get" class="panel-curso">
+  <label for="buscar">Nombre, apellido o código del estudiante</label>
+  <input type="search" name="q" id="buscar" maxlength="100" value="{{ q }}">
+  <button>Buscar</button>
+</form>
+<section class="panel-curso">
+  <h2>Expedientes</h2>
+  <ul>{% for estudiante in estudiantes %}
+    <li><a href="{% url 'antecedentes_ficha' estudiante.pk %}">{{ estudiante }}</a></li>
+  {% empty %}<li>No se encontraron estudiantes.</li>{% endfor %}</ul>
+</section>
+<section class="panel-curso">
+  <h2>Antecedentes pendientes de validación</h2>
+  <ul>{% for registro in pendientes %}
+    <li><a href="{% url 'antecedentes_detalle' registro.pk %}">{{ registro.estudiante }} · {{ registro.materia.nombre }}</a></li>
+  {% empty %}<li>No hay antecedentes pendientes.</li>{% endfor %}</ul>
+</section>
+<section class="panel-curso">
+  <h2>Saldos iniciales pendientes de validación</h2>
+  <ul>{% for saldo in saldos_pendientes %}
+    <li><a href="{% url 'antecedentes_saldo' saldo.estudiante_id saldo.pk %}">{{ saldo.estudiante }} · {{ saldo.descripcion }}</a></li>
+  {% empty %}<li>No hay saldos pendientes de validación.</li>{% endfor %}</ul>
+</section>
+{% endblock %}

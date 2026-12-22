@@ -120,8 +120,13 @@ def estudiante_expediente(request, estudiante_id):
         estado_financiero = {'solvente': solvente(estudiante)}
     except DatabaseError:
         estado_financiero = {'error_cuenta': 'No se pudo consultar la situación financiera. Intente desde el estado de cuenta.'}
+    from .antecedentes import avance_por_ciclo, promedio_historico_documentado, validados
+    from core.tiempo import fecha_local
+    historial = validados(estudiante).select_related('materia').order_by('ciclo_original', 'periodo_original', 'pk')
     return render(request, 'academico/estudiantes/expediente.html', {'estudiante': estudiante, 'matriculas': matriculas,
-        'estado_financiero': estado_financiero})
+        'estado_financiero': estado_financiero, 'historial': historial,
+        'avance': avance_por_ciclo(estudiante, fecha_local()),
+        'promedio_historico': promedio_historico_documentado(estudiante)})
 
 
 @gestion_estudiantes

@@ -8,7 +8,7 @@ from django.conf import settings
 def registrar_solvencia(connection):
     if connection.vendor != 'sqlite':
         raise RuntimeError('Adaptador de pruebas exclusivamente SQLite.')
-    fuente = (Path(settings.BASE_DIR) / 'database/scripts/25_solvencia_canonica_f91.sql').read_text()
+    fuente = (Path(settings.BASE_DIR) / 'database/scripts/27_solvencia_saldos_iniciales.sql').read_text()
     # Extrae literalmente las tres condiciones que devuelven FALSE en la función original.
     condiciones = re.findall(r'IF EXISTS \(\n(.*?)\n    \) THEN\s*RETURN FALSE;', fuente, re.S)
     if len(condiciones) != 3:

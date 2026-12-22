@@ -99,7 +99,12 @@ class CategoriaEgresoAdmin(CatalogoSoloConsulta, admin.ModelAdmin):
 
 @admin.register(Obligacion)
 class ObligacionAdmin(NoEliminarAdminMixin):
-    readonly_fields = ("monto_descuento",)  # Solo el servicio autorizado aplica becas.
+    readonly_fields = ("monto_descuento", "estudiante_origen")  # Solo el servicio autorizado aplica becas.
+    def has_change_permission(self, request, obj=None):
+        if obj and obj.es_saldo_inicial:
+            return False
+        return super().has_change_permission(request, obj)
+
     list_display = (
         "id_obligacion",
         "matricula",

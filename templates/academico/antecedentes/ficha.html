@@ -1,0 +1,23 @@
+{% extends 'academico/estudiantes/base.html' %}
+{% block title %}Antecedentes del estudiante{% endblock %}
+{% block content %}
+<nav aria-label="Ruta de navegación"><a href="{% url 'antecedentes_bandeja' %}">Incorporación de antecedentes</a> · <a href="{% url 'estudiante_expediente' estudiante.pk %}">Expediente</a></nav>
+<h1>{{ estudiante.nombres }} {{ estudiante.apellidos }}</h1>
+<p>{{ estudiante.codigo_estudiante }} · <a href="{% url 'antecedentes_saldos' estudiante.pk %}">Saldos iniciales</a></p>
+{% include 'academico/antecedentes/historial.html' with enlazar=True %}
+{% if formulario %}
+<section class="panel-curso">
+  <h2>Incorporar antecedente académico</h2>
+  <form method="post" class="formulario-academico">{% csrf_token %}{{ formulario.as_p }}<button>Solicitar validación</button></form>
+</section>
+{% endif %}
+<section class="panel-curso">
+  <h2>Continuidad académica</h2>
+  {% if request.user.rol == 'DIRECTORA' %}
+    <ul>{% for ciclo in ciclos %}<li><a href="{% url 'antecedentes_continuidad' estudiante.pk ciclo.pk %}">Revisar continuidad para {{ ciclo }}</a></li>{% empty %}<li>No hay períodos de destino activos.</li>{% endfor %}</ul>
+  {% endif %}
+  <ul>{% for decision in decisiones %}
+    <li>{{ decision.ciclo_destino }} · {{ decision.autorizada|yesno:"Autorizada,Rechazada" }} · {{ decision.fecha|date:"d/m/Y" }} · {{ decision.motivo }}</li>
+  {% empty %}<li>Sin decisiones registradas.</li>{% endfor %}</ul>
+</section>
+{% endblock %}

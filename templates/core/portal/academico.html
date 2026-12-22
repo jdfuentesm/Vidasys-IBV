@@ -9,4 +9,5 @@
 <details data-ayuda-impresion><summary>Asistencia registrada</summary><ul class="p85-asistencia">{% for asistencia in item.asistencias.all %}<li><div><strong>Clase {{ asistencia.sesion.numero_clase }}</strong><small>{{ asistencia.sesion.fecha|date:'d/m/Y' }}</small></div><span>{{ asistencia.get_estado_asistencia_display }}</span></li>{% empty %}<li>Sin asistencias registradas.</li>{% endfor %}</ul></details></article>
 {% empty %}<p class="estado-vacio">Esta matrícula no tiene materias inscritas.</p>{% endfor %}</section>
 {% empty %}<p class="estado-vacio">No hay matrículas registradas para su expediente.</p>{% endfor %}
+{% include 'academico/antecedentes/historial.html' %}
 {% endblock %}

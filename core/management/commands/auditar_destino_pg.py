@@ -84,9 +84,9 @@ def inspeccionar():
                 else:
                     hashes[firma] = hashlib.sha256(fila[0].encode()).hexdigest()
                     if firma.startswith('estudiante_esta_solvente'):
-                        sql = (Path(settings.BASE_DIR) / 'database/scripts/25_solvencia_canonica_f91.sql').read_text()
+                        sql = (Path(settings.BASE_DIR) / 'database/scripts/27_solvencia_saldos_iniciales.sql').read_text()
                         if fila[0].strip() != sql.split('$$')[1].strip():
-                            bloqueos.append('La función de solvencia no coincide con SQL 25.')
+                            bloqueos.append('La función de solvencia no coincide con SQL 27.')
             for vista in ('vw_estado_cuenta_estudiante', 'vw_resumen_cuenta_estudiante', 'vw_acceso_portal_estudiante'):
                 cursor.execute("SELECT pg_get_viewdef(oid,true) FROM pg_class WHERE oid=to_regclass(%s) AND relkind='v'", [vista])
                 fila = cursor.fetchone()

@@ -1,11 +1,13 @@
 """Lecturas institucionales. No recalcula notas ni modifica estados o registros."""
 from decimal import Decimal
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
 from django.core.exceptions import PermissionDenied
 from academico.docencia import puede_ejercer
 from .catalogo import CATALOGO, CURSOS_PROPIOS
 
-from academico.models import Asistencia, InscripcionCurso, Matricula
+from academico.models import AntecedenteAcademico, Asistencia, Estudiante, InscripcionCurso, Matricula
+from core.tiempo import fecha_local
+from django.core.exceptions import ValidationError
 from financiero.consultas import importes, solvente
 from financiero.models import ConvenioObligacion, DetallePago, Ingreso, Obligacion, Pago
 
@@ -35,9 +37,9 @@ def inscripciones(usuario,filtros, *, docencia=False):
 
 
 def obligaciones(filtros):
-    qs=Obligacion.objects.exclude(estado='ANULADA').select_related('matricula__estudiante','matricula__ciclo','concepto')
+    qs=Obligacion.objects.exclude(estado='ANULADA').select_related('matricula__estudiante','matricula__ciclo','concepto','estudiante_origen','saldo_inicial')
     if filtros.get('ciclo'):qs=qs.filter(matricula__ciclo=filtros['ciclo'])
-    if filtros.get('estudiante'):qs=qs.filter(matricula__estudiante=filtros['estudiante'])
+    if filtros.get('estudiante'):qs=qs.filter(Q(matricula__estudiante=filtros['estudiante']) | Q(estudiante_origen=filtros['estudiante']))
     if filtros.get('curso'):
         # Un cargo pertenece a la matrícula, no a una materia: incluirlo una sola vez.
         qs=qs.filter(matricula_id__in=InscripcionCurso.objects.filter(curso=filtros['curso']).values('matricula_id'))
@@ -86,7 +88,58 @@ def generar(tipo,usuario,filtros):
                        nota_registrada.get_estado_display() if nota_registrada else 'Sin calificación registrada']
             filas.append(fila)
         totales=[('Inscripciones',len(registros)),('Estudiantes distintos',len({i.matricula.estudiante_id for i in registros})),('Cursos distintos',len({i.curso_id for i in registros}))]
+        if tipo in ('calificaciones', 'estados') and usuario.rol not in CURSOS_PROPIOS and not any(
+            filtros.get(clave) for clave in ('ciclo', 'curso', 'desde', 'hasta')
+        ):
+            historicos = AntecedenteAcademico.objects.filter(estado='VALIDADO').select_related('estudiante', 'materia')
+            if filtros.get('estudiante'):
+                historicos = historicos.filter(estudiante=filtros['estudiante'])
+            for h in historicos.order_by('estudiante_id', 'ciclo_original', 'periodo_original', 'pk'):
+                e = h.estudiante
+                fila = [f'Ciclo {h.ciclo_original} · {h.periodo_original}', 'Histórico', h.materia.nombre,
+                        e.codigo_estudiante, f'{e.nombres} {e.apellidos}', h.resultado_visible]
+                if tipo == 'calificaciones':
+                    fila += [str(h.nota_final) if h.nota_final is not None else 'Sin nota numérica', 'Histórico validado']
+                filas.append(fila)
+            totales += [('Antecedentes validados', len(historicos))]
         nota='Las calificaciones PENDIENTE son provisionales; el resultado definitivo se establece al cerrar el curso. Los estados históricos se muestran como están registrados. Una nota ausente no equivale a reprobación.'
+    elif tipo == 'trayectoria':
+        from academico.antecedentes import avance_por_ciclo
+
+        estudiantes = Estudiante.objects.order_by('codigo_estudiante')
+        if filtros.get('estudiante'):
+            estudiantes = estudiantes.filter(pk=filtros['estudiante'].pk)
+        columnas = ['Código', 'Estudiante', 'Ciclo formativo', 'Aprobadas distintas', 'Materias por aprobar']
+        for e in estudiantes:
+            for avance in avance_por_ciclo(e, fecha_local()):
+                filas.append([e.codigo_estudiante, str(e), avance['nombre'],
+                              f"{avance['aprobadas']} de {avance['total']}",
+                              ', '.join(m.nombre for m in avance['pendientes'])])
+        totales = [('Expedientes revisados', len(estudiantes))]
+        nota = 'Solo cuentan resultados definitivos y antecedentes validados, una vez por materia del catálogo. Las inscripciones posteriores no completan el ciclo anterior.'
+    elif tipo == 'graduacion':
+        from financiero.graduacion import evaluar
+        from financiero.models import DerechoGraduacion
+
+        matriculas = Matricula.objects.filter(ciclo__numero_ciclo=4).select_related('ciclo', 'estudiante')
+        if filtros.get('estudiante'):
+            matriculas = matriculas.filter(estudiante=filtros['estudiante'])
+        if filtros.get('ciclo'):
+            matriculas = matriculas.filter(ciclo=filtros['ciclo'])
+        columnas = ['Estudiante', 'Período de cierre', 'Evaluación académica', 'Solvencia', 'Derechos emitidos']
+        emitidos = set(DerechoGraduacion.objects.values_list('estudiante_id', flat=True))
+        for matricula in matriculas.order_by('estudiante_id', '-fecha_matricula'):
+            try:
+                evaluar(matricula, fecha_local())
+            except ValidationError as error:
+                resultado = ' '.join(error.messages)
+            else:
+                resultado = 'Elegible académicamente'
+            filas.append([str(matricula.estudiante), str(matricula.ciclo), resultado,
+                          'Solvente' if solvente(matricula.estudiante) else 'Insolvente',
+                          'Sí' if matricula.estudiante_id in emitidos else 'No'])
+        totales = [('Matrículas de ciclo IV evaluadas', len(filas))]
+        nota = 'La elegibilidad académica, la solvencia y la emisión son evaluaciones independientes.'
     elif tipo=='asistencia':
         qs=Asistencia.objects.filter(inscripcion__in=inscripciones(usuario,filtros,docencia=True)).select_related('inscripcion__curso__materia','inscripcion__matricula__estudiante','inscripcion__matricula__ciclo','sesion')
         registros=list(periodo(qs,'sesion__fecha',filtros).order_by('inscripcion__curso_id','inscripcion__matricula__estudiante__apellidos','sesion__fecha','pk'))
@@ -103,19 +156,24 @@ def generar(tipo,usuario,filtros):
         filas=[[p.numero_recibo,timezone.localtime(p.fecha_pago).strftime('%Y-%m-%d %H:%M'),p.estudiante.codigo_estudiante,f'{p.estudiante.nombres} {p.estudiante.apellidos}',p.metodo_pago,dinero(monto),dinero(p.monto_total)] for p,monto in registros]
         totales=[('Pagos registrados',len(registros)),('Importe del reporte',dinero(sum((monto for _,monto in registros),CERO)))]
         nota='Solo pagos REGISTRADO. Con filtro de ciclo/curso, el importe corresponde a detalles de las matrículas seleccionadas, sin sumar repetidamente el total del recibo. El cargo no se atribuye económicamente a una materia.'
-    elif tipo in ('pendientes','resumen'):
+    elif tipo in ('pendientes','resumen','saldos-iniciales'):
         registros=[];saldos=CERO
-        for o in obligaciones(filtros):
+        cargos = obligaciones(filtros)
+        if tipo == 'saldos-iniciales':
+            cargos = cargos.filter(estudiante_origen__isnull=False)
+        for o in cargos:
             pagado,donado,saldo=importes(o)
             if saldo>0:registros.append((o,pagado,donado,saldo));saldos+=saldo
-        if tipo=='pendientes':
+        if tipo in ('pendientes', 'saldos-iniciales'):
             columnas=['Ciclo','Matrícula','Código','Estudiante','Obligación','Vencimiento','Monto final','Pagos registrados','Donaciones recibidas','Saldo actual','Convenio','Solvencia actual']
             solvencias={}
             for o,pagado,donado,saldo in registros:
-                e=o.matricula.estudiante
+                e=o.titular
                 if e.pk not in solvencias:solvencias[e.pk]='SOLVENTE' if solvente(e) else 'INSOLVENTE'
                 convenio=ConvenioObligacion.objects.filter(obligacion=o,convenio__estado__in=('ACTIVO','CUMPLIDO')).exists()
-                filas.append([str(o.matricula.ciclo),o.matricula.numero_matricula,e.codigo_estudiante,f'{e.nombres} {e.apellidos}',o.descripcion,str(o.fecha_vencimiento),dinero(o.monto_final),dinero(pagado),dinero(donado),dinero(saldo),'Cobertura existente' if convenio else 'Sin cobertura activa/cumplida',solvencias[e.pk]])
+                procedencia = o.saldo_inicial.periodo if o.es_saldo_inicial else str(o.matricula.ciclo)
+                matricula = 'Saldo inicial' if o.es_saldo_inicial else o.matricula.numero_matricula
+                filas.append([procedencia,matricula,e.codigo_estudiante,f'{e.nombres} {e.apellidos}',o.descripcion,str(o.fecha_vencimiento) if o.fecha_vencimiento else 'Sin vencimiento documentado',dinero(o.monto_final),dinero(pagado),dinero(donado),dinero(saldo),'Cobertura existente' if convenio else 'Sin cobertura activa/cumplida',solvencias[e.pk]])
             totales=[('Obligaciones con saldo',len(registros)),('Saldo actual',dinero(saldos))]
         else:
             ingresos_pago=pagos(filtros)

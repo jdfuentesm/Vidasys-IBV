@@ -1,6 +1,7 @@
 """Inicia F10.1 en loopback con SQLite en memoria y credenciales privadas."""
 
 import argparse
+from datetime import date
 import json
 from ipaddress import IPv4Address, IPv4Network
 import os
@@ -21,10 +22,18 @@ def ip_lan(valor):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--limpia', action='store_true', help='Inicia solo con personal y catálogos.')
+    modos = parser.add_mutually_exclusive_group()
+    modos.add_argument('--limpia', action='store_true', help='Inicia solo con personal y catálogos.')
+    modos.add_argument('--continuidad', action='store_true', help='Prepara la aceptación integral con diez expedientes.')
+    parser.add_argument('--antecedentes-excel', type=Path, metavar='ARCHIVO',
+                        help='Con continuidad, guarda el Excel ficticio en un archivo nuevo.')
+    parser.add_argument('--fin-academico', type=date.fromisoformat, metavar='AAAA-MM-DD',
+                        help='Con continuidad, selecciona el cierre académico del primer semestre.')
     parser.add_argument('--comprobar', action='store_true', help='Genera y valida sin iniciar el servidor.')
     parser.add_argument('--lan', type=ip_lan, metavar='IP', help='Escuchar solo en esta IPv4 privada del equipo.')
     args = parser.parse_args()
+    if (args.antecedentes_excel or args.fin_academico) and not args.continuidad:
+        parser.error('Las opciones de datos de prueba y cierre requieren --continuidad.')
     os.environ['DJANGO_SETTINGS_MODULE'] = 'demo_institucional.settings_local'
 
     import django
@@ -45,7 +54,20 @@ def main():
         settings.ALLOWED_HOSTS = [*settings.ALLOWED_HOSTS, args.lan]
     try:
         preparar_tablas()
-        if args.limpia:
+        if args.continuidad:
+            from demo_institucional.continuidad import FIN_PROPUESTO, libro_historico, preparar
+
+            escenario = preparar(args.fin_academico or FIN_PROPUESTO)
+            libro, filas = libro_historico(escenario.estudiantes)
+            if args.antecedentes_excel:
+                with args.antecedentes_excel.open('xb') as archivo:
+                    archivo.write(libro)
+            informe = {
+                'modalidad': 'continuidad', 'expedientes_demo': [str(e) for e in escenario.estudiantes],
+                'ciclos_programados': [2, 4], 'materias_por_ciclo': 6, 'antecedentes_disponibles': filas,
+                'matriculas': 0, 'cobros': 0,
+            }
+        elif args.limpia:
             escenario = generar_demo_limpia()
             informe = {'modalidad': 'limpia', 'catalogos': escenario.resumen}
         else:

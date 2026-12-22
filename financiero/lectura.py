@@ -29,7 +29,7 @@ class EstadoFinanciero:
         self.hoy=fecha_local()
         self.estudiantes=list(Estudiante.objects.order_by('apellidos','nombres','pk') if estudiantes is None else estudiantes)
         ids=[e.pk for e in self.estudiantes]
-        self.obligaciones=list(Obligacion.objects.filter(matricula__estudiante_id__in=ids).select_related('matricula__estudiante','matricula__ciclo','concepto').order_by('pk'))
+        self.obligaciones=list(Obligacion.de_estudiantes(ids).select_related('matricula__estudiante','matricula__ciclo','concepto','estudiante_origen','saldo_inicial').order_by('pk'))
         oids=[o.pk for o in self.obligaciones]
         pagos=dict(DetallePago.objects.filter(obligacion_id__in=oids,pago__estado='REGISTRADO').values('obligacion_id').annotate(n=Sum('monto_aplicado')).values_list('obligacion_id','n'))
         donaciones=dict(Donacion.objects.filter(obligacion_id__in=oids,estado='RECIBIDA').values('obligacion_id').annotate(n=Sum('monto')).values_list('obligacion_id','n'))
@@ -66,9 +66,9 @@ class EstadoFinanciero:
             directo=max(saldo-proteccion-cuota,CERO) if o.estado!='ANULADA' else CERO
             f={'obligacion':o,'pagado':pagado,'donado':donado,'beca':beneficios.get(o.pk,CERO),'saldo':saldo,
                'cobertura':proteccion,'reserva':reservas[o.pk],'convenio':cuota,'directo':directo,
-               'cargo_estudiante':max(saldo-proteccion,CERO),'vencida':o.fecha_vencimiento<self.hoy,
+               'cargo_estudiante':max(saldo-proteccion,CERO),'vencida':o.fecha_vencimiento is not None and o.fecha_vencimiento<self.hoy,
                'anulada':o.estado=='ANULADA','sobreaplicado':max(pagado+donado-o.monto_final,CERO)}
-            self.filas.append(f);self.por_obligacion[o.pk]=f;self.por_estudiante[o.matricula.estudiante_id].append(f)
+            self.filas.append(f);self.por_obligacion[o.pk]=f;self.por_estudiante[o.titular_id].append(f)
         self.solvencias=self._solvencias()
 
     def _solvencias(self):

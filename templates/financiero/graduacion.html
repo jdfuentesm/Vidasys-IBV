@@ -4,11 +4,11 @@
 <p><a href="{% url 'finanzas_cuenta' estudiante.pk %}">← Estado de cuenta</a></p>
 <h1>Derechos de graduación</h1>
 <p>{{ estudiante.codigo_estudiante }} · {{ estudiante.nombres }} {{ estudiante.apellidos }}</p>
-<p>El cargo requiere el cierre del ciclo IV y sus seis materias aprobadas.</p>
+<p>La evaluación exige el cierre del ciclo IV, sus seis materias aprobadas y la trayectoria previa validada.</p>
 <p><a href="{% url 'finanzas_tarifas' %}">Autorizar tarifa aplicable</a></p>
 <form method="post" class="panel-curso est-formulario">
   {% csrf_token %}
-  {{ form.as_p }}
+  {{ form.as_p }}{% if evaluacion %}<p role="status">{{ evaluacion }}</p>{% endif %}
   {% include 'financiero/confirmar.html' %}
 </form>
 {% endblock %}

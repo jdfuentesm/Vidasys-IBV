@@ -64,8 +64,9 @@ def instalar(anterior=False):
     with connection.cursor() as c:
         for sentencia in pendientes:c.execute(str(sentencia))
         archivos=['demo_restricciones.sql','15_funcion_solvencia_estudiante.sql']
-        if not anterior:archivos.append('25_solvencia_canonica_f91.sql')
-        archivos += ['16_vw_acceso_portal_estudiante.sql','17_vista_estado_cuenta_estudiante.sql',
+        if not anterior:archivos.append('27_solvencia_saldos_iniciales.sql')
+        archivos += ['16_vw_acceso_portal_estudiante.sql',
+                     '17_vista_estado_cuenta_estudiante.sql' if anterior else '28_estado_cuenta_saldos_iniciales.sql',
                      '14_vw_resumen_cuenta_estudiante.sql']
         if not anterior:archivos.append('26_resumen_saldo_anuladas_f93.sql')
         archivos.append('demo_recalcular_estado.sql')

@@ -11,6 +11,7 @@ from financiero.models import (Pago,DetallePago,Ingreso,Egreso,Donacion,Aplicaci
 CERO=Decimal('0.00')
 ORIGENES={
  'MATRICULA':'Matrículas recibidas','MENSUALIDAD':'Mensualidades recibidas',
+ 'SALDO_INICIAL':'Cobros de saldos iniciales',
  'GRADUACION':'Derechos de graduación recibidos',
  'CONVENIO':'Pagos mediante convenios','ACADEMICO_OTRO':'Otros cobros académicos',
  'ADMINISTRATIVO':'Ingresos administrativos','DON_GENERAL':'Donaciones generales',
@@ -59,7 +60,8 @@ def acotar(qs,fecha,f):
 
 
 def coincide_obligacion(o,f):
-    return (not f.get('ciclo') or o.matricula.ciclo_id==f['ciclo'].pk) and (not f.get('estudiante') or o.matricula.estudiante_id==f['estudiante'].pk)
+    return (not f.get('ciclo') or (o.matricula_id and o.matricula.ciclo_id == f['ciclo'].pk)) and (
+        not f.get('estudiante') or o.titular_id == f['estudiante'].pk)
 
 
 def cargar_dinero(f):
@@ -80,7 +82,7 @@ def cargar_dinero(f):
             if categoria.startswith('C:') and o.concepto_id!=int(categoria[2:]):continue
             if categoria.startswith(('I:','E:')):continue
             nombre=o.concepto.nombre.upper().replace('Í','I')
-            origen = ('CONVENIO' if p.pk in es_convenio else {
+            origen = ('CONVENIO' if p.pk in es_convenio else 'SALDO_INICIAL' if o.es_saldo_inicial else {
                 'MATRICULA': 'MATRICULA', 'MENSUALIDAD': 'MENSUALIDAD',
                 'DERECHOS DE GRADUACIÓN': 'GRADUACION', 'DERECHOS DE GRADUACION': 'GRADUACION',
             }.get(nombre, 'ACADEMICO_OTRO'))

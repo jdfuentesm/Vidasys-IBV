@@ -8,7 +8,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from academico.flujo import matricular
-from academico.models import CicloAcademico, Curso, InscripcionCurso
+from academico.models import AntecedenteAcademico, CicloAcademico, Curso, InscripcionCurso, Materia
 from academico import test_flujo
 from core.models import EventoAuditoria
 from .calendario import guardar, leer, meses_semestre, validar
@@ -35,6 +35,25 @@ class FinanzasF102C4Tests(TestCase):
             ReferenciaConcepto.objects.get_or_create(clave=clave, defaults={'concepto': concepto})
             Tarifa.objects.create(concepto=concepto, importe=importe, vigencia=date(2026, 1, 2),
                                   responsable=cls.directora, motivo='Tarifa de prueba')
+
+    def confirmar_trayectoria_previa(self):
+        from core.tiempo import ahora
+
+        registros = []
+        for ciclo in (1, 2, 3):
+            for indice in range(6):
+                materia = Materia.objects.create(
+                    codigo_materia=f'PR-{ciclo}-{indice}', nombre=f'Materia previa {ciclo}-{indice}',
+                    estado='ACTIVA', numero_ciclo_formativo=ciclo,
+                )
+                registros.append(AntecedenteAcademico.objects.create(
+                    materia=materia, estudiante=self.estudiante, ciclo_original=ciclo,
+                    periodo_original='Trayectoria ficticia', modalidad='RECONOCIDO', resultado='APROBADA',
+                    motivo_reconocimiento='Certificación de prueba', referencia='Acta ficticia',
+                    estado='VALIDADO', registrado_por=self.secretaria, registrado_el=ahora(),
+                    revisado_por=self.directora, revisado_el=ahora(),
+                ))
+        return registros
 
     def configurar(self, semestre):
         inicio = date(2026, semestre, 4 if semestre == 1 else 10)
@@ -87,6 +106,13 @@ class FinanzasF102C4Tests(TestCase):
         InscripcionCurso.objects.filter(matricula=matricula).update(
             estado='APROBADA', fecha_cierre=date(2026, 12, 16), motivo_cierre='Cierre ficticio',
         )
+        Materia.objects.filter(cursos__ciclo=self.ciclo).update(numero_ciclo_formativo=4)
+        registro = self.confirmar_trayectoria_previa()[-1]
+        AntecedenteAcademico.objects.filter(pk=registro.pk).update(estado='PENDIENTE')
+        vista = self.client.post(url, datos)
+        self.assertContains(self.client.post(url, datos | {'firma': vista.context['form'].firma}),
+                            'Faltan materias aprobadas y validadas del ciclo 3')
+        AntecedenteAcademico.objects.filter(pk=registro.pk).update(estado='VALIDADO')
         vista = self.client.post(url, datos)
         self.assertEqual(self.client.post(url, datos | {'firma': vista.context['form'].firma}).status_code, 302)
         derecho = DerechoGraduacion.objects.get(estudiante=self.estudiante)

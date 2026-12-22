@@ -46,7 +46,7 @@ def seleccion_estudiantes(f):
 
 
 def seleccion_obligaciones(ctx,f):
-    return [r for r in ctx.filas if not r['anulada'] and (not f.get('ciclo') or r['obligacion'].matricula.ciclo_id==f['ciclo'].pk)]
+    return [r for r in ctx.filas if not r['anulada'] and (not f.get('ciclo') or (r['obligacion'].matricula_id and r['obligacion'].matricula.ciclo_id==f['ciclo'].pk))]
 
 
 def periodo(qs,campo,f,es_fecha=False):
@@ -83,12 +83,14 @@ def cuentas(f,ctx=None):
     elif f.get('estado')=='NO_VENCIDA':datos=[r for r in datos if not r['vencida'] and r['saldo']>0]
     elif f.get('estado')=='SALDADA':datos=[r for r in datos if r['saldo']==0]
     for r in datos:
-        o=r['obligacion'];e=o.matricula.estudiante
-        filas.append(fila(str(e),str(o.matricula.ciclo),o.descripcion,o.fecha_vencimiento,
+        o=r['obligacion'];e=o.titular
+        procedencia = o.saldo_inicial.periodo if o.es_saldo_inicial else str(o.matricula.ciclo)
+        descripcion = f'Saldo inicial · {o.descripcion}' if o.es_saldo_inicial else o.descripcion
+        filas.append(fila(str(e),procedencia,descripcion,o.fecha_vencimiento,
             'Vencida' if r['vencida'] and r['saldo']>0 else 'No vencida' if r['saldo']>0 else 'Saldada',
             o.monto_original,o.monto_descuento,r['pagado'],r['donado'],r['saldo'],r['cobertura'],r['convenio'],r['directo'],r['cargo_estudiante'],r['cargo_estudiante'] if r['vencida'] and not any(c.estado in ('ACTIVO','CUMPLIDO') for c in ctx.convenios_obligacion[o.pk]) else CERO,r['reserva'],url=reverse('finanzas_cuenta',args=[e.pk])))
-        if r['sobreaplicado']>0:avisos.append(f'{o.matricula.numero_matricula} · {o.descripcion}: aplicaciones superiores al importe neto; no se genera crédito.')
-        if r['cobertura']>0 and r['convenio']>0:avisos.append(f'{o.matricula.numero_matricula}: existen coberturas de padrinazgo y convenio; revisar integridad del vínculo.')
+        if r['sobreaplicado']>0:avisos.append(f'{procedencia} · {o.descripcion}: aplicaciones superiores al importe neto; no se genera crédito.')
+        if r['cobertura']>0 and r['convenio']>0:avisos.append(f'{procedencia}: existen coberturas de padrinazgo y convenio; revisar integridad del vínculo.')
     suma=lambda clave:sum((r[clave] for r in datos),CERO)
     saldo=suma('saldo');pad=suma('cobertura');conv=suma('convenio');directo=suma('directo')
     return resultado(['Estudiante','Ciclo','Obligación','Vencimiento','Situación','Original','Descuento existente','Pagos aplicados','Donaciones aplicadas','Saldo financiero',
@@ -158,7 +160,7 @@ def convenios(f,ctx=None):
         if f.get('estado') and c.estado!=f['estado']:continue
         if f.get('desde') and c.fecha_convenio<f['desde'] or f.get('hasta') and c.fecha_convenio>f['hasta']:continue
         obs=[ctx.por_obligacion[e.obligacion_id] for e in enlaces[c.pk] if e.obligacion_id in ctx.por_obligacion]
-        if f.get('ciclo') and not any(r['obligacion'].matricula.ciclo_id==f['ciclo'].pk for r in obs):continue
+        if f.get('ciclo') and not any((r['obligacion'].matricula_id and r['obligacion'].matricula.ciclo_id==f['ciclo'].pk) for r in obs):continue
         cuotas=ctx.cuotas_por_convenio[c.pk]
         real=sum((r['abonado'] for r in cuotas),CERO);saldo=sum((r['saldo'] for r in cuotas),CERO)
         original=sum((r['saldo'] for r in obs if not r['anulada']),CERO)

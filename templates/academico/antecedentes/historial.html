@@ -1,0 +1,17 @@
+<section class="panel-curso">
+  <h2>Antecedentes académicos históricos</h2>
+  {% if gestionar %}<p><a href="{% url 'antecedentes_ficha' estudiante.pk %}">Incorporación de antecedentes</a></p>{% endif %}
+  {% if promedio_historico != None %}<p>Promedio de intentos históricos con nota documentada: {{ promedio_historico|floatformat:2 }}.</p>{% endif %}
+  <ul>
+  {% for registro in historial %}
+    <li>
+      {% if enlazar %}<a href="{% url 'antecedentes_detalle' registro.pk %}">{{ registro.materia.nombre }}</a>
+      {% else %}<strong>{{ registro.materia.nombre }}</strong>{% endif %}
+      · Ciclo {{ registro.ciclo_original }} · {{ registro.periodo_original }} · Intento {{ registro.intento }}
+      · {{ registro.resultado_visible }}{% if registro.nota_final != None %} · {{ registro.nota_final|floatformat:2 }}{% endif %}
+      {% if enlazar %}· {{ registro.get_estado_display }}{% endif %}
+    </li>
+  {% empty %}<li>No hay antecedentes académicos en esta vista.</li>
+  {% endfor %}
+  </ul>
+</section>

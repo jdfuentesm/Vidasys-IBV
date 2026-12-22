@@ -40,7 +40,7 @@ def instalar_vacio():
             for sql in diferidas:
                 cursor.execute(str(sql))
             for nombre in ('demo_restricciones.sql', '15_funcion_solvencia_estudiante.sql',
-                '25_solvencia_canonica_f91.sql', '16_vw_acceso_portal_estudiante.sql',
-                '17_vista_estado_cuenta_estudiante.sql', '14_vw_resumen_cuenta_estudiante.sql',
+                '27_solvencia_saldos_iniciales.sql', '16_vw_acceso_portal_estudiante.sql',
+                '28_estado_cuenta_saldos_iniciales.sql', '14_vw_resumen_cuenta_estudiante.sql',
                 '26_resumen_saldo_anuladas_f93.sql', 'demo_recalcular_estado.sql'):
                 cursor.execute((Path(settings.BASE_DIR) / 'database/scripts' / nombre).read_text())

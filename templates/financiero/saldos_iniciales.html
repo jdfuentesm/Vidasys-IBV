@@ -1,0 +1,38 @@
+{% extends 'academico/estudiantes/base.html' %}
+{% block title %}Saldos iniciales{% endblock %}
+{% block content %}
+<nav aria-label="Ruta de navegación"><a href="{% url 'antecedentes_ficha' estudiante.pk %}">Antecedentes del estudiante</a> · <a href="{% url 'finanzas_cuenta' estudiante.pk %}">Estado de cuenta</a></nav>
+<h1>Saldos iniciales</h1>
+<p>{{ estudiante }}</p>
+{% if saldo %}
+<section class="panel-curso">
+  <h2>{{ saldo.descripcion }}</h2>
+  <p>{{ saldo.get_estado_display }} · USD {{ saldo.importe|floatformat:2 }} · {{ saldo.periodo }}</p>
+  <dl>
+    <dt>Concepto</dt><dd>{{ saldo.concepto }}</dd>
+    <dt>Fecha de origen</dt><dd>{{ saldo.fecha_origen|date:"d/m/Y"|default:"Sin fecha exacta documentada" }}</dd>
+    <dt>Vencimiento original</dt><dd>{{ saldo.vencimiento_original|date:"d/m/Y"|default:"Sin vencimiento documentado" }}</dd>
+    <dt>Respaldo</dt><dd>{{ saldo.referencia }}</dd>
+    {% if saldo.observaciones %}<dt>Observaciones</dt><dd>{{ saldo.observaciones }}</dd>{% endif %}
+    <dt>Registro</dt><dd>{{ saldo.registrado_por }} · {{ saldo.registrado_el|date:"d/m/Y H:i" }}</dd>
+    {% if saldo.revisado_por %}<dt>Revisión</dt><dd>{{ saldo.revisado_por }} · {{ saldo.revisado_el|date:"d/m/Y H:i" }} · {{ saldo.motivo_revision }}</dd>{% endif %}
+  </dl>
+</section>
+<p><a href="{% url 'antecedentes_saldos' estudiante.pk %}">Todos los saldos iniciales</a></p>
+{% endif %}
+{% if formulario %}
+<section class="panel-curso">
+  <h2>{% if not saldo %}Registrar saldo documentado{% elif request.user.rol == 'DIRECTORA' %}Resolver saldo inicial{% else %}Corregir saldo inicial{% endif %}</h2>
+  {% if saldo and request.user.rol == 'DIRECTORA' %}<p>Verifique que el respaldo corresponde a una obligación anterior al 4 de enero de 2027.</p>{% endif %}
+  <form method="post" class="formulario-academico">{% csrf_token %}{{ formulario.as_p }}<button>Confirmar</button></form>
+</section>
+{% endif %}
+{% if not saldo %}
+<section class="panel-curso">
+  <h2>Registro y validación</h2>
+  <ul>{% for registro in historial %}
+    <li><a href="{% url 'antecedentes_saldo' estudiante.pk registro.pk %}">{{ registro.descripcion }}</a> · USD {{ registro.importe|floatformat:2 }} · {{ registro.periodo }} · {{ registro.get_estado_display }}</li>
+  {% empty %}<li>No hay saldos iniciales registrados.</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

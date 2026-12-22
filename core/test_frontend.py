@@ -50,10 +50,10 @@ class FrontendInstitucionalTests(TestCase):
         catalogos = ['catalogo_maestros', 'catalogo_materias', 'auditoria_institucional']
         esperados={
             'MAESTRO':['dashboard','mis_cursos','solicitudes_academicas','reportes'],
-            'SECRETARIA':['dashboard','estudiantes','matricula_secretaria',*finanzas,*configuracion,'reportes'],
-            'DIRECTORA':['dashboard','estudiantes','matricula_secretaria','planes_academicos','direccion_pendientes','solicitudes_academicas',
+            'SECRETARIA':['dashboard','estudiantes','matricula_secretaria','antecedentes_bandeja',*finanzas,*configuracion,'reportes'],
+            'DIRECTORA':['dashboard','estudiantes','matricula_secretaria','antecedentes_bandeja','planes_academicos','direccion_pendientes','solicitudes_academicas',
                          'autorizar_clase_extraordinaria',*finanzas,*configuracion,*catalogos,'reportes','finanzas_centro'],
-            'ADMINISTRADOR':['dashboard','estudiantes','matricula_secretaria','usuarios',*finanzas,*configuracion,*catalogos,'reportes','finanzas_centro'],
+            'ADMINISTRADOR':['dashboard','estudiantes','matricula_secretaria','antecedentes_bandeja','usuarios',*finanzas,*configuracion,*catalogos,'reportes','finanzas_centro'],
             'ESTUDIANTE':['dashboard','portal_academico','portal_cuenta'], 'PASTOR_PRINCIPAL':['dashboard'],
         }
         for rol,usuario in self.usuarios.items():
@@ -132,7 +132,7 @@ class FrontendInstitucionalTests(TestCase):
 
     def test_matricula_y_extraordinarias_comparten_navegacion(self):
         self.client.force_login(self.usuarios['DIRECTORA'])
-        for nombre in ('matricula_secretaria','autorizar_clase_extraordinaria'):
+        for nombre in ('matricula_secretaria','antecedentes_bandeja','autorizar_clase_extraordinaria'):
             respuesta=self.client.get(reverse(nombre))
             self.assertEqual(respuesta.status_code,200)
             self.assertContains(respuesta,'id="menu-app"')
